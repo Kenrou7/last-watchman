@@ -41,7 +41,7 @@ def test_contact_in_state_hits_once_per_window():
     p = s.player
     # Muchos enemigos encima del jugador: igual un solo golpe por ventana
     for _ in range(20):
-        s.enemies.append(Enemy(p.x, p.y, 0, 14, 10))
+        s.enemies.append(Enemy(p.x, p.y, 0, 14, 10, hp=1000))
     s.update(1 / 60)
     assert p.hp == 90
     for _ in range(10):  # ~0,17 s, todavía invulnerable
@@ -116,7 +116,7 @@ def test_enemies_spawn_over_time_and_respect_cap():
 def test_game_over_freezes_and_restart_resets():
     s = GameState(seed=0)
     s.player.hp = 1
-    s.enemies.append(Enemy(s.player.x, s.player.y, 0, 14, 10))
+    s.enemies.append(Enemy(s.player.x, s.player.y, 0, 14, 10, hp=1000))
     s.update(1 / 60)
     assert s.game_over
     t, pos = s.elapsed, (s.player.x, s.player.y)
@@ -139,7 +139,7 @@ def test_update_with_max_enemies_is_fast():
     rng = random.Random(0)
     for _ in range(config.MAX_ENEMIES):
         s.enemies.append(Enemy(rng.uniform(1500, 2500), rng.uniform(1500, 2500),
-                               config.ENEMY_SPEED, config.ENEMY_RADIUS, 0))
+                               config.ENEMY_SPEED, config.ENEMY_RADIUS, 0, hp=10**9))
     for _ in range(10):
         s.update(1 / 60)  # calentar
     start = time.perf_counter()

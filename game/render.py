@@ -28,6 +28,7 @@ class Renderer:
         pygame.draw.rect(screen, config.MAP_BORDER_COLOR, map_rect, 3)
 
         self._draw_enemies(screen, state)
+        self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
         self._draw_hud(screen, state)
         if state.game_over:
@@ -40,7 +41,14 @@ class Renderer:
             sx, sy = e.x - cam.x, e.y - cam.y
             r = e.radius
             if -r <= sx <= w + r and -r <= sy <= h + r:  # solo los visibles
-                pygame.draw.circle(screen, config.ENEMY_COLOR, (round(sx), round(sy)), r)
+                color = config.ENEMY_HIT_COLOR if e.flash > 0 else config.ENEMY_COLOR
+                pygame.draw.circle(screen, color, (round(sx), round(sy)), r)
+
+    def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
+        cam = state.camera
+        for pr in state.projectiles:
+            pygame.draw.circle(screen, config.PROJECTILE_COLOR,
+                               (round(pr.x - cam.x), round(pr.y - cam.y)), pr.radius)
 
     def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
         p = state.player

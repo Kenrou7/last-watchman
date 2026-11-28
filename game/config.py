@@ -46,3 +46,13 @@ PLAYER_HIT_COLOR = (255, 255, 255)
 HP_BAR_BG = (60, 20, 25)
 HP_BAR_FG = (80, 220, 110)
 GAME_OVER_OVERLAY = (0, 0, 0, 170)
+
+# Vida de enemigos y feedback de impacto
+ENEMY_HP = 20
+HIT_FLASH_TIME = 0.1  # s que el enemigo se ve blanco al recibir daño
+ENEMY_HIT_COLOR = (255, 240, 240)
+
+# Armas (las definiciones están en game/weapon_defs.py)
+STARTING_WEAPON = "magic_bolt"
+MAX_PROJECTILES = 200
+PROJECTILE_COLOR = (255, 220, 90)

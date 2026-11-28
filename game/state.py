@@ -7,6 +7,7 @@ from game.camera import Camera
 from game.enemy import Enemy, separate
 from game.player import Player
 from game.spawner import Spawner, spawn_position
+from game.weapons import Projectile, Weapon, create_weapon, resolve_hits
 
 
 class GameState:
@@ -27,6 +28,9 @@ class GameState:
             max_hp=config.PLAYER_MAX_HP, invulnerability=config.PLAYER_INVULNERABILITY,
         )
         self.enemies: list[Enemy] = []
+        self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
+        self.projectiles: list[Projectile] = []
+        self.kills = 0
         self.spawner = Spawner(config.ENEMY_SPAWN_INTERVAL)
         self.camera.follow(self.player.x, self.player.y)
 
@@ -48,8 +52,11 @@ class GameState:
             self.spawn_enemy()
 
         for e in self.enemies:
+            e.tick(dt)
             e.chase(p.x, p.y, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
+
+        self._update_combat(dt)
 
         for e in self.enemies:
             if e.touches(p.x, p.y, p.radius) and p.take_damage(e.damage):
@@ -57,6 +64,21 @@ class GameState:
 
         if not p.alive:
             self.game_over = True
+
+    def _update_combat(self, dt: float) -> None:
+        p = self.player
+        for weapon in self.weapons:
+            for proj in weapon.update(dt, p, self.enemies):
+                if len(self.projectiles) < config.MAX_PROJECTILES:
+                    self.projectiles.append(proj)
+        for proj in self.projectiles:
+            proj.update(dt)
+        resolve_hits(self.projectiles, self.enemies)
+        self.projectiles = [pr for pr in self.projectiles if pr.alive]
+
+        alive = [e for e in self.enemies if e.alive]
+        self.kills += len(self.enemies) - len(alive)
+        self.enemies = alive
 
     def spawn_enemy(self) -> Enemy | None:
         if len(self.enemies) >= config.MAX_ENEMIES:
@@ -66,7 +88,8 @@ class GameState:
             (cam.x, cam.y, cam.view_w, cam.view_h), config.ENEMY_SPAWN_MARGIN,
             config.ENEMY_RADIUS, self.map_w, self.map_h, self.rng,
         )
-        enemy = Enemy(x, y, config.ENEMY_SPEED, config.ENEMY_RADIUS, config.ENEMY_CONTACT_DAMAGE)
+        enemy = Enemy(x, y, config.ENEMY_SPEED, config.ENEMY_RADIUS, config.ENEMY_CONTACT_DAMAGE,
+                      hp=config.ENEMY_HP, flash_time=config.HIT_FLASH_TIME)
         self.enemies.append(enemy)
         return enemy
 

@@ -4,14 +4,31 @@ import math
 
 
 class Enemy:
-    __slots__ = ("x", "y", "speed", "radius", "damage")
+    __slots__ = ("x", "y", "speed", "radius", "damage", "hp", "max_hp", "flash", "flash_time")
 
-    def __init__(self, x: float, y: float, speed: float, radius: float, damage: int):
+    def __init__(self, x: float, y: float, speed: float, radius: float, damage: int,
+                 hp: float = 1, flash_time: float = 0.1):
         self.x = x
         self.y = y
         self.speed = speed
         self.radius = radius
         self.damage = damage
+        self.hp = hp
+        self.max_hp = hp
+        self.flash = 0.0  # s restantes del parpadeo de impacto
+        self.flash_time = flash_time
+
+    @property
+    def alive(self) -> bool:
+        return self.hp > 0
+
+    def take_damage(self, amount: float) -> None:
+        self.hp = max(0, self.hp - amount)
+        self.flash = self.flash_time
+
+    def tick(self, dt: float) -> None:
+        if self.flash > 0:
+            self.flash = max(0.0, self.flash - dt)
 
     def chase(self, tx: float, ty: float, dt: float) -> None:
         dx, dy = tx - self.x, ty - self.y
