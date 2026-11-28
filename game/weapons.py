@@ -2,7 +2,10 @@
 
 import math
 
+from game.upgrades import Modifiers
 from game.weapon_defs import WEAPON_DEFS
+
+NO_MODS = Modifiers()
 
 
 class Projectile:
@@ -45,15 +48,18 @@ class Weapon:
         self.stats = dict(stats)
         self.cooldown_left = 0.0
 
-    def update(self, dt: float, owner, enemies) -> list[Projectile]:
-        """Avanza el arma; devuelve los proyectiles nuevos que dispare."""
+    def update(self, dt: float, owner, enemies, mods: Modifiers = NO_MODS) -> list[Projectile]:
+        """Avanza el arma; devuelve los proyectiles nuevos que dispare.
+
+        `mods` son los modificadores del jugador (daño, cadencia, proyectiles extra).
+        """
         raise NotImplementedError
 
 
 class ProjectileWeapon(Weapon):
-    """Dispara un proyectil al enemigo más cercano dentro del alcance."""
+    """Dispara al enemigo más cercano dentro del alcance; con proyectiles extra, en abanico."""
 
-    def update(self, dt, owner, enemies):
+    def update(self, dt, owner, enemies, mods=NO_MODS):
         self.cooldown_left = max(0.0, self.cooldown_left - dt)
         if self.cooldown_left > 0:
             return []
@@ -61,12 +67,18 @@ class ProjectileWeapon(Weapon):
         target = nearest_enemy(owner.x, owner.y, enemies, s["range"])
         if target is None:
             return []  # sin objetivo no dispara y queda listo para el próximo frame
-        self.cooldown_left = s["cooldown"]
-        dx, dy = target.x - owner.x, target.y - owner.y
-        dist = math.hypot(dx, dy) or 1.0
+        self.cooldown_left = s["cooldown"] / mods.fire_rate_mult
+        base_angle = math.atan2(target.y - owner.y, target.x - owner.x)
+        count = 1 + mods.extra_projectiles
         speed = s["projectile_speed"]
-        return [Projectile(owner.x, owner.y, dx / dist * speed, dy / dist * speed,
-                           s["damage"], s["projectile_radius"], s["range"])]
+        damage = s["damage"] * mods.damage_mult
+        shots = []
+        for i in range(count):
+            angle = base_angle + (i - (count - 1) / 2) * s["spread"]
+            shots.append(Projectile(owner.x, owner.y, math.cos(angle) * speed,
+                                    math.sin(angle) * speed, damage,
+                                    s["projectile_radius"], s["range"]))
+        return shots
 
 
 WEAPON_KINDS: dict[str, type[Weapon]] = {

@@ -6,6 +6,8 @@ import pygame
 
 from game import config
 from game.state import GameState
+from game.ui import upgrade_card_rects
+from game.upgrade_defs import UPGRADE_DEFS
 
 
 class Renderer:
@@ -18,6 +20,10 @@ class Renderer:
             "R o Enter para reiniciar", True, config.TEXT_COLOR)
         self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
         self.overlay.fill(config.GAME_OVER_OVERLAY)
+        self.choice_overlay = pygame.Surface(
+            (config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
+        self.choice_overlay.fill(config.UPGRADE_OVERLAY)
+        self.mid_font = pygame.font.Font(None, 40)
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
@@ -34,6 +40,35 @@ class Renderer:
         self._draw_hud(screen, state)
         if state.game_over:
             self._draw_game_over(screen)
+        elif state.choosing:
+            self._draw_upgrade_choice(screen, state)
+
+    def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
+        screen.blit(self.choice_overlay, (0, 0))
+        w, h = screen.get_size()
+        title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, config.TEXT_COLOR)
+        screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
+        hint = self.font.render("Elegí una mejora: clic, 1/2/3 o flechas + Enter",
+                                True, config.TEXT_COLOR)
+        screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
+
+        for i, (uid, rect) in enumerate(zip(state.offer, upgrade_card_rects(w, h, len(state.offer)))):
+            d = UPGRADE_DEFS[uid]
+            pygame.draw.rect(screen, config.UPGRADE_CARD_BG, rect, border_radius=12)
+            if i == state.selected:
+                pygame.draw.rect(screen, config.UPGRADE_CARD_SELECTED, rect, 4, border_radius=12)
+            lvl = state.upgrade_levels.get(uid, 0)
+            lines = [
+                (self.font, f"[{i + 1}]"),
+                (self.mid_font, d["name"]),
+                (self.font, d["description"]),
+                (self.font, f"Nivel {lvl + 1} de {d['max_level']}"),
+            ]
+            y = rect.y + 22
+            for font, text in lines:
+                surf = font.render(text, True, config.TEXT_COLOR)
+                screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
+                y += surf.get_height() + 14
 
     def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera

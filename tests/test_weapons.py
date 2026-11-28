@@ -117,7 +117,8 @@ def test_hit_flash_fades():
 
 def test_new_weapon_only_needs_a_definition():
     defs = {"test_gun": {"kind": "projectile", "damage": 99, "cooldown": 0.1,
-                         "projectile_speed": 100.0, "range": 300.0, "projectile_radius": 3}}
+                         "projectile_speed": 100.0, "range": 300.0, "projectile_radius": 3,
+                         "spread": 0.2}}
     w = create_weapon("test_gun", defs)
     assert isinstance(w, ProjectileWeapon)
     shots = w.update(0, owner(), [enemy(1100, 1000)])

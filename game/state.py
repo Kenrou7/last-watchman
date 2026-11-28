@@ -8,6 +8,7 @@ from game.enemy import Enemy, separate
 from game.player import Player
 from game.spawner import Spawner, spawn_position
 from game.xp import Experience, Gem, log_level_up, merge_gems, update_gems
+from game.upgrades import Modifiers, apply_upgrade, roll_offer
 from game.weapons import Projectile, Weapon, create_weapon, resolve_hits
 
 
@@ -35,6 +36,12 @@ class GameState:
         self.gems: list[Gem] = []
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
+        self.experience.on_level_up.append(self._queue_level_up)
+        self.mods = Modifiers()
+        self.upgrade_levels: dict[str, int] = {}
+        self.pending_choices = 0
+        self.offer: list[str] | None = None  # mejoras en pantalla; mientras haya, el juego está pausado
+        self.selected = 0
         self.spawner = Spawner(config.ENEMY_SPAWN_INTERVAL)
         self.camera.follow(self.player.x, self.player.y)
 
@@ -43,7 +50,7 @@ class GameState:
             raise ValueError(f"dt no puede ser negativo: {dt}")
         dt = min(dt, config.MAX_DT)
         self.frames += 1
-        if self.game_over:
+        if self.game_over or self.choosing:
             return
         self.elapsed += dt
 
@@ -69,11 +76,45 @@ class GameState:
 
         if not p.alive:
             self.game_over = True
+        elif self.pending_choices and self.offer is None:
+            self._next_offer()
+
+    # --- Mejoras al subir de nivel -------------------------------------------
+
+    @property
+    def choosing(self) -> bool:
+        return self.offer is not None
+
+    def _queue_level_up(self, level: int) -> None:
+        self.pending_choices += 1
+
+    def _next_offer(self) -> None:
+        while self.pending_choices > 0:
+            offer = roll_offer(self.rng, self.upgrade_levels, config.UPGRADE_CHOICES)
+            if offer:
+                self.offer, self.selected = offer, 0
+                return
+            self.pending_choices -= 1  # todo al máximo: no hay nada para elegir
+        self.offer = None
+
+    def move_selection(self, delta: int) -> None:
+        if self.offer:
+            self.selected = (self.selected + delta) % len(self.offer)
+
+    def choose(self, index: int) -> None:
+        if self.offer is None:
+            raise RuntimeError("No hay mejoras para elegir")
+        if not 0 <= index < len(self.offer):
+            return  # tecla 3 con solo 2 opciones, por ejemplo
+        apply_upgrade(self.offer[index], self.player, self.mods, self.upgrade_levels)
+        self.pending_choices -= 1
+        self.offer = None
+        self._next_offer()
 
     def _update_combat(self, dt: float) -> None:
         p = self.player
         for weapon in self.weapons:
-            for proj in weapon.update(dt, p, self.enemies):
+            for proj in weapon.update(dt, p, self.enemies, self.mods):
                 if len(self.projectiles) < config.MAX_PROJECTILES:
                     self.projectiles.append(proj)
         for proj in self.projectiles:
@@ -94,7 +135,8 @@ class GameState:
         p = self.player
         self.gems = merge_gems(self.gems, config.MAX_GEMS)
         self.gems, xp = update_gems(self.gems, p.x, p.y, p.radius,
-                                    config.PICKUP_RADIUS, config.GEM_ATTRACT_SPEED, dt)
+                                    config.PICKUP_RADIUS * self.mods.pickup_mult,
+                                    config.GEM_ATTRACT_SPEED, dt)
         if xp:
             self.experience.add(xp)
 

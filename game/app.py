@@ -5,7 +5,8 @@ import asyncio
 import pygame
 
 from game import config
-from game.input import direction_from_keys, is_restart_key
+from game.controls import handle_event
+from game.input import direction_from_keys
 from game.render import Renderer
 from game.state import GameState
 
@@ -23,11 +24,7 @@ async def run(max_frames: int | None = None) -> GameState:
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
             for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    state.quit()
-                elif (event.type == pygame.KEYDOWN and state.game_over
-                      and is_restart_key(event.key)):
-                    state.restart()
+                handle_event(state, event)
             state.update(dt, direction_from_keys(pygame.key.get_pressed()))
             renderer.draw(screen, state)
             pygame.display.flip()

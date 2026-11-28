@@ -70,3 +70,13 @@ GEM_COLOR = (80, 200, 255)
 GEM_BIG_COLOR = (190, 110, 255)  # gemas fusionadas (valor > 1)
 XP_BAR_BG = (30, 34, 60)
 XP_BAR_FG = (80, 170, 255)
+
+# Mejoras al subir de nivel (definiciones en game/upgrade_defs.py)
+UPGRADE_CHOICES = 3
+
+UPGRADE_CARD_W = 300
+UPGRADE_CARD_H = 180
+UPGRADE_CARD_GAP = 40
+UPGRADE_CARD_BG = (40, 44, 70)
+UPGRADE_CARD_SELECTED = (255, 220, 90)
+UPGRADE_OVERLAY = (0, 0, 0, 150)

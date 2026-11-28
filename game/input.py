@@ -21,3 +21,13 @@ def direction_from_keys(pressed) -> tuple[int, int]:
 
 def is_restart_key(key: int) -> bool:
     return key in RESTART_KEYS
+
+
+# Elección de mejoras
+CHOICE_KEYS = {
+    pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2,
+    pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2,
+}
+PREV_KEYS = (pygame.K_LEFT, pygame.K_UP, pygame.K_a, pygame.K_w)
+NEXT_KEYS = (pygame.K_RIGHT, pygame.K_DOWN, pygame.K_d, pygame.K_s)
+CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)

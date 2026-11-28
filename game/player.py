@@ -8,6 +8,7 @@ class Player:
                  max_hp: int = 100, invulnerability: float = 0.5):
         self.x = x
         self.y = y
+        self.base_speed = speed
         self.speed = speed
         self.radius = radius
         self.max_hp = max_hp

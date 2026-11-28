@@ -14,5 +14,6 @@ WEAPON_DEFS: dict[str, dict] = {
         "projectile_speed": 520.0,  # px/s
         "range": 450.0,            # px: radio para elegir objetivo y distancia máxima del proyectil
         "projectile_radius": 5,
+        "spread": 0.2,             # rad entre proyectiles cuando dispara varios (mejora Multidisparo)
     },
 }
