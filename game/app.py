@@ -5,6 +5,7 @@ import asyncio
 import pygame
 
 from game import config
+from game.input import direction_from_keys
 from game.render import Renderer
 from game.state import GameState
 
@@ -24,7 +25,7 @@ async def run(max_frames: int | None = None) -> GameState:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     state.quit()
-            state.update(dt)
+            state.update(dt, direction_from_keys(pygame.key.get_pressed()))
             renderer.draw(screen, state)
             pygame.display.flip()
             await asyncio.sleep(0)

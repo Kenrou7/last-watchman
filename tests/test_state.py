@@ -20,3 +20,19 @@ def test_quit_stops_running():
     state = GameState()
     state.quit()
     assert state.running is False
+
+
+def test_update_moves_player_and_camera_follows():
+    state = GameState()
+    x0, cx0 = state.player.x, state.camera.x
+    state.update(0.1, (1, 0))
+    assert state.player.x > x0
+    assert state.camera.x - cx0 == pytest.approx(state.player.x - x0)
+
+
+def test_huge_dt_is_capped():
+    from game import config
+    state = GameState()
+    x0 = state.player.x
+    state.update(5.0, (1, 0))
+    assert state.player.x - x0 == pytest.approx(config.PLAYER_SPEED * config.MAX_DT)
