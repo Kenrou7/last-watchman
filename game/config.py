@@ -31,24 +31,18 @@ FONT_SIZE = 28
 PLAYER_MAX_HP = 100
 PLAYER_INVULNERABILITY = 0.5  # s sin recibir daño después de un golpe
 
-# Enemigo básico
-ENEMY_SPEED = 110.0  # px/s (más lento que el jugador)
-ENEMY_RADIUS = 14
-ENEMY_CONTACT_DAMAGE = 10
-ENEMY_SPAWN_INTERVAL = 1.5  # s
+# Enemigos (tipos en game/enemy_defs.py, oleadas en game/wave_defs.py)
 ENEMY_SPAWN_MARGIN = 80  # px fuera del borde de la pantalla donde aparecen
-MAX_ENEMIES = 300
+MAX_ENEMIES = 300  # el jefe no cuenta para el tope
 SEPARATION_STRENGTH = 1.0  # fracción del solapamiento que se corrige por frame
 
 # Colores (enemigos / UI)
-ENEMY_COLOR = (220, 80, 90)
 PLAYER_HIT_COLOR = (255, 255, 255)
 HP_BAR_BG = (60, 20, 25)
 HP_BAR_FG = (80, 220, 110)
 GAME_OVER_OVERLAY = (0, 0, 0, 170)
 
-# Vida de enemigos y feedback de impacto
-ENEMY_HP = 20
+# Feedback de impacto
 HIT_FLASH_TIME = 0.1  # s que el enemigo se ve blanco al recibir daño
 ENEMY_HIT_COLOR = (255, 240, 240)
 
@@ -60,7 +54,6 @@ PROJECTILE_COLOR = (255, 220, 90)
 # Experiencia
 XP_BASE = 5          # XP para pasar de nivel 1 a 2
 XP_EXPONENT = 1.2    # XP para pasar del nivel n al n+1 = round(XP_BASE * n ** XP_EXPONENT)
-GEM_XP_VALUE = 1     # XP de la gema que suelta un enemigo básico
 GEM_RADIUS = 6
 PICKUP_RADIUS = 110.0       # px: dentro de este radio la gema vuela hacia el jugador
 GEM_ATTRACT_SPEED = 480.0   # px/s
@@ -80,3 +73,9 @@ UPGRADE_CARD_GAP = 40
 UPGRADE_CARD_BG = (40, 44, 70)
 UPGRADE_CARD_SELECTED = (255, 220, 90)
 UPGRADE_OVERLAY = (0, 0, 0, 150)
+
+# Jefe
+BOSS_BAR_W = 600
+BOSS_BAR_H = 16
+BOSS_BAR_BG = (60, 15, 20)
+BOSS_BAR_FG = (220, 40, 60)

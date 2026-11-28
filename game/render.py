@@ -6,6 +6,7 @@ import pygame
 
 from game import config
 from game.state import GameState
+from game.enemy_defs import ENEMY_DEFS
 from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
 
@@ -77,7 +78,7 @@ class Renderer:
             sx, sy = e.x - cam.x, e.y - cam.y
             r = e.radius
             if -r <= sx <= w + r and -r <= sy <= h + r:  # solo los visibles
-                color = config.ENEMY_HIT_COLOR if e.flash > 0 else config.ENEMY_COLOR
+                color = config.ENEMY_HIT_COLOR if e.flash > 0 else ENEMY_DEFS[e.kind]["color"]
                 pygame.draw.circle(screen, color, (round(sx), round(sy)), r)
 
     def _draw_gems(self, screen: pygame.Surface, state: GameState) -> None:
@@ -115,6 +116,11 @@ class Renderer:
                          (0, 0, round(w * min(1.0, xp.progress)), xp_bar.height))
         lvl = self.font.render(f"Nivel {xp.level}", True, config.TEXT_COLOR)
         screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
+        minutes, seconds = divmod(int(state.elapsed), 60)
+        timer = self.font.render(f"{minutes:02d}:{seconds:02d}", True, config.TEXT_COLOR)
+        screen.blit(timer, timer.get_rect(midtop=(w // 2, 14)))
+        if state.boss is not None:
+            self._draw_boss_bar(screen, state.boss)
 
         screen.blit(self.hello, (12, 14))
         p = state.player
@@ -125,6 +131,18 @@ class Renderer:
         pygame.draw.rect(screen, config.HP_BAR_FG, fill)
         hp_text = self.font.render(f"{p.hp}/{p.max_hp}", True, config.TEXT_COLOR)
         screen.blit(hp_text, (bar.right + 8, bar.y - 3))
+
+    def _draw_boss_bar(self, screen: pygame.Surface, boss) -> None:
+        w = screen.get_width()
+        bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
+        bar.midtop = (w // 2, 44)
+        pygame.draw.rect(screen, config.BOSS_BAR_BG, bar)
+        fill = bar.copy()
+        fill.width = round(bar.width * boss.hp / boss.max_hp)
+        pygame.draw.rect(screen, config.BOSS_BAR_FG, fill)
+        pygame.draw.rect(screen, config.TEXT_COLOR, bar, 1)
+        name = self.font.render(ENEMY_DEFS[boss.kind]["name"], True, config.TEXT_COLOR)
+        screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
 
     def _draw_game_over(self, screen: pygame.Surface) -> None:
         screen.blit(self.overlay, (0, 0))

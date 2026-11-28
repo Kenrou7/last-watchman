@@ -94,9 +94,9 @@ def test_enemy_dies_at_zero_hp():
 def test_state_removes_dead_enemies_and_counts_kills():
     s = GameState(seed=0)
     p = s.player
-    target = Enemy(p.x + 100, p.y, 0, 14, 10, hp=config.ENEMY_HP)
+    target = Enemy(p.x + 100, p.y, 0, 14, 10, hp=20)
     s.enemies.append(target)
-    shots_needed = -(-config.ENEMY_HP // BOLT["damage"])
+    shots_needed = -(-20 // BOLT["damage"])
     for _ in range(int(60 * (BOLT["cooldown"] * shots_needed + 1))):
         s.update(1 / 60)
         if target not in s.enemies:

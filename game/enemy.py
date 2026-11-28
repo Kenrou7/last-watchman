@@ -4,10 +4,11 @@ import math
 
 
 class Enemy:
-    __slots__ = ("x", "y", "speed", "radius", "damage", "hp", "max_hp", "flash", "flash_time")
+    __slots__ = ("x", "y", "speed", "radius", "damage", "hp", "max_hp", "flash", "flash_time",
+                 "kind", "xp")
 
     def __init__(self, x: float, y: float, speed: float, radius: float, damage: int,
-                 hp: float = 1, flash_time: float = 0.1):
+                 hp: float = 1, flash_time: float = 0.1, kind: str = "basic", xp: int = 1):
         self.x = x
         self.y = y
         self.speed = speed
@@ -17,6 +18,8 @@ class Enemy:
         self.max_hp = hp
         self.flash = 0.0  # s restantes del parpadeo de impacto
         self.flash_time = flash_time
+        self.kind = kind
+        self.xp = xp
 
     @property
     def alive(self) -> bool:
@@ -44,14 +47,43 @@ class Enemy:
         return dx * dx + dy * dy < r * r
 
 
-def separate(enemies: list[Enemy], strength: float) -> None:
+def _push_apart(a: Enemy, b: Enemy, strength: float) -> None:
+    dx, dy = b.x - a.x, b.y - a.y
+    min_d = a.radius + b.radius
+    d2 = dx * dx + dy * dy
+    if d2 >= min_d * min_d:
+        return
+    if d2 < 1e-9:  # exactamente encimados: separar en x
+        dx, dy, d = 1.0, 0.0, 1.0
+    else:
+        d = math.sqrt(d2)
+    push = (min_d - d) * strength / 2
+    nx, ny = dx / d, dy / d
+    a.x -= nx * push
+    a.y -= ny * push
+    b.x += nx * push
+    b.y += ny * push
+
+
+def separate(enemies: list[Enemy], strength: float, big_radius: float = 30) -> None:
     """Empuja enemigos solapados para que no se apilen.
 
     Usa una grilla espacial: cada enemigo solo se compara con los de su celda y
-    las vecinas, así el costo crece ~lineal en vez de O(n²).
+    las vecinas, así el costo crece ~lineal en vez de O(n²). Los enemigos muy
+    grandes (jefe, radio > big_radius) quedan fuera de la grilla, para no
+    agrandar las celdas, y se comparan contra todos (O(n) cada uno).
     """
     if len(enemies) < 2:
         return
+    big = [e for e in enemies if e.radius > big_radius]
+    if big:
+        for b in big:
+            for e in enemies:
+                if e is not b:
+                    _push_apart(b, e, strength)
+        enemies = [e for e in enemies if e.radius <= big_radius]
+        if len(enemies) < 2:
+            return
     cell = max(e.radius for e in enemies) * 2
     grid: dict[tuple[int, int], list[Enemy]] = {}
     for e in enemies:
@@ -68,18 +100,4 @@ def separate(enemies: list[Enemy], strength: float) -> None:
             for b in neighbors:
                 if b is a or id(b) < id(a):  # cada par una sola vez
                     continue
-                dx, dy = b.x - a.x, b.y - a.y
-                min_d = a.radius + b.radius
-                d2 = dx * dx + dy * dy
-                if d2 >= min_d * min_d:
-                    continue
-                if d2 < 1e-9:  # exactamente encimados: separar en x
-                    dx, dy, d = 1.0, 0.0, 1.0
-                else:
-                    d = math.sqrt(d2)
-                push = (min_d - d) * strength / 2
-                nx, ny = dx / d, dy / d
-                a.x -= nx * push
-                a.y -= ny * push
-                b.x += nx * push
-                b.y += ny * push
+                _push_apart(a, b, strength)

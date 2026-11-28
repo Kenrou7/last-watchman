@@ -1,15 +1,18 @@
 """Estado del juego: lógica pura, sin dependencias de pantalla."""
 
+import math
 import random
 
-from game import config
+from game import config, wave_defs
 from game.camera import Camera
 from game.enemy import Enemy, separate
+from game.enemy_defs import ENEMY_DEFS
 from game.player import Player
 from game.spawner import Spawner, spawn_position
-from game.xp import Experience, Gem, log_level_up, merge_gems, update_gems
 from game.upgrades import Modifiers, apply_upgrade, roll_offer
+from game.waves import pick_enemy_kind, wave_at
 from game.weapons import Projectile, Weapon, create_weapon, resolve_hits
+from game.xp import Experience, Gem, log_level_up, merge_gems, update_gems
 
 
 class GameState:
@@ -42,7 +45,10 @@ class GameState:
         self.pending_choices = 0
         self.offer: list[str] | None = None  # mejoras en pantalla; mientras haya, el juego está pausado
         self.selected = 0
-        self.spawner = Spawner(config.ENEMY_SPAWN_INTERVAL)
+        self.wave = wave_at(0)
+        self.spawner = Spawner(self.wave["spawn_interval"])
+        self.boss: Enemy | None = None
+        self.boss_spawned = False
         self.camera.follow(self.player.x, self.player.y)
 
     def update(self, dt: float, move: tuple[float, float] = (0, 0)) -> None:
@@ -59,8 +65,12 @@ class GameState:
         p.move(move, dt, self.map_w, self.map_h)
         self.camera.follow(p.x, p.y)
 
+        self.wave = wave_at(self.elapsed)
+        self.spawner.interval = self.wave["spawn_interval"]
         for _ in range(self.spawner.due(dt)):
             self.spawn_enemy()
+        if not self.boss_spawned and self.elapsed >= wave_defs.BOSS_TIME:
+            self.spawn_enemy(wave_defs.BOSS_ID)
 
         for e in self.enemies:
             e.tick(dt)
@@ -128,8 +138,22 @@ class GameState:
                 alive.append(e)
             else:
                 self.kills += 1
-                self.gems.append(Gem(e.x, e.y, config.GEM_XP_VALUE, config.GEM_RADIUS))
+                self._drop_gems(e)
         self.enemies = alive
+        if self.boss is not None and not self.boss.alive:
+            self.boss = None
+
+    def _drop_gems(self, e: Enemy) -> None:
+        d = ENEMY_DEFS[e.kind]
+        if "death_gems" in d:  # jefe: lluvia de gemas en anillo
+            n = d["death_gems"]
+            for i in range(n):
+                angle = 2 * math.pi * i / n
+                dist = e.radius * (0.5 + (i % 3) * 0.4)
+                self.gems.append(Gem(e.x + math.cos(angle) * dist, e.y + math.sin(angle) * dist,
+                                     d["death_gem_value"], config.GEM_RADIUS))
+        elif e.xp > 0:
+            self.gems.append(Gem(e.x, e.y, e.xp, config.GEM_RADIUS))
 
     def _update_gems(self, dt: float) -> None:
         p = self.player
@@ -140,17 +164,26 @@ class GameState:
         if xp:
             self.experience.add(xp)
 
-    def spawn_enemy(self) -> Enemy | None:
-        if len(self.enemies) >= config.MAX_ENEMIES:
+    def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
+        """Hace aparecer un enemigo fuera de la vista. Sin `kind`, sale de la oleada actual."""
+        if kind is None:
+            kind = pick_enemy_kind(self.wave["weights"], self.rng)
+        d = ENEMY_DEFS[kind]
+        is_boss = d.get("is_boss", False)
+        if not is_boss and sum(1 for e in self.enemies if e is not self.boss) >= config.MAX_ENEMIES:
             return None
         cam = self.camera
         x, y = spawn_position(
             (cam.x, cam.y, cam.view_w, cam.view_h), config.ENEMY_SPAWN_MARGIN,
-            config.ENEMY_RADIUS, self.map_w, self.map_h, self.rng,
+            d["radius"], self.map_w, self.map_h, self.rng,
         )
-        enemy = Enemy(x, y, config.ENEMY_SPEED, config.ENEMY_RADIUS, config.ENEMY_CONTACT_DAMAGE,
-                      hp=config.ENEMY_HP, flash_time=config.HIT_FLASH_TIME)
+        hp = d["hp"] if is_boss else d["hp"] * self.wave["hp_mult"]
+        enemy = Enemy(x, y, d["speed"], d["radius"], d["damage"], hp=hp,
+                      flash_time=config.HIT_FLASH_TIME, kind=kind, xp=d["xp"])
         self.enemies.append(enemy)
+        if is_boss:
+            self.boss = enemy
+            self.boss_spawned = True
         return enemy
 
     def quit(self) -> None:
