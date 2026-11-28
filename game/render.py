@@ -27,6 +27,7 @@ class Renderer:
         self._draw_grid(screen, state)
         pygame.draw.rect(screen, config.MAP_BORDER_COLOR, map_rect, 3)
 
+        self._draw_gems(screen, state)
         self._draw_enemies(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
@@ -44,6 +45,17 @@ class Renderer:
                 color = config.ENEMY_HIT_COLOR if e.flash > 0 else config.ENEMY_COLOR
                 pygame.draw.circle(screen, color, (round(sx), round(sy)), r)
 
+    def _draw_gems(self, screen: pygame.Surface, state: GameState) -> None:
+        cam = state.camera
+        w, h = screen.get_size()
+        for g in state.gems:
+            sx, sy = round(g.x - cam.x), round(g.y - cam.y)
+            r = g.radius + (3 if g.value > 1 else 0)
+            if -r <= sx <= w + r and -r <= sy <= h + r:
+                color = config.GEM_BIG_COLOR if g.value > 1 else config.GEM_COLOR
+                pygame.draw.polygon(screen, color,
+                                    [(sx, sy - r), (sx + r, sy), (sx, sy + r), (sx - r, sy)])
+
     def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
         for pr in state.projectiles:
@@ -59,9 +71,19 @@ class Renderer:
         pygame.draw.circle(screen, color, (round(px), round(py)), p.radius)
 
     def _draw_hud(self, screen: pygame.Surface, state: GameState) -> None:
-        screen.blit(self.hello, (12, 10))
+        # Barra de XP a lo ancho, arriba de todo
+        xp = state.experience
+        w = screen.get_width()
+        xp_bar = pygame.Rect(0, 0, w, 8)
+        pygame.draw.rect(screen, config.XP_BAR_BG, xp_bar)
+        pygame.draw.rect(screen, config.XP_BAR_FG,
+                         (0, 0, round(w * min(1.0, xp.progress)), xp_bar.height))
+        lvl = self.font.render(f"Nivel {xp.level}", True, config.TEXT_COLOR)
+        screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
+
+        screen.blit(self.hello, (12, 14))
         p = state.player
-        bar = pygame.Rect(12, 36, 200, 14)
+        bar = pygame.Rect(12, 40, 200, 14)
         pygame.draw.rect(screen, config.HP_BAR_BG, bar)
         fill = bar.copy()
         fill.width = round(bar.width * p.hp / p.max_hp)

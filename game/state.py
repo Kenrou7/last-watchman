@@ -7,6 +7,7 @@ from game.camera import Camera
 from game.enemy import Enemy, separate
 from game.player import Player
 from game.spawner import Spawner, spawn_position
+from game.xp import Experience, Gem, log_level_up, merge_gems, update_gems
 from game.weapons import Projectile, Weapon, create_weapon, resolve_hits
 
 
@@ -31,6 +32,9 @@ class GameState:
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
         self.projectiles: list[Projectile] = []
         self.kills = 0
+        self.gems: list[Gem] = []
+        self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
+        self.experience.on_level_up.append(log_level_up)
         self.spawner = Spawner(config.ENEMY_SPAWN_INTERVAL)
         self.camera.follow(self.player.x, self.player.y)
 
@@ -57,6 +61,7 @@ class GameState:
         separate(self.enemies, config.SEPARATION_STRENGTH)
 
         self._update_combat(dt)
+        self._update_gems(dt)
 
         for e in self.enemies:
             if e.touches(p.x, p.y, p.radius) and p.take_damage(e.damage):
@@ -76,9 +81,22 @@ class GameState:
         resolve_hits(self.projectiles, self.enemies)
         self.projectiles = [pr for pr in self.projectiles if pr.alive]
 
-        alive = [e for e in self.enemies if e.alive]
-        self.kills += len(self.enemies) - len(alive)
+        alive = []
+        for e in self.enemies:
+            if e.alive:
+                alive.append(e)
+            else:
+                self.kills += 1
+                self.gems.append(Gem(e.x, e.y, config.GEM_XP_VALUE, config.GEM_RADIUS))
         self.enemies = alive
+
+    def _update_gems(self, dt: float) -> None:
+        p = self.player
+        self.gems = merge_gems(self.gems, config.MAX_GEMS)
+        self.gems, xp = update_gems(self.gems, p.x, p.y, p.radius,
+                                    config.PICKUP_RADIUS, config.GEM_ATTRACT_SPEED, dt)
+        if xp:
+            self.experience.add(xp)
 
     def spawn_enemy(self) -> Enemy | None:
         if len(self.enemies) >= config.MAX_ENEMIES:
