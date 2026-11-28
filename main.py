@@ -1,5 +1,14 @@
+"""Punto de entrada (desktop y pygbag).
+
+pygbag solo escanea los imports de este archivo para decidir qué paquetes
+instalar en el navegador: cualquier paquete de terceros que use `game/`
+tiene que importarse acá también, o en la web queda sin instalar.
+"""
+
 import asyncio
 import logging
+
+import pygame  # noqa: F401  # requerido por pygbag, ver docstring
 
 from game.app import run
 
