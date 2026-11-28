@@ -79,3 +79,8 @@ BOSS_BAR_W = 600
 BOSS_BAR_H = 16
 BOSS_BAR_BG = (60, 15, 20)
 BOSS_BAR_FG = (220, 40, 60)
+
+# Monedas (probabilidades por tipo en game/enemy_defs.py)
+COIN_RADIUS = 7
+MAX_COINS = 100  # si hay más en el piso, se fusionan como las gemas
+COIN_COLOR = (255, 205, 60)

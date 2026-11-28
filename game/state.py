@@ -7,6 +7,7 @@ from game import config, wave_defs
 from game.camera import Camera
 from game.enemy import Enemy, separate
 from game.enemy_defs import ENEMY_DEFS
+from game.loot import Coin, roll_coins, scatter_coins
 from game.player import Player
 from game.spawner import Spawner, spawn_position
 from game.upgrades import Modifiers, apply_upgrade, roll_offer
@@ -22,6 +23,7 @@ class GameState:
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT
         self.camera = Camera(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, self.map_w, self.map_h)
+        self.total_coins = 0  # acumulado entre partidas (en memoria; la carta 10 lo persiste)
         self.restart()
 
     def restart(self) -> None:
@@ -37,6 +39,8 @@ class GameState:
         self.projectiles: list[Projectile] = []
         self.kills = 0
         self.gems: list[Gem] = []
+        self.coins: list[Coin] = []
+        self.run_coins = 0
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self._queue_level_up)
@@ -85,9 +89,22 @@ class GameState:
                 break  # un golpe por ventana de invulnerabilidad
 
         if not p.alive:
-            self.game_over = True
+            self._end_run()
         elif self.pending_choices and self.offer is None:
             self._next_offer()
+
+    def _end_run(self) -> None:
+        self.game_over = True
+        self.total_coins += self.run_coins
+
+    def summary(self) -> dict:
+        """Estadísticas de la partida para la pantalla de Game over."""
+        return {
+            "time": self.elapsed,
+            "level": self.experience.level,
+            "kills": self.kills,
+            "coins": self.run_coins,
+        }
 
     # --- Mejoras al subir de nivel -------------------------------------------
 
@@ -154,6 +171,9 @@ class GameState:
                                      d["death_gem_value"], config.GEM_RADIUS))
         elif e.xp > 0:
             self.gems.append(Gem(e.x, e.y, e.xp, config.GEM_RADIUS))
+        amount = roll_coins(d, self.rng)
+        if amount:
+            self.coins.extend(scatter_coins(e.x, e.y, amount, e.radius, config.COIN_RADIUS))
 
     def _update_gems(self, dt: float) -> None:
         p = self.player
@@ -163,6 +183,11 @@ class GameState:
                                     config.GEM_ATTRACT_SPEED, dt)
         if xp:
             self.experience.add(xp)
+        self.coins = merge_gems(self.coins, config.MAX_COINS)
+        self.coins, got = update_gems(self.coins, p.x, p.y, p.radius,
+                                      config.PICKUP_RADIUS * self.mods.pickup_mult,
+                                      config.GEM_ATTRACT_SPEED, dt)
+        self.run_coins += got
 
     def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
         """Hace aparecer un enemigo fuera de la vista. Sin `kind`, sale de la oleada actual."""

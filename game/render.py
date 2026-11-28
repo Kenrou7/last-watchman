@@ -11,6 +11,17 @@ from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
 
 
+def summary_lines(state: GameState) -> list[str]:
+    s = state.summary()
+    minutes, seconds = divmod(int(s["time"]), 60)
+    return [
+        f"Tiempo sobrevivido: {minutes:02d}:{seconds:02d}",
+        f"Nivel alcanzado: {s['level']}",
+        f"Enemigos eliminados: {s['kills']}",
+        f"Monedas ganadas: {s['coins']}  (total: {state.total_coins})",
+    ]
+
+
 class Renderer:
     def __init__(self):
         self.font = pygame.font.Font(None, config.FONT_SIZE)
@@ -35,12 +46,13 @@ class Renderer:
         pygame.draw.rect(screen, config.MAP_BORDER_COLOR, map_rect, 3)
 
         self._draw_gems(screen, state)
+        self._draw_coins(screen, state)
         self._draw_enemies(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
         self._draw_hud(screen, state)
         if state.game_over:
-            self._draw_game_over(screen)
+            self._draw_game_over(screen, state)
         elif state.choosing:
             self._draw_upgrade_choice(screen, state)
 
@@ -92,6 +104,16 @@ class Renderer:
                 pygame.draw.polygon(screen, color,
                                     [(sx, sy - r), (sx + r, sy), (sx, sy + r), (sx - r, sy)])
 
+    def _draw_coins(self, screen: pygame.Surface, state: GameState) -> None:
+        cam = state.camera
+        w, h = screen.get_size()
+        for c in state.coins:
+            sx, sy = round(c.x - cam.x), round(c.y - cam.y)
+            r = c.radius
+            if -r <= sx <= w + r and -r <= sy <= h + r:
+                pygame.draw.circle(screen, config.COIN_COLOR, (sx, sy), r)
+                pygame.draw.circle(screen, config.OUT_OF_MAP_COLOR, (sx, sy), r, 1)
+
     def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
         for pr in state.projectiles:
@@ -131,6 +153,9 @@ class Renderer:
         pygame.draw.rect(screen, config.HP_BAR_FG, fill)
         hp_text = self.font.render(f"{p.hp}/{p.max_hp}", True, config.TEXT_COLOR)
         screen.blit(hp_text, (bar.right + 8, bar.y - 3))
+        pygame.draw.circle(screen, config.COIN_COLOR, (19, bar.bottom + 17), 7)
+        coins = self.font.render(str(state.run_coins), True, config.TEXT_COLOR)
+        screen.blit(coins, (32, bar.bottom + 8))
 
     def _draw_boss_bar(self, screen: pygame.Surface, boss) -> None:
         w = screen.get_width()
@@ -144,13 +169,16 @@ class Renderer:
         name = self.font.render(ENEMY_DEFS[boss.kind]["name"], True, config.TEXT_COLOR)
         screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
 
-    def _draw_game_over(self, screen: pygame.Surface) -> None:
+    def _draw_game_over(self, screen: pygame.Surface, state: GameState) -> None:
         screen.blit(self.overlay, (0, 0))
-        center = screen.get_rect().center
-        screen.blit(self.game_over_title,
-                    self.game_over_title.get_rect(center=(center[0], center[1] - 30)))
-        screen.blit(self.game_over_hint,
-                    self.game_over_hint.get_rect(center=(center[0], center[1] + 40)))
+        cx, cy = screen.get_rect().center
+        screen.blit(self.game_over_title, self.game_over_title.get_rect(center=(cx, cy - 150)))
+        y = cy - 80
+        for line in summary_lines(state):
+            surf = self.mid_font.render(line, True, config.TEXT_COLOR)
+            screen.blit(surf, surf.get_rect(center=(cx, y)))
+            y += 44
+        screen.blit(self.game_over_hint, self.game_over_hint.get_rect(center=(cx, y + 30)))
 
     def _draw_grid(self, screen: pygame.Surface, state: GameState) -> None:
         # Solo las líneas visibles: costo constante sin importar el tamaño del mapa.
