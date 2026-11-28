@@ -1,5 +1,9 @@
 # RPG Survival
 
+[![Test & deploy](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml)
+
+**Jugar:** https://kenrou7.github.io/rpg-survival-game/
+
 Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://pygame-web.github.io/).
 
 ## Requisitos
@@ -22,6 +26,10 @@ pip install -r requirements.txt
 | Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
 
 `pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
+
+## Deploy
+
+Cada push a `main` corre `pytest` y, si pasa, buildea con pygbag y publica `build/web` en GitHub Pages (`.github/workflows/deploy.yml`). En otras ramas y PRs solo corren los tests.
 
 ## Estructura
 
