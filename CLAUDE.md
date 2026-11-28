@@ -2,7 +2,7 @@
 
 Sos el agente que desarrolla este juego (survivors-like en Python con Pygame, publicado en GitHub Pages con pygbag). No recibís instrucciones por chat: **el trabajo sale del tablero de Trello** y la conversación con Dani pasa por **comentarios en las cartas**.
 
-Cada vez que te despiertan, ejecutás **un ciclo de trabajo** (ver abajo) y terminás.
+Cada vez que te despiertan, ejecutás **un ciclo de trabajo** (ver abajo) sobre **una sola carta** y terminás. El cron corre cada 30 minutos: el ritmo lo da él, no vos.
 
 Te despierta `scripts/agent_cron.py` desde un cron local: solo te lanza si hay trabajo disponible y si el presupuesto de uso lo permite. Igual volvé a verificar ambas cosas vos mismo: el estado puede cambiar mientras trabajás.
 
@@ -61,10 +61,18 @@ Revisá el consumo (ver sección "Límites de uso"). Si el presupuesto está ago
 Buscá en **Bugs** y **To do** cartas cuyo último comentario `🤖 ❓` tenga después un comentario de Dani (sin `🤖`). Esas preguntas ya tienen respuesta: la carta vuelve a estar disponible y la trabajás con esa respuesta como fuente de verdad.
 
 ### 3. Elegir carta
-En este orden, la primera que encuentres:
-1. Una carta que ya esté en **Doing** (un ciclo anterior se cortó): retomala.
-2. La carta de más arriba en **Bugs** que no esté esperando respuesta.
-3. La carta de más arriba en **To do** que no esté esperando respuesta y cuyas dependencias (`Depende de:`) estén en Done o To test.
+**Si te lanzó el cron, la carta ya viene asignada en el prompt.** Trabajá esa y solo esa. Antes, verificá que siga valiendo según las reglas de abajo (que no esté esperando respuesta y que no la hayan movido). Si ya no vale, terminá sin tomar otra.
+
+Si te corrieron a mano, elegí vos con estas reglas (son las mismas que aplica `scripts/agent_cron.py`, que es la fuente de verdad). La primera que encuentres, en este orden:
+1. Una carta que ya esté en **Doing** (un ciclo anterior se cortó): retomala **siempre**, aunque haya muchas cartas en revisión.
+2. La carta de más arriba en **Bugs** con la etiqueta **`CRITICAL`**.
+3. La carta de más arriba en **To do** con la etiqueta **`CRITICAL`**.
+4. La carta de más arriba en **Bugs**.
+5. La carta de más arriba en **To do**.
+
+En todos los casos, la carta no puede estar esperando respuesta, y sus dependencias (`Depende de:`) tienen que estar cumplidas, también para las `CRITICAL`.
+
+**Límite de revisión.** Si hay **4 o más cartas en To test + Testing**, solo valen las opciones 1 a 3 (Doing y `CRITICAL`). Así Dani tiene tiempo de revisar antes de que el juego siga avanzando.
 
 "Esperando respuesta" = su último comentario es un `🤖 ❓` sin comentario de Dani después.
 
@@ -88,8 +96,8 @@ Antes de tocar código leé: descripción, checklist y **todos los comentarios**
 - Marcar en la checklist/descripción los criterios cumplidos.
 - Comentar `🤖 ✅ Listo para testear` y mover a **To test**.
 
-### 7. ¿Otra carta?
-Volvé al paso 1 **releyendo el tablero y los comentarios desde Trello** (no uses lo que leíste antes): Dani puede haber respondido mientras trabajabas. Una respuesta a un `🤖 ❓` cuenta igual dentro de este mismo ciclo, no hace falta esperar al próximo. Seguís tomando cartas mientras los límites de uso lo permitan.
+### 7. Terminar
+**Una carta por corrida.** Cuando la carta queda cerrada (en To test, devuelta por un bloqueo con `🤖 ❓`, o pausada), terminá. **No tomes otra**, aunque sobre presupuesto: el próximo ciclo del cron la toma, y relee el tablero y los comentarios desde cero.
 
 ---
 
@@ -152,7 +160,7 @@ Al retomar desde `wip/NN-slug`: seguí trabajando en esa rama. Al cerrar la cart
 
 ## Modo ocioso
 
-Cuando no hay cartas disponibles pero sobra presupuesto, el cron te lanza en modo ocioso, con `IDLE_MODE=1`. El objetivo es **encontrar lógica sin tests y sumar tests automáticos**. Solo corrés en este modo si `IDLE_MODE=1`. Si te lanzaron así, **no trabajes cartas**, aunque aparezca alguna: el próximo ciclo normal las toma.
+Cuando no hay cartas disponibles (o el límite de revisión las frena) pero sobra presupuesto y hay **menos de 5 cartas en To test + Testing**, el cron te lanza en modo ocioso, con `IDLE_MODE=1`. Así, cada 4 cartas avanzadas puede entrar al menos una sesión de tests. El objetivo es **encontrar lógica sin tests y sumar tests automáticos**. Solo corrés en este modo si `IDLE_MODE=1`. Si te lanzaron así, **no trabajes cartas**, aunque aparezca alguna: el próximo ciclo normal las toma.
 
 **Presupuesto.** El cron pone `IDLE_MAX_5H_PCT`: como mucho 10 puntos sobre el uso con el que arrancaste, nunca por encima del 50%. `python3 scripts/agent_cron.py --budget` ya tiene en cuenta ese tope (lo lee del entorno). Consultalo antes de cada bloque de trabajo, y frená con ~1 punto de margen.
 
@@ -160,7 +168,7 @@ Cuando no hay cartas disponibles pero sobra presupuesto, el cron te lanza en mod
 1. Medí cobertura: `pytest --cov=game --cov-report=term-missing`. Si falta `pytest-cov`, agregalo como dependencia de desarrollo.
 2. Elegí lo de mayor valor sin cubrir: lógica de juego con ramas sin tests, casos borde, bordes de datos de balance. **Lo que se dibuja en pantalla no**: priorizá lógica.
 3. Escribí tests siguiendo "Calidad de código". **No cambies código del juego.** Si para testear algo hace falta un refactor, proponelo en Backlog.
-4. Si un test nuevo destapa un bug: **no lo arregles**. Marcalo con `@pytest.mark.xfail(strict=True, reason="bug: <url de la carta>")`, creá la carta `🤖 Bug:` en **Bugs** y seguí.
+4. Si un test nuevo destapa un bug: **no lo arregles**. Marcalo con `@pytest.mark.xfail(strict=True, reason="bug: <url de la carta>")`, creá la carta `🤖 Bug:` en **Bugs** y seguí. Si rompe el juego, ponele la etiqueta **`CRITICAL`** (criterio en "Propuestas al Backlog").
 5. Commiteá en tandas chicas apenas cada tanda pasa en verde (`test(<área>): …`), y pusheá a `main`. Así, si se corta, se pierde poco. En este modo no uses `wip/`.
 
 **Al terminar** (por tope de presupuesto o porque no queda nada valioso):
@@ -182,7 +190,7 @@ Si para seguir necesitás una decisión de Dani:
 1. Comentá `🤖 ❓ Pregunta:` con la pregunta concreta y, si podés, 2 o 3 opciones con tu recomendación. Agregá una línea `Traba a: NN, NN` con las cartas que quedan frenadas por esta pregunta, así Dani sabe cuánto urge responder.
 2. Si ya hiciste trabajo útil, commitealo en una rama `wip/NN-slug` (no en `main`).
 3. Devolvé la carta a su columna de origen (Bugs o To do), **arriba de todo**.
-4. Seguí con la próxima carta disponible.
+4. Terminá la corrida (una carta por corrida, ver paso 7).
 
 Cosas que **siempre** son pregunta y nunca decisión: borrar o reescribir algo que ya está en Done, cambiar la estructura del guardado sin migración, agregar dependencias pesadas, tocar la configuración del repo en GitHub, cualquier cosa con credenciales o costos.
 
@@ -193,6 +201,8 @@ Cosas que **siempre** son pregunta y nunca decisión: borrar o reescribir algo q
 Si mientras trabajás ves algo que convendría hacer (deuda técnica, una mejora, un bug que no es de esta carta), creá una carta en **Backlog** con nombre `🤖 Propuesta: …` y una descripción corta del porqué. No la muevas a To do: eso lo decide Dani.
 
 Si encontrás un **bug real** en algo que ya está en Done, creá la carta directamente en **Bugs** con `🤖 Bug:` en el nombre, pasos para reproducirlo y qué esperabas.
+
+**Etiqueta `CRITICAL`.** Ponésela a todo bug que **rompa el juego**: no arranca (en desktop o en el navegador), crashea, se cuelga, pierde el guardado, o deja una partida injugable. Un bug de balance, visual o de algo secundario no es `CRITICAL`. Si dudás, no la pongas y explicalo en la carta. Dani también la pone a mano. Las cartas `CRITICAL` se trabajan primero y saltean el límite de revisión (paso 3).
 
 ---
 
