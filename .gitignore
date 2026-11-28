@@ -1,0 +1,8 @@
+.agent.lock
+agent.log
+.env
+__pycache__/
+build/
+.venv/
+.pytest_cache/
+*.pyc
