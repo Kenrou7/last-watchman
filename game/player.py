@@ -1,14 +1,23 @@
-"""Jugador: posición y movimiento. Sin dibujado."""
+"""Jugador: posición, movimiento y vida. Sin dibujado."""
 
 import math
 
 
 class Player:
-    def __init__(self, x: float, y: float, speed: float, radius: float):
+    def __init__(self, x: float, y: float, speed: float, radius: float,
+                 max_hp: int = 100, invulnerability: float = 0.5):
         self.x = x
         self.y = y
         self.speed = speed
         self.radius = radius
+        self.max_hp = max_hp
+        self.hp = max_hp
+        self.invulnerability = invulnerability
+        self.invulnerable_for = 0.0
+
+    @property
+    def alive(self) -> bool:
+        return self.hp > 0
 
     def move(self, direction: tuple[float, float], dt: float, map_w: float, map_h: float) -> None:
         dx, dy = direction
@@ -19,3 +28,14 @@ class Player:
             self.y += dy * step
         self.x = min(max(self.x, self.radius), map_w - self.radius)
         self.y = min(max(self.y, self.radius), map_h - self.radius)
+
+    def tick(self, dt: float) -> None:
+        self.invulnerable_for = max(0.0, self.invulnerable_for - dt)
+
+    def take_damage(self, amount: int) -> bool:
+        """Aplica daño si no está invulnerable. Devuelve True si lo recibió."""
+        if self.invulnerable_for > 0 or not self.alive:
+            return False
+        self.hp = max(0, self.hp - amount)
+        self.invulnerable_for = self.invulnerability
+        return True

@@ -26,3 +26,23 @@ TEXT_COLOR = (235, 235, 245)
 
 HELLO_TEXT = "Hello survivor"
 FONT_SIZE = 28
+
+# Vida del jugador
+PLAYER_MAX_HP = 100
+PLAYER_INVULNERABILITY = 0.5  # s sin recibir daño después de un golpe
+
+# Enemigo básico
+ENEMY_SPEED = 110.0  # px/s (más lento que el jugador)
+ENEMY_RADIUS = 14
+ENEMY_CONTACT_DAMAGE = 10
+ENEMY_SPAWN_INTERVAL = 1.5  # s
+ENEMY_SPAWN_MARGIN = 80  # px fuera del borde de la pantalla donde aparecen
+MAX_ENEMIES = 300
+SEPARATION_STRENGTH = 1.0  # fracción del solapamiento que se corrige por frame
+
+# Colores (enemigos / UI)
+ENEMY_COLOR = (220, 80, 90)
+PLAYER_HIT_COLOR = (255, 255, 255)
+HP_BAR_BG = (60, 20, 25)
+HP_BAR_FG = (80, 220, 110)
+GAME_OVER_OVERLAY = (0, 0, 0, 170)

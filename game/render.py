@@ -11,7 +11,13 @@ from game.state import GameState
 class Renderer:
     def __init__(self):
         self.font = pygame.font.Font(None, config.FONT_SIZE)
+        self.big_font = pygame.font.Font(None, 96)
         self.hello = self.font.render(config.HELLO_TEXT, True, config.TEXT_COLOR)
+        self.game_over_title = self.big_font.render("GAME OVER", True, config.TEXT_COLOR)
+        self.game_over_hint = self.font.render(
+            "R o Enter para reiniciar", True, config.TEXT_COLOR)
+        self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
+        self.overlay.fill(config.GAME_OVER_OVERLAY)
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
@@ -21,10 +27,47 @@ class Renderer:
         self._draw_grid(screen, state)
         pygame.draw.rect(screen, config.MAP_BORDER_COLOR, map_rect, 3)
 
-        px, py = cam.world_to_screen(state.player.x, state.player.y)
-        pygame.draw.circle(screen, config.PLAYER_COLOR, (round(px), round(py)), state.player.radius)
+        self._draw_enemies(screen, state)
+        self._draw_player(screen, state)
+        self._draw_hud(screen, state)
+        if state.game_over:
+            self._draw_game_over(screen)
 
+    def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
+        cam = state.camera
+        w, h = screen.get_size()
+        for e in state.enemies:
+            sx, sy = e.x - cam.x, e.y - cam.y
+            r = e.radius
+            if -r <= sx <= w + r and -r <= sy <= h + r:  # solo los visibles
+                pygame.draw.circle(screen, config.ENEMY_COLOR, (round(sx), round(sy)), r)
+
+    def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
+        p = state.player
+        px, py = state.camera.world_to_screen(p.x, p.y)
+        # Parpadeo mientras está invulnerable
+        hit = p.invulnerable_for > 0 and int(p.invulnerable_for * 20) % 2 == 0
+        color = config.PLAYER_HIT_COLOR if hit else config.PLAYER_COLOR
+        pygame.draw.circle(screen, color, (round(px), round(py)), p.radius)
+
+    def _draw_hud(self, screen: pygame.Surface, state: GameState) -> None:
         screen.blit(self.hello, (12, 10))
+        p = state.player
+        bar = pygame.Rect(12, 36, 200, 14)
+        pygame.draw.rect(screen, config.HP_BAR_BG, bar)
+        fill = bar.copy()
+        fill.width = round(bar.width * p.hp / p.max_hp)
+        pygame.draw.rect(screen, config.HP_BAR_FG, fill)
+        hp_text = self.font.render(f"{p.hp}/{p.max_hp}", True, config.TEXT_COLOR)
+        screen.blit(hp_text, (bar.right + 8, bar.y - 3))
+
+    def _draw_game_over(self, screen: pygame.Surface) -> None:
+        screen.blit(self.overlay, (0, 0))
+        center = screen.get_rect().center
+        screen.blit(self.game_over_title,
+                    self.game_over_title.get_rect(center=(center[0], center[1] - 30)))
+        screen.blit(self.game_over_hint,
+                    self.game_over_hint.get_rect(center=(center[0], center[1] + 40)))
 
     def _draw_grid(self, screen: pygame.Surface, state: GameState) -> None:
         # Solo las líneas visibles: costo constante sin importar el tamaño del mapa.

@@ -30,3 +30,10 @@ def test_diagonal_and_opposites_cancel():
     assert direction_from_keys(pressed(pygame.K_w, pygame.K_RIGHT)) == (1, -1)
     assert direction_from_keys(pressed(pygame.K_a, pygame.K_d)) == (0, 0)
     assert direction_from_keys(pressed()) == (0, 0)
+
+
+def test_restart_keys():
+    from game.input import is_restart_key
+    assert is_restart_key(pygame.K_r)
+    assert is_restart_key(pygame.K_RETURN)
+    assert not is_restart_key(pygame.K_SPACE)
