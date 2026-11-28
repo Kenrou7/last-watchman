@@ -1,4 +1,5 @@
 .agent.lock
+.agent-idle.json
 wip/
 agent.log
 .env

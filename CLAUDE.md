@@ -52,6 +52,8 @@ Si la variable de entorno `AGENT_LOCK_HELD=1` está seteada, el lock ya lo tomó
 ### 0b. Retomar una carta pausada o cortada
 Si hay algún archivo en la carpeta `wip/`, un ciclo anterior se pausó o se cortó a mitad de una carta. Leelo **antes que nada** junto con `git status` y `git branch`, y retomá esa carta desde donde dice (ver "Estado local y pausa"). Esa carta tiene prioridad sobre todo lo demás. Si el archivo y el estado de git no coinciden, confiá en git.
 
+Si `wip/` está vacía pero hay cambios sin commitear, son restos de una sesión ociosa cortada. Si son solo tests y `pytest` pasa, commitealos (`test: …`). Si no, guardalos con `git stash push -m "restos sesión ociosa"` (no los borres) y seguí.
+
 ### 1. Límites de uso
 Revisá el consumo (ver sección "Límites de uso"). Si el presupuesto está agotado, terminá sin tocar nada.
 
@@ -68,7 +70,7 @@ En este orden, la primera que encuentres:
 
 **Dependencias y cartas trabadas.** Las cartas de To do están en orden y muchas dependen de las anteriores (línea `**Depende de:** NN, NN`). Una dependencia está cumplida si esa carta está en To test, Testing o Done. Si una carta está esperando respuesta, **todas las que dependen de ella (directa o indirectamente) quedan trabadas** aunque estén más arriba en la lista que otras disponibles. Saltealas y tomá la primera carta realmente independiente. Nunca implementes una carta asumiendo cómo se va a resolver una pregunta abierta de otra.
 
-Si no hay nada disponible, terminá.
+Si no hay nada disponible, terminá. (El script del cron decide si corresponde una sesión en "Modo ocioso"; vos no la arrancás por tu cuenta.)
 
 ### 4. Leer la carta completa
 Antes de tocar código leé: descripción, checklist y **todos los comentarios**. Si la carta volvió de To test, el comentario más reciente de Dani dice qué está mal: eso es lo primero a resolver.
@@ -145,6 +147,32 @@ Se pausa por dos motivos: Dani lo pide ("pausá"), o se agota el presupuesto de 
 6. Terminá.
 
 Al retomar desde `wip/NN-slug`: seguí trabajando en esa rama. Al cerrar la carta, llevá los commits a `main` con un merge normal (nunca force), pusheá `main` y borrá la rama `wip/NN-slug` local.
+
+---
+
+## Modo ocioso
+
+Cuando no hay cartas disponibles pero sobra presupuesto, el cron te lanza en modo ocioso, con `IDLE_MODE=1`. El objetivo es **encontrar lógica sin tests y sumar tests automáticos**. Solo corrés en este modo si `IDLE_MODE=1`. Si te lanzaron así, **no trabajes cartas**, aunque aparezca alguna: el próximo ciclo normal las toma.
+
+**Presupuesto.** El cron pone `IDLE_MAX_5H_PCT`: como mucho 10 puntos sobre el uso con el que arrancaste, nunca por encima del 50%. `python3 scripts/agent_cron.py --budget` ya tiene en cuenta ese tope (lo lee del entorno). Consultalo antes de cada bloque de trabajo, y frená con ~1 punto de margen.
+
+**Qué hacer:**
+1. Medí cobertura: `pytest --cov=game --cov-report=term-missing`. Si falta `pytest-cov`, agregalo como dependencia de desarrollo.
+2. Elegí lo de mayor valor sin cubrir: lógica de juego con ramas sin tests, casos borde, bordes de datos de balance. **Lo que se dibuja en pantalla no**: priorizá lógica.
+3. Escribí tests siguiendo "Calidad de código". **No cambies código del juego.** Si para testear algo hace falta un refactor, proponelo en Backlog.
+4. Si un test nuevo destapa un bug: **no lo arregles**. Marcalo con `@pytest.mark.xfail(strict=True, reason="bug: <url de la carta>")`, creá la carta `🤖 Bug:` en **Bugs** y seguí.
+5. Commiteá en tandas chicas apenas cada tanda pasa en verde (`test(<área>): …`), y pusheá a `main`. Así, si se corta, se pierde poco. En este modo no uses `wip/`.
+
+**Al terminar** (por tope de presupuesto o porque no queda nada valioso):
+- Creá **una** carta en **To test** llamada `🤖 Tests: <áreas cubiertas>`, con:
+  - cobertura antes y después (total y por módulo tocado);
+  - qué se cubrió;
+  - commits;
+  - bugs cargados;
+  - qué quedó sin cubrir y por qué.
+
+  Es la única carta que creás directamente en To test.
+- Si no sumaste nada útil, no crees la carta. Terminá.
 
 ---
 
