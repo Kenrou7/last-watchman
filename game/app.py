@@ -1,0 +1,35 @@
+"""Loop principal asíncrono (requerido por pygbag)."""
+
+import asyncio
+
+import pygame
+
+from game import config
+from game.render import Renderer
+from game.state import GameState
+
+
+async def run(max_frames: int | None = None) -> GameState:
+    """Corre el juego. Con max_frames corta después de esa cantidad (tests)."""
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
+        pygame.display.set_caption(config.TITLE)
+        clock = pygame.time.Clock()
+        state = GameState()
+        renderer = Renderer()
+
+        while state.running:
+            dt = clock.tick(config.FPS) / 1000.0
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    state.quit()
+            state.update(dt)
+            renderer.draw(screen, state)
+            pygame.display.flip()
+            await asyncio.sleep(0)
+            if max_frames is not None and state.frames >= max_frames:
+                break
+        return state
+    finally:
+        pygame.quit()
