@@ -50,7 +50,9 @@ Ejecutá estos pasos en orden. Ante un error inesperado (Trello no responde, git
 Si la variable de entorno `AGENT_LOCK_HELD=1` está seteada, el lock ya lo tomó el script del cron: seguí. Si no (te corrieron a mano): si existe `.agent.lock` con menos de 2 horas de antigüedad, otro ciclo está corriendo y terminás sin hacer nada; si no, crealo y borralo al terminar, también si salís por error.
 
 ### 0b. Retomar una carta pausada o cortada
-Si hay algún archivo en la carpeta `wip/`, un ciclo anterior se pausó o se cortó a mitad de una carta. Leelo **antes que nada** junto con `git status` y `git branch`, y retomá esa carta desde donde dice (ver "Estado local y pausa"). Esa carta tiene prioridad sobre todo lo demás. Si el archivo y el estado de git no coinciden, confiá en git.
+Si hay algún archivo en la carpeta `wip/`, un ciclo anterior se pausó, se cortó o quedó bloqueado a mitad de una carta. Leelo **antes que nada** junto con `git status` y `git branch`. Si el archivo y el estado de git no coinciden, confiá en git.
+- Si es **la carta que te asignaron** (o, en una corrida manual, una carta en Doing): retomala desde donde dice el archivo (ver "Estado local y pausa").
+- Si es de **otra carta**, por ejemplo una bloqueada que espera respuesta: no la toques y dejá el archivo como está. Te va a servir cuando esa carta vuelva a tocarte.
 
 Si `wip/` está vacía pero hay cambios sin commitear, son restos de una sesión ociosa cortada. Si son solo tests y `pytest` pasa, commitealos (`test: …`). Si no, guardalos con `git stash push -m "restos sesión ociosa"` (no los borres) y seguí.
 
@@ -110,7 +112,8 @@ Un solo archivo por carta en curso: `wip/NN-slug.md` (ej. `wip/05-ataque-automat
 
 - **Crealo** al pasar la carta a Doing.
 - **Actualizalo** después de cada paso grande (plan decidido, archivos tocados, tests corridos, commit, push, comentario publicado, carta movida), **antes** de pasar al siguiente. Si la ejecución se corta de golpe, lo que esté ahí es lo que vas a tener para retomar.
-- **Borralo** cuando la carta queda cerrada: movida a To test o devuelta a Bugs / To do por un bloqueo.
+- **Borralo** (`rm wip/NN-slug.md`) cuando la carta pasa a To test.
+- **Si la carta queda bloqueada** (`🤖 ❓`, devuelta a Bugs / To do): no lo borres. Dejalo con estado `bloqueada: esperando respuesta` y lo necesario para retomar desde la rama `wip/NN-slug`.
 
 Contenido: todo lo que necesitarías para seguir sin releer la conversación. Sobrescribilo entero cada vez:
 
@@ -118,7 +121,7 @@ Contenido: todo lo que necesitarías para seguir sin releer la conversación. So
 # NN · Nombre de la carta
 - Trello: <url de la carta>
 - Rama: main | wip/NN-slug
-- Estado: en curso | pausada (manual) | pausada (límite de uso)
+- Estado: en curso | pausada (manual) | pausada (límite de uso) | bloqueada: esperando respuesta
 - Actualizado: <fecha y hora>
 
 ## Plan

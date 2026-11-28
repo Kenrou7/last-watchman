@@ -329,6 +329,13 @@ def save_usage_event(info: dict) -> None:
 def launch_agent(prompt: str, extra_env: dict[str, str]) -> int:
     """Corre `claude -p` en stream-json: actualiza el uso, loguea el resultado y corta a MAX_RUN_S."""
     env = {**os.environ, "AGENT_LOCK_HELD": "1", **extra_env}
+    # Con el venv primero en el PATH, `python3`, `pytest` y `pygbag` son los del proyecto y
+    # coinciden con los permisos de .claude/settings.json (las rutas `.venv/bin/...` no).
+    venv_bin = REPO_ROOT / ".venv" / "bin"
+    if not venv_bin.is_dir():
+        raise RuntimeError(f"No existe {venv_bin}: creá el venv del proyecto antes de lanzar al agente")
+    env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
+    env["VIRTUAL_ENV"] = str(venv_bin.parent)
     cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose"]
     proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=env, stdout=subprocess.PIPE, text=True)
     timer = threading.Timer(MAX_RUN_S, lambda: (log("Corrida pasó el tope de tiempo: la corto."),
