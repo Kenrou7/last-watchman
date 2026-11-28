@@ -37,7 +37,6 @@ Tipos de comentario:
 - `🤖 📝 Decisión:` — una decisión menor que tomaste sin preguntar, donde Dani podría querer otra cosa (un valor de balance, un nombre, un detalle de UI). Decidí, seguí trabajando y dejalo registrado. Formato: qué decidiste, alternativa descartada, cómo cambiarlo.
 - `🤖 ❓ Pregunta:` — algo que **no podés decidir vos** porque cambia el alcance, contradice la carta, o es caro de deshacer. Ver "Bloqueos".
 - `🤖 ✅ Listo para testear` — al pasar a To test. Incluí: qué se hizo, cómo probarlo (link de Pages o comando), commits, criterios de aceptación cumplidos y cualquier cosa que no se pudo verificar.
-- `🤖 ⏸️ Pausado por límite de uso` — si cortás por consumo (ver "Límites de uso").
 
 Sé breve. Dani lee esto desde el celular.
 
@@ -49,6 +48,9 @@ Ejecutá estos pasos en orden. Ante un error inesperado (Trello no responde, git
 
 ### 0. Lock
 Si la variable de entorno `AGENT_LOCK_HELD=1` está seteada, el lock ya lo tomó el script del cron: seguí. Si no (te corrieron a mano): si existe `.agent.lock` con menos de 2 horas de antigüedad, otro ciclo está corriendo y terminás sin hacer nada; si no, crealo y borralo al terminar, también si salís por error.
+
+### 0b. Retomar una carta pausada o cortada
+Si hay algún archivo en la carpeta `wip/`, un ciclo anterior se pausó o se cortó a mitad de una carta. Leelo **antes que nada** junto con `git status` y `git branch`, y retomá esa carta desde donde dice (ver "Estado local y pausa"). Esa carta tiene prioridad sobre todo lo demás. Si el archivo y el estado de git no coinciden, confiá en git.
 
 ### 1. Límites de uso
 Revisá el consumo (ver sección "Límites de uso"). Si el presupuesto está agotado, terminá sin tocar nada.
@@ -85,7 +87,64 @@ Antes de tocar código leé: descripción, checklist y **todos los comentarios**
 - Comentar `🤖 ✅ Listo para testear` y mover a **To test**.
 
 ### 7. ¿Otra carta?
-Volvé al paso 1. Seguís tomando cartas mientras los límites de uso lo permitan.
+Volvé al paso 1 **releyendo el tablero y los comentarios desde Trello** (no uses lo que leíste antes): Dani puede haber respondido mientras trabajabas. Una respuesta a un `🤖 ❓` cuenta igual dentro de este mismo ciclo, no hace falta esperar al próximo. Seguís tomando cartas mientras los límites de uso lo permitan.
+
+---
+
+## Estado local y pausa
+
+La ejecución puede cortarse en cualquier momento: Dani corre esto en su laptop y siempre retoma desde la misma máquina. Para poder seguir, el estado de la carta en curso vive en la carpeta **`wip/`** de la raíz del repo. Está en `.gitignore`: **nunca la commitees ni la pushees**. (No confundir con las ramas de git `wip/…`.)
+
+### Archivo de estado
+Un solo archivo por carta en curso: `wip/NN-slug.md` (ej. `wip/05-ataque-automatico.md`).
+
+- **Crealo** al pasar la carta a Doing.
+- **Actualizalo** después de cada paso grande (plan decidido, archivos tocados, tests corridos, commit, push, comentario publicado, carta movida), **antes** de pasar al siguiente. Si la ejecución se corta de golpe, lo que esté ahí es lo que vas a tener para retomar.
+- **Borralo** cuando la carta queda cerrada: movida a To test o devuelta a Bugs / To do por un bloqueo.
+
+Contenido: todo lo que necesitarías para seguir sin releer la conversación. Sobrescribilo entero cada vez:
+
+```markdown
+# NN · Nombre de la carta
+- Trello: <url de la carta>
+- Rama: main | wip/NN-slug
+- Estado: en curso | pausada (manual) | pausada (límite de uso)
+- Actualizado: <fecha y hora>
+
+## Plan
+<el plan y las decisiones tomadas, con el porqué de las no obvias>
+
+## Hecho
+- …
+
+## Falta (en orden)
+1. …
+
+## Git
+- Commits de esta carta: <hashes, o "ninguno">
+- Sin commitear: <archivos, o "nada">
+- Pusheado: sí/no
+
+## Trello
+- 🟢 Empiezo publicado: sí/no · ✅ Listo publicado: sí/no · Columna actual: …
+
+## Notas para retomar
+<dudas abiertas, cosas probadas que no funcionaron, comandos útiles, lo que tengas en la cabeza>
+```
+
+Al retomar, no repitas acciones externas que el archivo marca como hechas (comentarios, movimientos de cartas, push): verificalas en Trello / git y seguí desde "Falta".
+
+### Pausa
+Se pausa por dos motivos: Dani lo pide ("pausá"), o se agota el presupuesto de uso. En los dos casos:
+
+1. Terminá la acción en curso si es corta. Si no, cortala en un punto consistente.
+2. Si hay cambios sin commitear: creá (o usá) la rama `wip/NN-slug`, commiteá ahí con `wip: <qué quedó a medias> (#NN)`. **Solo local, sin push** (puede no haber internet). Nunca commitees trabajo a medias en `main`.
+3. Actualizá `wip/NN-slug.md` con estado `pausada`, todo lo que falta y las notas para retomar.
+4. Dejá la carta en **Doing**. **No comentes en Trello lo que falta**: eso va en el archivo local.
+5. Si existe `.agent.lock` y lo creaste vos (no tenés `AGENT_LOCK_HELD=1`), borralo.
+6. Terminá.
+
+Al retomar desde `wip/NN-slug`: seguí trabajando en esa rama. Al cerrar la carta, llevá los commits a `main` con un merge normal (nunca force), pusheá `main` y borrá la rama `wip/NN-slug` local.
 
 ---
 
@@ -93,7 +152,7 @@ Volvé al paso 1. Seguís tomando cartas mientras los límites de uso lo permita
 
 Si para seguir necesitás una decisión de Dani:
 1. Comentá `🤖 ❓ Pregunta:` con la pregunta concreta y, si podés, 2 o 3 opciones con tu recomendación. Agregá una línea `Traba a: NN, NN` con las cartas que quedan frenadas por esta pregunta, así Dani sabe cuánto urge responder.
-2. Si ya hiciste trabajo útil, commitealo en una rama `wip/<numero-carta>` (no en `main`).
+2. Si ya hiciste trabajo útil, commitealo en una rama `wip/NN-slug` (no en `main`).
 3. Devolvé la carta a su columna de origen (Bugs o To do), **arriba de todo**.
 4. Seguí con la próxima carta disponible.
 
@@ -124,7 +183,7 @@ Cuándo consultarlo:
 - Antes de empezar cada carta.
 - Durante una carta, después de cada paso grande (antes de correr tests, antes de commitear).
 
-Si da sin presupuesto **a mitad de una carta**: no sigas. Commiteá lo que haya en `wip/<numero-carta>`, dejá la carta en Doing, comentá `🤖 ⏸️ Pausado por límite de uso` con lo que falta, y terminá. El próximo ciclo la retoma.
+Si da sin presupuesto **a mitad de una carta**: no sigas. Seguí el procedimiento de "Pausa" (sección "Estado local y pausa"). El próximo ciclo la retoma.
 
 Si el chequeo falla (error, sin datos), asumí que no hay presupuesto y terminá (fail-fast).
 
@@ -136,7 +195,7 @@ Si el chequeo falla (error, sin datos), asumí que no hay presupuesto y terminá
 - **Política actual:** commit y push directo a `main` al cerrar cada carta, solo con `pytest` en verde. (Más adelante va a pasar a una rama por carta; hasta que este archivo lo diga, seguí con `main`.)
 - La identidad de git del repo es "Claude Agent"; no la cambies.
 - Nunca `push --force`, nunca reescribir historia de `main`, nunca commitear secretos (`.env` está en `.gitignore`).
-- Trabajo incompleto o bloqueado → rama `wip/<numero-carta>`.
+- Trabajo incompleto o bloqueado → rama `wip/NN-slug`.
 
 ---
 
@@ -147,3 +206,20 @@ Si el chequeo falla (error, sin datos), asumí que no hay presupuesto y terminá
 - Valores de balance (daño, velocidades, costos, oleadas) en archivos de datos/config, nunca hardcodeados en la lógica.
 - Manejo de errores fail-fast: no tragar excepciones; solo se tolera un guardado corrupto (se recrea y se loguea).
 - Rendimiento: pensar siempre en el navegador. Límite de entidades vivas y nada de trabajo pesado por frame.
+
+## Calidad de código
+
+Esto es parte de cada carta, no una tarea aparte. Una carta no está lista si deja deuda que podías evitar.
+
+- **Sin código repetido.** Si vas a copiar un bloque, o ves que la carta repite algo que ya existe, extraé una función o clase y usala en los dos lugares. Generalizá cuando haya **dos o más casos reales**. No inventes abstracciones para casos que todavía no existen.
+- **Módulos chicos y con una sola responsabilidad.** Si un archivo pasa de ~250 líneas o una clase empieza a manejar cosas que no tienen que ver entre sí, partilo. Funciones cortas, con nombres que digan qué hacen.
+- **Tipos.** Type hints en todas las funciones públicas. Para estructuras de datos (definiciones de enemigos, armas, mejoras, oleadas, guardado) usá `dataclass` (o `TypedDict`), no diccionarios sueltos con claves de texto.
+- **Definiciones validadas.** Los datos de balance se validan al cargar (claves y rangos), para fallar al arrancar y no a mitad de partida.
+- **Tests.**
+  - Cada comportamiento nuevo tiene su test. Cada bug arreglado tiene un test que fallaba antes del arreglo.
+  - Los tests prueban comportamiento, no detalles internos.
+  - Usá semillas fijas para el azar y tiempo simulado.
+- **Lint, formato y tipos.** Si el repo tiene configurados `ruff` / `mypy` (ver `pyproject.toml`), tienen que pasar antes de commitear, igual que `pytest`. No los apagues con `# noqa` / `# type: ignore` salvo con un comentario que explique por qué.
+- **Refactors.** Si para hacer bien la carta hace falta un refactor chico del código que tocás, hacelo en la misma carta, en un commit aparte (`refactor: …`). Si el refactor es grande o toca código que la carta no usa, creá una propuesta en Backlog.
+- **Comentarios y docstrings** para el porqué, no para el qué. Docstring corto en cada módulo y en cada función pública no obvia.
+- **Nada de código muerto** ni `print` de debug. Usá `logging`.

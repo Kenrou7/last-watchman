@@ -1,4 +1,5 @@
 .agent.lock
+wip/
 agent.log
 .env
 __pycache__/
