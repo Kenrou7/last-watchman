@@ -2,6 +2,10 @@
 
 import random
 
+from game import config
+from game.enemy import Enemy
+from game.enemy_defs import ENEMY_DEFS
+
 
 class Spawner:
     def __init__(self, interval: float):
@@ -53,3 +57,19 @@ def spawn_position(
         y = vy - d if side == "top" else vy + vh + d
         x = rng.uniform(max(radius, vx - d), min(map_w - radius, vx + vw + d))
     return x, y
+
+
+def build_enemy(kind: str, x: float, y: float, hp_mult: float) -> Enemy:
+    """Enemigo de tipo `kind` en (x, y). `hp_mult` (de la oleada) no afecta al jefe."""
+    d = ENEMY_DEFS[kind]
+    return Enemy(
+        x,
+        y,
+        d.speed,
+        d.radius,
+        d.damage,
+        hp=d.hp if d.is_boss else d.hp * hp_mult,
+        flash_time=config.HIT_FLASH_TIME,
+        kind=kind,
+        xp=d.xp,
+    )

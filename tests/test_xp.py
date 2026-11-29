@@ -5,8 +5,9 @@ import pytest
 
 from game import config
 from game.enemy import Enemy
+from game.pickups import attract_and_collect, merge_overflow
 from game.state import GameState
-from game.xp import Experience, Gem, merge_gems, update_gems, xp_to_next
+from game.xp import Experience, Gem, xp_to_next
 
 # --- Curva y niveles ------------------------------------------------------------
 
@@ -65,12 +66,12 @@ def test_every_dead_enemy_drops_a_gem():
 def test_gems_attract_only_inside_radius_and_get_collected():
     near = Gem(100 + 80, 100, 1, 6)
     far = Gem(100 + 300, 100, 1, 6)
-    gems, xp = update_gems([near, far], 100, 100, 16, 110, 480, 0.05)
+    gems, xp = attract_and_collect([near, far], 100, 100, 16, 110, 480, 0.05)
     assert xp == 0
     assert near.x < 180  # se acercó
     assert far.x == 400  # no se movió
     for _ in range(10):
-        gems, got = update_gems(gems, 100, 100, 16, 110, 480, 0.05)
+        gems, got = attract_and_collect(gems, 100, 100, 16, 110, 480, 0.05)
         xp += got
     assert xp == 1 and gems == [far]
 
@@ -91,11 +92,11 @@ def test_merge_keeps_total_xp_and_respects_cap():
         Gem(rng.uniform(0, 4000), rng.uniform(0, 4000), rng.randint(1, 3), 6) for _ in range(500)
     ]
     total = sum(g.value for g in gems)
-    merged = merge_gems(gems, 150)
+    merged = merge_overflow(gems, 150)
     assert len(merged) == 150
     assert sum(g.value for g in merged) == total
 
 
 def test_merge_noop_under_cap():
     gems = [Gem(0, 0, 1, 6), Gem(5, 5, 1, 6)]
-    assert merge_gems(gems, 150) == gems
+    assert merge_overflow(gems, 150) == gems

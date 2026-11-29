@@ -31,24 +31,24 @@ def state_choosing(seed=0, levels=1):
 def test_offer_never_repeats_and_never_includes_maxed():
     rng = random.Random(1)
     for _ in range(500):
-        levels = {uid: rng.randint(0, d["max_level"]) for uid, d in UPGRADE_DEFS.items()}
+        levels = {uid: rng.randint(0, d.max_level) for uid, d in UPGRADE_DEFS.items()}
         offer = roll_offer(rng, levels, 3)
         assert len(offer) == len(set(offer))
-        assert all(levels[uid] < UPGRADE_DEFS[uid]["max_level"] for uid in offer)
+        assert all(levels[uid] < UPGRADE_DEFS[uid].max_level for uid in offer)
         assert len(offer) == min(3, len(available_upgrades(levels)))
 
 
 def test_all_maxed_offers_nothing_and_does_not_pause():
     s = GameState(seed=0)
-    s.upgrade_levels = {uid: d["max_level"] for uid, d in UPGRADE_DEFS.items()}
+    s.upgrades.levels = {uid: d.max_level for uid, d in UPGRADE_DEFS.items()}
     s.experience.add(s.experience.needed)
     s.update(1 / 60)
-    assert not s.choosing and s.pending_choices == 0
+    assert not s.choosing and s.upgrades.pending == 0
 
 
 def test_cannot_apply_beyond_max():
     p, mods = Player(0, 0, 300, 16), Modifiers()
-    levels = {"damage": UPGRADE_DEFS["damage"]["max_level"]}
+    levels = {"damage": UPGRADE_DEFS["damage"].max_level}
     with pytest.raises(ValueError):
         apply_upgrade("damage", p, mods, levels)
 
@@ -102,7 +102,7 @@ def test_pickup_upgrade_widens_radius_in_state():
     s.gems.append(gem)
     s.update(1 / 60)
     assert gem.x == p.x + config.PICKUP_RADIUS + 20  # fuera del radio base
-    apply_upgrade("pickup", p, s.mods, s.upgrade_levels)
+    apply_upgrade("pickup", p, s.upgrades.mods, s.upgrades.levels)
     s.update(1 / 60)
     assert gem.x < p.x + config.PICKUP_RADIUS + 20  # ahora la atrae
 
@@ -121,8 +121,8 @@ def test_every_defined_upgrade_has_known_effect():
     from game.upgrades import EFFECTS
 
     for uid, d in UPGRADE_DEFS.items():
-        assert d["effect"] in EFFECTS, uid
-        assert d["max_level"] >= 1
+        assert d.effect in EFFECTS, uid
+        assert d.max_level >= 1
 
 
 # --- Pausa y encadenado ---------------------------------------------------------
@@ -140,13 +140,13 @@ def test_game_paused_while_choosing():
 
 def test_multiple_level_ups_chain_choices():
     s = state_choosing(levels=3)
-    assert s.pending_choices == 3
+    assert s.upgrades.pending == 3
     s.choose(0)
-    assert s.choosing and s.pending_choices == 2
+    assert s.choosing and s.upgrades.pending == 2
     s.choose(1)
     s.choose(2)
-    assert not s.choosing and s.pending_choices == 0
-    assert sum(s.upgrade_levels.values()) == 3
+    assert not s.choosing and s.upgrades.pending == 0
+    assert sum(s.upgrades.levels.values()) == 3
 
 
 # --- Teclado y mouse ------------------------------------------------------------
@@ -158,9 +158,9 @@ def key(k):
 
 def test_choose_with_number_keys():
     s = state_choosing()
-    picked = s.offer[1]
+    picked = s.upgrades.offer[1]
     handle_event(s, key(pygame.K_2))
-    assert s.upgrade_levels == {picked: 1} and not s.choosing
+    assert s.upgrades.levels == {picked: 1} and not s.choosing
 
 
 def test_choose_with_arrows_and_enter():
@@ -168,32 +168,32 @@ def test_choose_with_arrows_and_enter():
     handle_event(s, key(pygame.K_RIGHT))
     handle_event(s, key(pygame.K_RIGHT))
     handle_event(s, key(pygame.K_LEFT))
-    assert s.selected == 1
+    assert s.upgrades.selected == 1
     handle_event(s, key(pygame.K_LEFT))
     handle_event(s, key(pygame.K_LEFT))  # da la vuelta
-    assert s.selected == len(s.offer) - 1
-    picked = s.offer[s.selected]
+    assert s.upgrades.selected == len(s.upgrades.offer) - 1
+    picked = s.upgrades.offer[s.upgrades.selected]
     handle_event(s, key(pygame.K_RETURN))
-    assert s.upgrade_levels == {picked: 1}
+    assert s.upgrades.levels == {picked: 1}
 
 
 def test_choose_with_mouse():
     s = state_choosing()
-    rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(s.offer))
+    rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(s.upgrades.offer))
     handle_event(
         s,
         pygame.event.Event(pygame.MOUSEMOTION, pos=rects[2].center, rel=(0, 0), buttons=(0, 0, 0)),
     )
-    assert s.selected == 2
-    picked = s.offer[0]
+    assert s.upgrades.selected == 2
+    picked = s.upgrades.offer[0]
     handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rects[0].center, button=1))
-    assert s.upgrade_levels == {picked: 1}
+    assert s.upgrades.levels == {picked: 1}
 
 
 def test_click_outside_cards_does_nothing():
     s = state_choosing()
     handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(5, 5), button=1))
-    assert s.choosing and s.upgrade_levels == {}
+    assert s.choosing and s.upgrades.levels == {}
 
 
 def test_cards_do_not_overlap_and_fit_screen():

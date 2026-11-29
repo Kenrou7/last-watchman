@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from game.enemy_defs import ENEMY_DEFS
+from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.loot import Coin, roll_coins, scatter_coins
 from game.render import summary_lines
 from game.state import GameState
@@ -17,8 +17,8 @@ def test_drop_rate_matches_data_with_fixed_seed(kind):
     n = 20000
     drops = [roll_coins(d, rng) for _ in range(n)]
     rate = sum(1 for x in drops if x) / n
-    assert rate == pytest.approx(d["coin_chance"], abs=0.015)
-    assert set(drops) <= {0, d["coins"]}
+    assert rate == pytest.approx(d.coin_chance, abs=0.015)
+    assert set(drops) <= {0, d.coins}
 
 
 def test_same_seed_same_drops():
@@ -29,13 +29,23 @@ def test_same_seed_same_drops():
 
 def test_tanks_drop_more_than_basics_and_boss_always_drops_many():
     b, t, boss = ENEMY_DEFS["basic"], ENEMY_DEFS["tank"], ENEMY_DEFS["boss"]
-    assert t["coin_chance"] * t["coins"] > b["coin_chance"] * b["coins"]
-    assert boss["coin_chance"] == 1.0 and boss["coins"] >= 10
+    assert t.coin_chance * t.coins > b.coin_chance * b.coins
+    assert boss.coin_chance == 1.0 and boss.coins >= 10
 
 
 def test_invalid_chance_fails_fast():
     with pytest.raises(ValueError):
-        roll_coins({"coin_chance": 1.5, "coins": 1}, random.Random(0))
+        EnemyDef(
+            name="x",
+            hp=1,
+            speed=1,
+            radius=1,
+            damage=1,
+            xp=1,
+            color=(0, 0, 0),
+            coin_chance=1.5,
+            coins=1,
+        )
 
 
 def test_scatter_keeps_amount():
@@ -53,7 +63,7 @@ def test_dead_boss_drops_coins_on_the_floor():
     assert boss is not None
     boss.hp = 0
     s._update_combat(0)
-    assert sum(c.value for c in s.coins) == ENEMY_DEFS["boss"]["coins"]
+    assert sum(c.value for c in s.coins) == ENEMY_DEFS["boss"].coins
 
 
 def test_coins_are_collected_like_gems():

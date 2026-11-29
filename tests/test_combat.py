@@ -93,7 +93,7 @@ def test_spawn_is_outside_view_and_inside_map(player_pos):
     s = GameState(seed=0)
     s.player.x, s.player.y = player_pos
     s.camera.follow(*player_pos)
-    cam, r = s.camera, BASIC["radius"]
+    cam, r = s.camera, BASIC.radius
     for _ in range(300):
         x, y = spawn_position(
             (cam.x, cam.y, cam.view_w, cam.view_h),
@@ -118,7 +118,7 @@ def test_spawn_is_outside_view_and_inside_map(player_pos):
 
 def test_enemies_spawn_over_time_and_respect_cap():
     s = GameState(seed=0)
-    frames = int(WAVES[0]["spawn_interval"] * 60) + 1
+    frames = int(WAVES[0].spawn_interval * 60) + 1
     for _ in range(frames):
         s.update(1 / 60)
     assert len(s.enemies) == 1
@@ -160,8 +160,8 @@ def test_update_with_max_enemies_is_fast():
             Enemy(
                 rng.uniform(1500, 2500),
                 rng.uniform(1500, 2500),
-                BASIC["speed"],
-                BASIC["radius"],
+                BASIC.speed,
+                BASIC.radius,
                 0,
                 hp=10**9,
             )
