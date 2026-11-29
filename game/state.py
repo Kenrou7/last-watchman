@@ -1,8 +1,9 @@
 """Estado del juego: coordina los sistemas en cada frame. Lógica pura, sin pantalla.
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
-recogibles (pickups.py), mejoras (level_up.py) y aparición (spawner.py /
-waves.py). Acá solo se guarda el estado de la partida y se llama a cada uno.
+recogibles (pickups.py), mejoras (level_up.py), aparición (spawner.py /
+waves.py) y tienda permanente (shop.py, guardada con save.py). Acá solo se
+guarda el estado de la partida y se llama a cada uno.
 """
 
 import random
@@ -16,6 +17,8 @@ from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.pickups import collect_pickups
 from game.player import Player
+from game.save import MemoryStorage, SaveStore
+from game.shop import ShopMenu, apply_permanent, buy
 from game.spawner import Spawner, build_enemy, spawn_position
 from game.waves import pick_enemy_kind, wave_at
 from game.weapons import Projectile, Weapon, create_weapon
@@ -23,13 +26,16 @@ from game.xp import Experience, Gem, log_level_up
 
 
 class GameState:
-    def __init__(self, seed: int | None = None):
+    def __init__(self, seed: int | None = None, store: SaveStore | None = None):
+        """Sin `store`, el guardado vive solo en memoria (tests)."""
         self.running = True
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT
         self.camera = Camera(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, self.map_w, self.map_h)
-        self.total_coins = 0  # acumulado entre partidas (en memoria; la carta 10 lo persiste)
+        self.store = store if store is not None else SaveStore(MemoryStorage())
+        self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
+        self.shop = ShopMenu()
         self.restart()
 
     def restart(self) -> None:
@@ -52,6 +58,8 @@ class GameState:
         self.coins: list[Coin] = []
         self.run_coins = 0
         self.upgrades = LevelUpChoices(self.rng)
+        apply_permanent(self.profile, self.player, self.upgrades.mods)
+        self.shop.close()
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
@@ -92,7 +100,19 @@ class GameState:
 
     def _end_run(self) -> None:
         self.game_over = True
-        self.total_coins += self.run_coins
+        self.profile.coins += self.run_coins
+        self.store.save(self.profile)
+
+    @property
+    def total_coins(self) -> int:
+        return self.profile.coins
+
+    def buy_permanent(self, item_id: str) -> bool:
+        """Compra en la tienda y guarda. False si no alcanzan las monedas."""
+        bought = buy(self.profile, item_id)
+        if bought:
+            self.store.save(self.profile)
+        return bought
 
     def summary(self) -> dict:
         """Estadísticas de la partida para la pantalla de Game over."""

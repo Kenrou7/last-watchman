@@ -43,3 +43,17 @@ CHOICE_KEYS = {
 PREV_KEYS = (pygame.K_LEFT, pygame.K_UP, pygame.K_a, pygame.K_w)
 NEXT_KEYS = (pygame.K_RIGHT, pygame.K_DOWN, pygame.K_d, pygame.K_s)
 CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+
+# Tienda (desde el Game over)
+SHOP_KEYS = (pygame.K_t,)
+SHOP_BACK_KEYS = (pygame.K_t, pygame.K_ESCAPE, pygame.K_BACKSPACE)
+SHOP_BUY_KEYS = {
+    pygame.K_1: 0,
+    pygame.K_2: 1,
+    pygame.K_3: 2,
+    pygame.K_4: 3,
+    pygame.K_KP1: 0,
+    pygame.K_KP2: 1,
+    pygame.K_KP3: 2,
+    pygame.K_KP4: 3,
+}

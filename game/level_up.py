@@ -37,6 +37,9 @@ class LevelUpChoices:
             self.pending -= 1  # todo al máximo: no hay nada para elegir
         self.offer = None
 
+    def select(self, index: int) -> None:
+        self.selected = index
+
     def move_selection(self, delta: int) -> None:
         if self.offer:
             self.selected = (self.selected + delta) % len(self.offer)

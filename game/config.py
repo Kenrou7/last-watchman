@@ -84,3 +84,15 @@ BOSS_BAR_FG = (220, 40, 60)
 COIN_RADIUS = 7
 MAX_COINS = 100  # si hay más en el piso, se fusionan como las gemas
 COIN_COLOR = (255, 205, 60)
+
+# Guardado (game/save.py)
+SAVE_KEY = "survivor_save_v1"  # clave de localStorage en el navegador
+SAVE_FILE = "save.json"  # archivo en desktop, relativo a donde se corre el juego
+
+# Tienda de mejoras permanentes (definiciones en game/shop_defs.py)
+SHOP_ROW_W = 640
+SHOP_ROW_H = 70
+SHOP_ROW_GAP = 12
+SHOP_ROW_BG = (40, 44, 70)
+SHOP_ROW_MAXED = (30, 60, 40)
+SHOP_DIM_TEXT = (140, 140, 160)

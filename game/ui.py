@@ -11,3 +11,11 @@ def upgrade_card_rects(screen_w: int, screen_h: int, n: int) -> list[pygame.Rect
     left = (screen_w - total) // 2
     top = (screen_h - h) // 2 + 30
     return [pygame.Rect(left + i * (w + gap), top, w, h) for i in range(n)]
+
+
+def shop_row_rects(screen_w: int, screen_h: int, n: int) -> list[pygame.Rect]:
+    w, h, gap = config.SHOP_ROW_W, config.SHOP_ROW_H, config.SHOP_ROW_GAP
+    total = n * h + (n - 1) * gap
+    left = (screen_w - w) // 2
+    top = (screen_h - total) // 2 + 20
+    return [pygame.Rect(left, top + i * (h + gap), w, h) for i in range(n)]

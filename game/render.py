@@ -7,6 +7,7 @@ import pygame
 from game import config
 from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS
+from game.render_shop import draw_shop
 from game.state import GameState
 from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
@@ -47,7 +48,9 @@ class Renderer:
         self.big_font = pygame.font.Font(None, 96)
         self.hello = self.font.render(config.HELLO_TEXT, True, config.TEXT_COLOR)
         self.game_over_title = self.big_font.render("GAME OVER", True, config.TEXT_COLOR)
-        self.game_over_hint = self.font.render("R o Enter para reiniciar", True, config.TEXT_COLOR)
+        self.game_over_hint = self.font.render(
+            "R o Enter para reiniciar · T para la tienda", True, config.TEXT_COLOR
+        )
         self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
         self.overlay.fill(config.GAME_OVER_OVERLAY)
         self.choice_overlay = pygame.Surface(
@@ -193,6 +196,9 @@ class Renderer:
 
     def _draw_game_over(self, screen: pygame.Surface, state: GameState) -> None:
         screen.blit(self.overlay, (0, 0))
+        if state.shop.open:
+            draw_shop(screen, state, self.big_font, self.font)
+            return
         cx, cy = screen.get_rect().center
         screen.blit(self.game_over_title, self.game_over_title.get_rect(center=(cx, cy - 150)))
         y = cy - 80

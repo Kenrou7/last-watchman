@@ -8,6 +8,7 @@ from game import config
 from game.controls import handle_event
 from game.input import direction_from_keys
 from game.render import Renderer
+from game.save import default_store
 from game.state import GameState
 
 
@@ -18,7 +19,7 @@ async def run(max_frames: int | None = None) -> GameState:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
         pygame.display.set_caption(config.TITLE)
         clock = pygame.time.Clock()
-        state = GameState()
+        state = GameState(store=default_store())
         renderer = Renderer()
 
         while state.running:
