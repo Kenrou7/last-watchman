@@ -3,7 +3,7 @@ import pytest
 from game.enemy import Enemy
 from game.player import Player
 from game.state import GameState
-from game.weapon_defs import WEAPON_DEFS
+from game.weapon_defs import WEAPON_DEFS, WeaponDef
 from game.weapons import (
     WEAPON_KINDS,
     Projectile,
@@ -56,7 +56,7 @@ def test_nearest_enemy_many_random():
 def test_no_enemies_in_range_no_shot():
     w = create_weapon("magic_bolt")
     assert w.update(1.0, owner(), []) == []
-    assert w.update(1.0, owner(), [enemy(1000 + BOLT["range"] + 50, 1000)]) == []
+    assert w.update(1.0, owner(), [enemy(1000 + BOLT.range + 50, 1000)]) == []
 
 
 def test_fires_at_nearest_then_respects_cooldown():
@@ -66,9 +66,9 @@ def test_fires_at_nearest_then_respects_cooldown():
     shots = w.update(0.0, o, es)
     assert len(shots) == 1
     pr = shots[0]
-    assert pr.vx == pytest.approx(0) and pr.vy == pytest.approx(BOLT["projectile_speed"])
-    assert pr.damage == BOLT["damage"]
-    assert w.update(BOLT["cooldown"] - 0.01, o, es) == []
+    assert pr.vx == pytest.approx(0) and pr.vy == pytest.approx(BOLT.projectile_speed)
+    assert pr.damage == BOLT.damage
+    assert w.update(BOLT.cooldown - 0.01, o, es) == []
     assert len(w.update(0.02, o, es)) == 1
 
 
@@ -105,8 +105,8 @@ def test_state_removes_dead_enemies_and_counts_kills():
     p = s.player
     target = Enemy(p.x + 100, p.y, 0, 14, 10, hp=20)
     s.enemies.append(target)
-    shots_needed = -(-20 // BOLT["damage"])
-    for _ in range(int(60 * (BOLT["cooldown"] * shots_needed + 1))):
+    shots_needed = -(-20 // BOLT.damage)
+    for _ in range(int(60 * (BOLT.cooldown * shots_needed + 1))):
         s.update(1 / 60)
         if target not in s.enemies:
             break
@@ -127,15 +127,16 @@ def test_hit_flash_fades():
 
 def test_new_weapon_only_needs_a_definition():
     defs = {
-        "test_gun": {
-            "kind": "projectile",
-            "damage": 99,
-            "cooldown": 0.1,
-            "projectile_speed": 100.0,
-            "range": 300.0,
-            "projectile_radius": 3,
-            "spread": 0.2,
-        }
+        "test_gun": WeaponDef(
+            kind="projectile",
+            name="Test",
+            damage=99,
+            cooldown=0.1,
+            projectile_speed=100.0,
+            range=300.0,
+            projectile_radius=3,
+            spread=0.2,
+        )
     }
     w = create_weapon("test_gun", defs)
     assert isinstance(w, ProjectileWeapon)

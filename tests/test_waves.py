@@ -31,40 +31,40 @@ def invincible_pacifist(seed=0):
 def test_wave_table_applies_by_time(i):
     row = WAVES[i]
     for t in (
-        row["start"],
-        row["start"] + 0.5,
-        (WAVES[i + 1]["start"] - 0.01) if i + 1 < len(WAVES) else row["start"] + 59,
+        row.start,
+        row.start + 0.5,
+        (WAVES[i + 1].start - 0.01) if i + 1 < len(WAVES) else row.start + 59,
     ):
         w = wave_at(t)
-        assert w["spawn_interval"] == row["spawn_interval"]
-        assert w["hp_mult"] == row["hp_mult"]
-        assert w["weights"] == row["weights"]
+        assert w.spawn_interval == row.spawn_interval
+        assert w.hp_mult == row.hp_mult
+        assert w.weights == row.weights
 
 
 def test_endless_keeps_scaling_after_last_row():
     last = WAVES[-1]
-    w1 = wave_at(last["start"] + wave_defs.ENDLESS_STEP)
-    w5 = wave_at(last["start"] + 5 * wave_defs.ENDLESS_STEP)
-    assert w1["spawn_interval"] < last["spawn_interval"]
-    assert w5["spawn_interval"] < w1["spawn_interval"]
-    assert w5["hp_mult"] > w1["hp_mult"] > last["hp_mult"]
-    assert wave_at(10**6)["spawn_interval"] == wave_defs.MIN_SPAWN_INTERVAL
+    w1 = wave_at(last.start + wave_defs.ENDLESS_STEP)
+    w5 = wave_at(last.start + 5 * wave_defs.ENDLESS_STEP)
+    assert w1.spawn_interval < last.spawn_interval
+    assert w5.spawn_interval < w1.spawn_interval
+    assert w5.hp_mult > w1.hp_mult > last.hp_mult
+    assert wave_at(10**6).spawn_interval == wave_defs.MIN_SPAWN_INTERVAL
 
 
 def test_table_is_sorted_and_references_known_enemies():
-    starts = [r["start"] for r in WAVES]
+    starts = [r.start for r in WAVES]
     assert starts == sorted(starts) and starts[0] == 0
     for r in WAVES:
-        assert set(r["weights"]) <= set(ENEMY_DEFS)
+        assert set(r.weights) <= set(ENEMY_DEFS)
 
 
 def test_state_uses_wave_for_spawn_interval_and_hp():
     s = invincible_pacifist()
-    s.elapsed = WAVES[2]["start"] + 1
+    s.elapsed = WAVES[2].start + 1
     s.update(1 / 60)
-    assert s.spawner.interval == WAVES[2]["spawn_interval"]
+    assert s.spawner.interval == WAVES[2].spawn_interval
     e = s.spawn_enemy("basic")
-    assert e.max_hp == pytest.approx(ENEMY_DEFS["basic"]["hp"] * WAVES[2]["hp_mult"])
+    assert e.max_hp == pytest.approx(ENEMY_DEFS["basic"].hp * WAVES[2].hp_mult)
 
 
 def test_pick_kind_follows_weights():
@@ -85,18 +85,18 @@ def test_spawned_enemy_has_its_type_attributes(kind):
     d = ENEMY_DEFS[kind]
     assert (e.kind, e.speed, e.radius, e.damage, e.max_hp, e.xp) == (
         kind,
-        d["speed"],
-        d["radius"],
-        d["damage"],
-        d["hp"],
-        d["xp"],
+        d.speed,
+        d.radius,
+        d.damage,
+        d.hp,
+        d.xp,
     )
 
 
 def test_type_roles():
     b, f, t = ENEMY_DEFS["basic"], ENEMY_DEFS["fast"], ENEMY_DEFS["tank"]
-    assert f["hp"] < b["hp"] and f["speed"] > b["speed"]
-    assert t["hp"] > b["hp"] and t["speed"] < b["speed"] and t["damage"] > b["damage"]
+    assert f.hp < b.hp and f.speed > b.speed
+    assert t.hp > b.hp and t.speed < b.speed and t.damage > b.damage
 
 
 def test_all_three_types_appear_over_a_run():
@@ -115,7 +115,7 @@ def test_dead_enemy_drops_gem_worth_its_xp():
     assert e is not None
     e.hp = 0
     s._update_combat(0)
-    assert [g.value for g in s.gems] == [ENEMY_DEFS["tank"]["xp"]]
+    assert [g.value for g in s.gems] == [ENEMY_DEFS["tank"].xp]
 
 
 # --- Jefe ---------------------------------------------------------------------
@@ -152,8 +152,8 @@ def test_boss_death_drops_many_gems_and_clears_bar():
     boss.hp = 0
     s._update_combat(0)
     d = ENEMY_DEFS["boss"]
-    assert len(s.gems) == d["death_gems"]
-    assert sum(g.value for g in s.gems) == d["death_gems"] * d["death_gem_value"]
+    assert len(s.gems) == d.death_gems
+    assert sum(g.value for g in s.gems) == d.death_gems * d.death_gem_value
     assert s.boss is None
 
 

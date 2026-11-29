@@ -3,54 +3,101 @@
 hp: vida base (se multiplica por `hp_mult` de la oleada; el jefe no).
 xp: valor de la gema que suelta al morir.
 coin_chance / coins: probabilidad de soltar monedas al morir y cuántas.
+death_gems / death_gem_value: lluvia de gemas en anillo al morir (jefe) en vez
+de la gema única de `xp`.
 """
 
-ENEMY_DEFS: dict[str, dict] = {
-    "basic": {
-        "name": "Básico",
-        "hp": 20,
-        "speed": 110.0,
-        "radius": 14,
-        "damage": 10,
-        "xp": 1,
-        "color": (220, 80, 90),
-        "coin_chance": 0.10,
-        "coins": 1,
-    },
-    "fast": {
-        "name": "Rápido",
-        "hp": 10,
-        "speed": 185.0,
-        "radius": 11,
-        "damage": 6,
-        "xp": 1,
-        "color": (245, 170, 60),
-        "coin_chance": 0.08,
-        "coins": 1,
-    },
-    "tank": {
-        "name": "Tanque",
-        "hp": 90,
-        "speed": 65.0,
-        "radius": 22,
-        "damage": 20,
-        "xp": 4,
-        "color": (150, 80, 190),
-        "coin_chance": 0.50,
-        "coins": 2,
-    },
-    "boss": {
-        "name": "Jefe",
-        "hp": 2500,
-        "speed": 85.0,
-        "radius": 56,
-        "damage": 30,
-        "xp": 0,
-        "color": (190, 25, 45),
-        "coin_chance": 1.0,
-        "coins": 25,
-        "death_gems": 30,
-        "death_gem_value": 5,  # lluvia de gemas al morir
-        "is_boss": True,
-    },
+from dataclasses import dataclass
+
+from game.validation import (
+    require,
+    require_non_negative,
+    require_positive,
+    require_probability,
+)
+
+
+@dataclass(frozen=True)
+class EnemyDef:
+    name: str
+    hp: float
+    speed: float
+    radius: float
+    damage: int
+    xp: int
+    color: tuple[int, int, int]
+    coin_chance: float = 0.0
+    coins: int = 0
+    death_gems: int = 0
+    death_gem_value: int = 0
+    is_boss: bool = False
+
+    def __post_init__(self) -> None:
+        owner = f"enemigo {self.name!r}"
+        require_positive(owner, hp=self.hp, radius=self.radius)
+        require_non_negative(
+            owner, speed=self.speed, damage=self.damage, xp=self.xp, death_gems=self.death_gems
+        )
+        require_probability(owner, "coin_chance", self.coin_chance)
+        require(self.coin_chance == 0 or self.coins >= 1, owner, "coin_chance > 0 sin coins")
+        require(
+            self.death_gems == 0 or self.death_gem_value >= 1,
+            owner,
+            "death_gems > 0 sin death_gem_value",
+        )
+        require(
+            len(self.color) == 3 and all(0 <= c <= 255 for c in self.color),
+            owner,
+            f"color inválido: {self.color}",
+        )
+
+
+ENEMY_DEFS: dict[str, EnemyDef] = {
+    "basic": EnemyDef(
+        name="Básico",
+        hp=20,
+        speed=110.0,
+        radius=14,
+        damage=10,
+        xp=1,
+        color=(220, 80, 90),
+        coin_chance=0.10,
+        coins=1,
+    ),
+    "fast": EnemyDef(
+        name="Rápido",
+        hp=10,
+        speed=185.0,
+        radius=11,
+        damage=6,
+        xp=1,
+        color=(245, 170, 60),
+        coin_chance=0.08,
+        coins=1,
+    ),
+    "tank": EnemyDef(
+        name="Tanque",
+        hp=90,
+        speed=65.0,
+        radius=22,
+        damage=20,
+        xp=4,
+        color=(150, 80, 190),
+        coin_chance=0.50,
+        coins=2,
+    ),
+    "boss": EnemyDef(
+        name="Jefe",
+        hp=2500,
+        speed=85.0,
+        radius=56,
+        damage=30,
+        xp=0,
+        color=(190, 25, 45),
+        coin_chance=1.0,
+        coins=25,
+        death_gems=30,
+        death_gem_value=5,
+        is_boss=True,
+    ),
 }

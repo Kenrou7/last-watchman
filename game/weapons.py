@@ -1,12 +1,13 @@
 """Armas: clase base, implementaciones por tipo y proyectiles. Sin dibujado."""
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Protocol
 
 from game.enemy import Enemy
 from game.upgrades import Modifiers
-from game.weapon_defs import WEAPON_DEFS
+from game.validation import require_known
+from game.weapon_defs import WEAPON_DEFS, WeaponDef
 
 NO_MODS = Modifiers()
 
@@ -63,9 +64,9 @@ def nearest_enemy(x: float, y: float, enemies: Iterable[Enemy], max_range: float
 class Weapon:
     """Clase base. Cada subclase lee sus atributos de `stats` (una entrada de WEAPON_DEFS)."""
 
-    def __init__(self, weapon_id: str, stats: dict) -> None:
+    def __init__(self, weapon_id: str, stats: WeaponDef) -> None:
         self.id = weapon_id
-        self.stats = dict(stats)
+        self.stats = stats
         self.cooldown_left = 0.0
 
     def update(
@@ -96,17 +97,17 @@ class ProjectileWeapon(Weapon):
         if self.cooldown_left > 0:
             return []
         s = self.stats
-        target = nearest_enemy(owner.x, owner.y, enemies, s["range"])
+        target = nearest_enemy(owner.x, owner.y, enemies, s.range)
         if target is None:
             return []  # sin objetivo no dispara y queda listo para el próximo frame
-        self.cooldown_left = s["cooldown"] / mods.fire_rate_mult
+        self.cooldown_left = s.cooldown / mods.fire_rate_mult
         base_angle = math.atan2(target.y - owner.y, target.x - owner.x)
         count = 1 + mods.extra_projectiles
-        speed = s["projectile_speed"]
-        damage = s["damage"] * mods.damage_mult
+        speed = s.projectile_speed
+        damage = s.damage * mods.damage_mult
         shots = []
         for i in range(count):
-            angle = base_angle + (i - (count - 1) / 2) * s["spread"]
+            angle = base_angle + (i - (count - 1) / 2) * s.spread
             shots.append(
                 Projectile(
                     owner.x,
@@ -114,8 +115,8 @@ class ProjectileWeapon(Weapon):
                     math.cos(angle) * speed,
                     math.sin(angle) * speed,
                     damage,
-                    s["projectile_radius"],
-                    s["range"],
+                    s.projectile_radius,
+                    s.range,
                 )
             )
         return shots
@@ -126,10 +127,22 @@ WEAPON_KINDS: dict[str, type[Weapon]] = {
 }
 
 
-def create_weapon(weapon_id: str, defs: dict | None = None) -> Weapon:
+WeaponDefs = Mapping[str, WeaponDef]
+
+
+def validate_kinds(defs: WeaponDefs) -> None:
+    """Cada arma usa un `kind` que existe en WEAPON_KINDS."""
+    for wid, d in defs.items():
+        require_known(f"arma {wid!r}", "kind", d.kind, WEAPON_KINDS)
+
+
+validate_kinds(WEAPON_DEFS)  # al importar: falla al arrancar, no al equipar el arma
+
+
+def create_weapon(weapon_id: str, defs: WeaponDefs | None = None) -> Weapon:
     defs = WEAPON_DEFS if defs is None else defs
     stats = defs[weapon_id]
-    return WEAPON_KINDS[stats["kind"]](weapon_id, stats)
+    return WEAPON_KINDS[stats.kind](weapon_id, stats)
 
 
 def resolve_hits(projectiles: list[Projectile], enemies: Iterable[Enemy]) -> None:
