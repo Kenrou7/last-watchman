@@ -5,6 +5,7 @@ import pytest
 
 from game import config
 from game.controls import handle_event
+from game.menu import Screen
 from game.player import Player
 from game.save import MemoryStorage, SaveData, SaveStore
 from game.shop import apply_permanent, buy, can_buy, level_of, next_cost
@@ -115,16 +116,14 @@ def test_failed_purchase_does_not_save():
 # --- Controles ----------------------------------------------------------------
 
 
-def test_t_opens_shop_from_game_over_and_esc_closes():
+def test_t_opens_shop_from_game_over_and_esc_goes_to_menu():
     s = game_over_state()
     handle_event(s, key(pygame.K_t))
-    assert s.shop.open
+    assert s.screen is Screen.SHOP
     handle_event(s, key(pygame.K_r))  # en la tienda R no reinicia
-    assert s.game_over
+    assert s.screen is Screen.SHOP
     handle_event(s, key(pygame.K_ESCAPE))
-    assert not s.shop.open
-    handle_event(s, key(pygame.K_r))
-    assert not s.game_over
+    assert s.screen is Screen.MENU
 
 
 def test_shop_keys_select_and_buy():
@@ -136,7 +135,7 @@ def test_shop_keys_select_and_buy():
     assert s.shop.selected == 2
     handle_event(s, key(pygame.K_RETURN))
     assert level_of(s.profile, s.shop.items[2]) == 1
-    assert s.game_over  # Enter compra, no reinicia
+    assert s.screen is Screen.SHOP  # Enter compra, no reinicia
 
 
 def test_shop_mouse_click_buys_row():
@@ -149,11 +148,11 @@ def test_shop_mouse_click_buys_row():
     assert level_of(s.profile, s.shop.items[3]) == 1
 
 
-def test_restart_closes_shop():
+def test_restart_leaves_shop():
     s = game_over_state()
-    s.shop.show()
+    s.open_shop()
     s.restart()
-    assert not s.shop.open
+    assert s.screen is Screen.PLAYING
 
 
 def test_render_shop_does_not_crash():
@@ -164,7 +163,7 @@ def test_render_shop_does_not_crash():
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
         s = game_over_state(coins=30)
         s.profile.shop_levels["pickup"] = SHOP_DEFS["pickup"].max_level
-        s.shop.show()
+        s.open_shop()
         Renderer().draw(screen, s)
     finally:
         pygame.quit()

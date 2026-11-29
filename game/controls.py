@@ -4,6 +4,7 @@ Separado del loop para poder testear teclado y mouse con eventos sintéticos.
 """
 
 from collections.abc import Callable
+from typing import Protocol
 
 import pygame
 
@@ -11,48 +12,130 @@ from game import config
 from game.input import (
     CHOICE_KEYS,
     CONFIRM_KEYS,
+    MENU_KEYS,
     NEXT_KEYS,
+    PAUSE_KEYS,
     PREV_KEYS,
     SHOP_BACK_KEYS,
     SHOP_BUY_KEYS,
     SHOP_KEYS,
     is_restart_key,
 )
+from game.menu import MenuOption, PauseOption, Screen
 from game.state import GameState
-from game.ui import shop_row_rects, upgrade_card_rects
+from game.ui import menu_button_rects, shop_row_rects, upgrade_card_rects
 
 MOUSE_EVENTS = (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN)
+
+
+class Navigable(Protocol):
+    """Menú con una opción elegida (Selection, LevelUpChoices)."""
+
+    @property
+    def selected(self) -> int: ...
+
+    def select(self, index: int) -> None: ...
+
+    def move_selection(self, delta: int) -> None: ...
 
 
 def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if event.type == pygame.QUIT:
         state.quit()
         return
-    if state.game_over:
-        if state.shop.open:
-            _handle_shop(state, event)
-        elif event.type == pygame.KEYDOWN and event.key in SHOP_KEYS:
-            state.shop.show()
-        elif event.type == pygame.KEYDOWN and is_restart_key(event.key):
-            state.restart()
-        return
-    if state.choosing:
-        _handle_choice(state, event)
+    _HANDLERS[state.screen](state, event)
 
 
-def _handle_menu_mouse(
+def _navigate(
     event: pygame.event.Event,
+    menu: Navigable,
     rects: list[pygame.Rect],
-    select: Callable[[int], None],
     activate: Callable[[int], object],
 ) -> None:
-    """Pasar el mouse por una opción la selecciona; clic izquierdo la activa."""
-    for i, rect in enumerate(rects):
-        if rect.collidepoint(event.pos):
-            select(i)
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                activate(i)
-            return
+    """Flechas mueven y Enter activa; pasar el mouse selecciona y el clic izquierdo activa."""
+    if event.type in MOUSE_EVENTS:
+        for i, rect in enumerate(rects):
+            if rect.collidepoint(event.pos):
+                menu.select(i)
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    activate(i)
+                return
+    elif event.type == pygame.KEYDOWN:
+        if event.key in PREV_KEYS:
+            menu.move_selection(-1)
+        elif event.key in NEXT_KEYS:
+            menu.move_selection(1)
+        elif event.key in CONFIRM_KEYS:
+            activate(menu.selected)
+
+
+def _is_key(event: pygame.event.Event, keys: tuple[int, ...] | dict[int, int]) -> bool:
+    return event.type == pygame.KEYDOWN and event.key in keys
+
+
+def _button_rects(n: int) -> list[pygame.Rect]:
+    return menu_button_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, n)
+
+
+# --- Menú de inicio y Game over ----------------------------------------------
+
+
+def _handle_main_menu(state: GameState, event: pygame.event.Event) -> None:
+    if _is_key(event, SHOP_KEYS):
+        state.open_shop()
+        return
+    menu = state.main_menu
+    _navigate(
+        event,
+        menu,
+        _button_rects(len(menu.items)),
+        lambda i: _MENU_ACTIONS[menu.items[i]](state),
+    )
+
+
+def _handle_game_over(state: GameState, event: pygame.event.Event) -> None:
+    if _is_key(event, SHOP_KEYS):
+        state.open_shop()
+    elif _is_key(event, MENU_KEYS):
+        state.show_menu()
+    elif event.type == pygame.KEYDOWN and is_restart_key(event.key):
+        state.restart()
+
+
+# --- Partida: pausa y mejoras ------------------------------------------------
+
+
+def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
+    if state.paused:
+        _handle_pause(state, event)
+    elif state.choosing:
+        _handle_choice(state, event)
+    elif _is_key(event, PAUSE_KEYS):
+        state.toggle_pause()
+
+
+def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
+    if _is_key(event, PAUSE_KEYS):
+        state.toggle_pause()
+        return
+    menu = state.pause_menu
+    _navigate(
+        event,
+        menu,
+        _button_rects(len(menu.items)),
+        lambda i: _PAUSE_ACTIONS[menu.items[i]](state),
+    )
+
+
+def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
+    offer = state.upgrades.offer
+    if offer is None:
+        return
+    if _is_key(event, CHOICE_KEYS):
+        state.choose(CHOICE_KEYS[event.key])
+        return
+    rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(offer))
+    _navigate(event, state.upgrades, rects, state.choose)
 
 
 # --- Tienda ------------------------------------------------------------------
@@ -60,50 +143,28 @@ def _handle_menu_mouse(
 
 def _handle_shop(state: GameState, event: pygame.event.Event) -> None:
     shop = state.shop
-    if event.type in MOUSE_EVENTS:
+    if _is_key(event, SHOP_BACK_KEYS):
+        state.show_menu()
+    elif _is_key(event, SHOP_BUY_KEYS) and SHOP_BUY_KEYS[event.key] < len(shop.items):
+        shop.select(SHOP_BUY_KEYS[event.key])
+        state.buy_permanent(shop.current)
+    else:
         rects = shop_row_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(shop.items))
-        _handle_menu_mouse(event, rects, shop.select, _shop_buyer(state))
-    elif event.type == pygame.KEYDOWN:
-        _handle_shop_key(state, event.key)
+        _navigate(event, shop, rects, lambda i: state.buy_permanent(shop.items[i]))
 
 
-def _shop_buyer(state: GameState) -> Callable[[int], bool]:
-    return lambda i: state.buy_permanent(state.shop.items[i])
+_MENU_ACTIONS: dict[MenuOption, Callable[[GameState], None]] = {
+    MenuOption.PLAY: GameState.restart,
+    MenuOption.SHOP: GameState.open_shop,
+}
+_PAUSE_ACTIONS: dict[PauseOption, Callable[[GameState], None]] = {
+    PauseOption.RESUME: GameState.toggle_pause,
+    PauseOption.MENU: GameState.abandon_run,
+}
 
-
-def _handle_shop_key(state: GameState, key: int) -> None:
-    shop = state.shop
-    if key in SHOP_BACK_KEYS:
-        shop.close()
-    elif key in SHOP_BUY_KEYS and SHOP_BUY_KEYS[key] < len(shop.items):
-        shop.select(SHOP_BUY_KEYS[key])
-        state.buy_permanent(shop.items[shop.selected])
-    elif key in PREV_KEYS:
-        shop.move_selection(-1)
-    elif key in NEXT_KEYS:
-        shop.move_selection(1)
-    elif key in CONFIRM_KEYS:
-        state.buy_permanent(shop.items[shop.selected])
-
-
-# --- Mejoras al subir de nivel -----------------------------------------------
-
-
-def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
-    if event.type == pygame.KEYDOWN:
-        _handle_choice_key(state, event.key)
-    elif event.type in MOUSE_EVENTS and state.upgrades.offer is not None:
-        n = len(state.upgrades.offer)
-        rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, n)
-        _handle_menu_mouse(event, rects, state.upgrades.select, state.choose)
-
-
-def _handle_choice_key(state: GameState, key: int) -> None:
-    if key in CHOICE_KEYS:
-        state.choose(CHOICE_KEYS[key])
-    elif key in PREV_KEYS:
-        state.move_selection(-1)
-    elif key in NEXT_KEYS:
-        state.move_selection(1)
-    elif key in CONFIRM_KEYS:
-        state.choose(state.upgrades.selected)
+_HANDLERS: dict[Screen, Callable[[GameState, pygame.event.Event], None]] = {
+    Screen.MENU: _handle_main_menu,
+    Screen.PLAYING: _handle_playing,
+    Screen.GAME_OVER: _handle_game_over,
+    Screen.SHOP: _handle_shop,
+}

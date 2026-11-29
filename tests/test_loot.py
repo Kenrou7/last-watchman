@@ -4,7 +4,7 @@ import pytest
 
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.loot import Coin, roll_coins, scatter_coins
-from game.render import summary_lines
+from game.render_menus import summary_lines
 from game.state import GameState
 
 # --- Probabilidades ---------------------------------------------------------------

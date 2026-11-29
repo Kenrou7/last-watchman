@@ -1,4 +1,4 @@
-"""Tienda de mejoras permanentes: costos, compra, aplicación y menú. Sin dibujado."""
+"""Tienda de mejoras permanentes: costos, compra y aplicación. Sin dibujado."""
 
 from collections.abc import Mapping
 
@@ -55,24 +55,3 @@ def apply_permanent(
     for item_id, d in defs.items():
         for _ in range(level_of(data, item_id, defs)):
             EFFECTS[d.effect](player, mods, d.value)
-
-
-class ShopMenu:
-    """Qué mejora está seleccionada en la pantalla de tienda."""
-
-    def __init__(self, defs: ShopDefs = SHOP_DEFS) -> None:
-        self.items = list(defs)
-        self.open = False
-        self.selected = 0
-
-    def show(self) -> None:
-        self.open, self.selected = True, 0
-
-    def close(self) -> None:
-        self.open = False
-
-    def select(self, index: int) -> None:
-        self.selected = index
-
-    def move_selection(self, delta: int) -> None:
-        self.selected = (self.selected + delta) % len(self.items)

@@ -8,7 +8,7 @@ from game.shop_defs import SHOP_DEFS
 from game.state import GameState
 from game.ui import shop_row_rects
 
-SHOP_HINT = "1-4 o Enter para comprar · flechas para elegir · T o Esc para volver"
+SHOP_HINT = "1-4 o Enter para comprar · flechas para elegir · T o Esc: menú"
 
 
 def shop_row_lines(state: GameState, item_id: str) -> tuple[str, str]:

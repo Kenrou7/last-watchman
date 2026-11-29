@@ -3,6 +3,7 @@
 import pygame
 
 from game.controls import handle_event
+from game.menu import Screen
 from game.save import MemoryStorage, SaveStore
 from game.state import GameState
 
@@ -38,7 +39,7 @@ def test_game_over_ignores_unrelated_keys_and_mouse():
     s = game_over_state()
     handle_event(s, key(pygame.K_q))
     handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=1))
-    assert s.game_over and not s.shop.open
+    assert s.screen is Screen.GAME_OVER
 
 
 def test_shop_up_moves_selection_back_and_wraps():
@@ -57,7 +58,7 @@ def test_shop_ignores_unrelated_events():
     before = (s.profile.coins, dict(s.profile.shop_levels), s.shop.selected)
     handle_event(s, key(pygame.K_q))
     handle_event(s, pygame.event.Event(pygame.KEYUP, key=pygame.K_RETURN))
-    assert s.shop.open
+    assert s.screen is Screen.SHOP
     assert (s.profile.coins, dict(s.profile.shop_levels), s.shop.selected) == before
 
 

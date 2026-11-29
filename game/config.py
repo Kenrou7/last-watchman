@@ -24,7 +24,6 @@ MAP_BORDER_COLOR = (120, 60, 60)
 PLAYER_COLOR = (90, 200, 255)
 TEXT_COLOR = (235, 235, 245)
 
-HELLO_TEXT = "Hello survivor"
 FONT_SIZE = 28
 
 # Vida del jugador
@@ -96,3 +95,10 @@ SHOP_ROW_GAP = 12
 SHOP_ROW_BG = (40, 44, 70)
 SHOP_ROW_MAXED = (30, 60, 40)
 SHOP_DIM_TEXT = (140, 140, 160)
+
+# Menú de inicio y pausa
+MENU_BUTTON_W = 320
+MENU_BUTTON_H = 60
+MENU_BUTTON_GAP = 18
+MENU_BG = (14, 15, 24)
+CONTROLS_TEXT = "WASD o flechas: moverse · las armas disparan solas · Esc o P: pausa"

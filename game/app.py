@@ -20,6 +20,8 @@ async def run(max_frames: int | None = None) -> GameState:
         pygame.display.set_caption(config.TITLE)
         clock = pygame.time.Clock()
         state = GameState(store=default_store())
+        # El menú es además la pantalla de "clic para empezar" (pygbag la necesita para el foco)
+        state.show_menu()
         renderer = Renderer()
 
         while state.running:

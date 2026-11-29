@@ -2,9 +2,9 @@
 
 `pytest` corre en desktop y no ve los fallos que solo pasan en el navegador
 (bug #25: en Pages faltaba pygame y el juego quedaba gris). Este script sirve
-`build/web` localmente, hace clic en "Ready to start" y falla si en la terminal
-de pygbag aparece un `Traceback` o si el canvas sigue en 1x1 (el juego nunca
-llamó a `set_mode`).
+`build/web` localmente, hace clic en "Ready to start", recorre menú → partida →
+pausa → partida con el teclado y falla si en la terminal de pygbag aparece un
+`Traceback` o si el canvas sigue en 1x1 (el juego nunca llamó a `set_mode`).
 
 Uso local (ver README):
 
@@ -45,6 +45,10 @@ READY_TIMEOUT = 75.0
 START_TIMEOUT = 45.0
 SETTLE_SECONDS = 5.0
 POLL_SECONDS = 0.5
+# Teclas que recorren el flujo (carta 11): Enter = "Jugar" en el menú, Escape pausa y
+# reanuda. Si el clic de "Ready to start" ya cayó sobre "Jugar", Enter no hace nada.
+FLOW_KEYS = ("Enter", "Escape", "Escape")
+FLOW_KEY_GAP_MS = 1500
 
 
 @dataclass(frozen=True)
@@ -144,6 +148,10 @@ def check_game(url: str, screenshot: Path | None) -> Verdict:
             log.info("Página cargada, clic en %r", READY_TEXT)
             page.mouse.click(640, 360)
             _wait_for(page, canvas_started, START_TIMEOUT)
+            for key in FLOW_KEYS:
+                page.wait_for_timeout(FLOW_KEY_GAP_MS)
+                log.info("Tecla %s", key)
+                page.keyboard.press(key)
             # Unos segundos más con el juego corriendo, para ver crashes en los primeros frames.
             snap = _wait_for(page, lambda _: False, SETTLE_SECONDS)
             if screenshot is not None:

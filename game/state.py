@@ -2,8 +2,8 @@
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), aparición (spawner.py /
-waves.py) y tienda permanente (shop.py, guardada con save.py). Acá solo se
-guarda el estado de la partida y se llama a cada uno.
+waves.py), tienda permanente (shop.py, guardada con save.py) y menús
+(menu.py). Acá solo se guarda el estado de la partida y se llama a cada uno.
 """
 
 import random
@@ -15,10 +15,12 @@ from game.enemy import Enemy, separate
 from game.enemy_defs import ENEMY_DEFS
 from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
+from game.menu import MenuOption, PauseOption, Screen, Selection
 from game.pickups import collect_pickups
 from game.player import Player
 from game.save import MemoryStorage, SaveStore
-from game.shop import ShopMenu, apply_permanent, buy
+from game.shop import apply_permanent, buy
+from game.shop_defs import SHOP_DEFS
 from game.spawner import Spawner, build_enemy, spawn_position
 from game.waves import pick_enemy_kind, wave_at
 from game.weapons import Projectile, Weapon, create_weapon
@@ -27,7 +29,10 @@ from game.xp import Experience, Gem, log_level_up
 
 class GameState:
     def __init__(self, seed: int | None = None, store: SaveStore | None = None):
-        """Sin `store`, el guardado vive solo en memoria (tests)."""
+        """Arranca jugando (tests); el juego llama a `show_menu()` al abrir.
+
+        Sin `store`, el guardado vive solo en memoria (tests).
+        """
         self.running = True
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
@@ -35,13 +40,17 @@ class GameState:
         self.camera = Camera(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, self.map_w, self.map_h)
         self.store = store if store is not None else SaveStore(MemoryStorage())
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
-        self.shop = ShopMenu()
+        self.shop = Selection(list(SHOP_DEFS))
+        self.main_menu = Selection(list(MenuOption))
+        self.pause_menu = Selection(list(PauseOption))
         self.restart()
 
     def restart(self) -> None:
+        """Empieza una partida nueva."""
+        self.screen = Screen.PLAYING
+        self.paused = False
         self.elapsed = 0.0
         self.frames = 0
-        self.game_over = False
         self.player = Player(
             self.map_w / 2,
             self.map_h / 2,
@@ -59,7 +68,6 @@ class GameState:
         self.run_coins = 0
         self.upgrades = LevelUpChoices(self.rng)
         apply_permanent(self.profile, self.player, self.upgrades.mods)
-        self.shop.close()
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
@@ -74,7 +82,7 @@ class GameState:
             raise ValueError(f"dt no puede ser negativo: {dt}")
         dt = min(dt, config.MAX_DT)
         self.frames += 1
-        if self.game_over or self.choosing:
+        if self.screen is not Screen.PLAYING or self.paused or self.choosing:
             return
         self.elapsed += dt
 
@@ -99,7 +107,10 @@ class GameState:
             self.upgrades.next_offer()
 
     def _end_run(self) -> None:
-        self.game_over = True
+        self.screen = Screen.GAME_OVER
+        self._bank_run_coins()
+
+    def _bank_run_coins(self) -> None:
         self.profile.coins += self.run_coins
         self.store.save(self.profile)
 
@@ -122,6 +133,33 @@ class GameState:
             "kills": self.kills,
             "coins": self.run_coins,
         }
+
+    # --- Pantallas y pausa ---------------------------------------------------
+
+    @property
+    def game_over(self) -> bool:
+        return self.screen is Screen.GAME_OVER
+
+    def show_menu(self) -> None:
+        self.screen = Screen.MENU
+        self.main_menu.reset()
+
+    def open_shop(self) -> None:
+        self.screen = Screen.SHOP
+        self.shop.reset()
+
+    def toggle_pause(self) -> None:
+        """Solo se pausa jugando y fuera de la elección de mejoras (que ya congela)."""
+        if self.screen is Screen.PLAYING and not self.choosing:
+            self.paused = not self.paused
+            self.pause_menu.reset()
+
+    def abandon_run(self) -> None:
+        """Volver al menú a mitad de partida: las monedas juntadas se guardan igual."""
+        if self.screen is Screen.PLAYING:
+            self._bank_run_coins()
+            self.paused = False
+            self.show_menu()
 
     # --- Mejoras al subir de nivel -------------------------------------------
 

@@ -5,61 +5,54 @@ import math
 import pygame
 
 from game import config
-from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS
+from game.menu import Screen
+from game.render_hud import draw_hud
+from game.render_menus import Fonts, draw_game_over, draw_main_menu, draw_pause
 from game.render_shop import draw_shop
 from game.state import GameState
 from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
 
 
-def summary_lines(state: GameState) -> list[str]:
-    s = state.summary()
-    minutes, seconds = divmod(int(s["time"]), 60)
-    return [
-        f"Tiempo sobrevivido: {minutes:02d}:{seconds:02d}",
-        f"Nivel alcanzado: {s['level']}",
-        f"Enemigos eliminados: {s['kills']}",
-        f"Monedas ganadas: {s['coins']}  (total: {state.total_coins})",
-    ]
-
-
 def _on_screen(sx: float, sy: float, r: float, w: int, h: int) -> bool:
     return -r <= sx <= w + r and -r <= sy <= h + r
-
-
-def _draw_bar(  # noqa: PLR0913, PLR0917 - rectángulo, proporción y colores de la barra
-    screen: pygame.Surface,
-    rect: pygame.Rect,
-    ratio: float,
-    bg: tuple[int, int, int],
-    fg: tuple[int, int, int],
-) -> None:
-    """Barra de progreso: fondo y relleno proporcional a `ratio` (0..1)."""
-    pygame.draw.rect(screen, bg, rect)
-    fill = rect.copy()
-    fill.width = round(rect.width * min(1.0, ratio))
-    pygame.draw.rect(screen, fg, fill)
 
 
 class Renderer:
     def __init__(self) -> None:
         self.font = pygame.font.Font(None, config.FONT_SIZE)
         self.big_font = pygame.font.Font(None, 96)
-        self.hello = self.font.render(config.HELLO_TEXT, True, config.TEXT_COLOR)
-        self.game_over_title = self.big_font.render("GAME OVER", True, config.TEXT_COLOR)
-        self.game_over_hint = self.font.render(
-            "R o Enter para reiniciar · T para la tienda", True, config.TEXT_COLOR
-        )
+        self.mid_font = pygame.font.Font(None, 40)
+        self.fonts = Fonts(self.font, self.mid_font, self.big_font)
         self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
         self.overlay.fill(config.GAME_OVER_OVERLAY)
         self.choice_overlay = pygame.Surface(
             (config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA
         )
         self.choice_overlay.fill(config.UPGRADE_OVERLAY)
-        self.mid_font = pygame.font.Font(None, 40)
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
+        if state.screen is Screen.MENU:
+            screen.fill(config.MENU_BG)
+            draw_main_menu(screen, state, self.fonts)
+            return
+        if state.screen is Screen.SHOP:
+            screen.fill(config.MENU_BG)
+            draw_shop(screen, state, self.big_font, self.font)
+            return
+        self._draw_world(screen, state)
+        draw_hud(screen, state, self.font)
+        if state.game_over:
+            screen.blit(self.overlay, (0, 0))
+            draw_game_over(screen, state, self.fonts)
+        elif state.paused:
+            screen.blit(self.overlay, (0, 0))
+            draw_pause(screen, state, self.fonts)
+        elif state.choosing:
+            self._draw_upgrade_choice(screen, state)
+
+    def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
         screen.fill(config.OUT_OF_MAP_COLOR)
         map_rect = pygame.Rect(-cam.x, -cam.y, state.map_w, state.map_h)
@@ -72,11 +65,6 @@ class Renderer:
         self._draw_enemies(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
-        self._draw_hud(screen, state)
-        if state.game_over:
-            self._draw_game_over(screen, state)
-        elif state.choosing:
-            self._draw_upgrade_choice(screen, state)
 
     def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
         choices = state.upgrades
@@ -161,52 +149,6 @@ class Renderer:
         hit = p.invulnerable_for > 0 and int(p.invulnerable_for * 20) % 2 == 0
         color = config.PLAYER_HIT_COLOR if hit else config.PLAYER_COLOR
         pygame.draw.circle(screen, color, (round(px), round(py)), p.radius)
-
-    def _draw_hud(self, screen: pygame.Surface, state: GameState) -> None:
-        # Barra de XP a lo ancho, arriba de todo
-        xp = state.experience
-        w = screen.get_width()
-        _draw_bar(screen, pygame.Rect(0, 0, w, 8), xp.progress, config.XP_BAR_BG, config.XP_BAR_FG)
-        lvl = self.font.render(f"Nivel {xp.level}", True, config.TEXT_COLOR)
-        screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
-        minutes, seconds = divmod(int(state.elapsed), 60)
-        timer = self.font.render(f"{minutes:02d}:{seconds:02d}", True, config.TEXT_COLOR)
-        screen.blit(timer, timer.get_rect(midtop=(w // 2, 14)))
-        if state.boss is not None:
-            self._draw_boss_bar(screen, state.boss)
-
-        screen.blit(self.hello, (12, 14))
-        p = state.player
-        bar = pygame.Rect(12, 40, 200, 14)
-        _draw_bar(screen, bar, p.hp / p.max_hp, config.HP_BAR_BG, config.HP_BAR_FG)
-        hp_text = self.font.render(f"{p.hp}/{p.max_hp}", True, config.TEXT_COLOR)
-        screen.blit(hp_text, (bar.right + 8, bar.y - 3))
-        pygame.draw.circle(screen, config.COIN_COLOR, (19, bar.bottom + 17), 7)
-        coins = self.font.render(str(state.run_coins), True, config.TEXT_COLOR)
-        screen.blit(coins, (32, bar.bottom + 8))
-
-    def _draw_boss_bar(self, screen: pygame.Surface, boss: Enemy) -> None:
-        w = screen.get_width()
-        bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
-        bar.midtop = (w // 2, 44)
-        _draw_bar(screen, bar, boss.hp / boss.max_hp, config.BOSS_BAR_BG, config.BOSS_BAR_FG)
-        pygame.draw.rect(screen, config.TEXT_COLOR, bar, 1)
-        name = self.font.render(ENEMY_DEFS[boss.kind].name, True, config.TEXT_COLOR)
-        screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
-
-    def _draw_game_over(self, screen: pygame.Surface, state: GameState) -> None:
-        screen.blit(self.overlay, (0, 0))
-        if state.shop.open:
-            draw_shop(screen, state, self.big_font, self.font)
-            return
-        cx, cy = screen.get_rect().center
-        screen.blit(self.game_over_title, self.game_over_title.get_rect(center=(cx, cy - 150)))
-        y = cy - 80
-        for line in summary_lines(state):
-            surf = self.mid_font.render(line, True, config.TEXT_COLOR)
-            screen.blit(surf, surf.get_rect(center=(cx, y)))
-            y += 44
-        screen.blit(self.game_over_hint, self.game_over_hint.get_rect(center=(cx, y + 30)))
 
     def _draw_grid(self, screen: pygame.Surface, state: GameState) -> None:
         # Solo las líneas visibles: costo constante sin importar el tamaño del mapa.
