@@ -52,9 +52,9 @@ def validate_table(waves: Sequence[WaveDef]) -> None:
 WAVES: list[WaveDef] = [
     WaveDef(start=0, spawn_interval=1.5, hp_mult=1.0, weights={"basic": 1}),
     WaveDef(start=60, spawn_interval=1.0, hp_mult=1.2, weights={"basic": 3, "fast": 1}),
-    WaveDef(start=120, spawn_interval=0.7, hp_mult=1.5, weights={"basic": 3, "fast": 2, "tank": 1}),
-    WaveDef(start=180, spawn_interval=0.5, hp_mult=1.8, weights={"basic": 2, "fast": 2, "tank": 1}),
-    WaveDef(start=240, spawn_interval=0.4, hp_mult=2.2, weights={"basic": 2, "fast": 2, "tank": 2}),
+    WaveDef(start=120, spawn_interval=0.6, hp_mult=1.5, weights={"basic": 3, "fast": 2, "tank": 1}),
+    WaveDef(start=180, spawn_interval=0.4, hp_mult=1.8, weights={"basic": 2, "fast": 2, "tank": 1}),
+    WaveDef(start=240, spawn_interval=0.3, hp_mult=2.2, weights={"basic": 2, "fast": 2, "tank": 2}),
 ]
 
 ENDLESS_STEP = 60.0  # s entre aumentos después de la última fila
