@@ -1,0 +1,58 @@
+# Estética: necrópolis a la luz del farol
+
+Guía corta para que todo lo que se dibuje siga el mismo estilo.
+
+## Temática
+
+**El último sereno.** Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
+
+| Elemento | Figura | Código |
+|----------|--------|--------|
+| Jugador | sereno con capa marrón, gorra y farol ámbar | `art_items.sereno` |
+| Proyectil | chispa del farol (núcleo claro + halo ámbar) | `art_items.spark` |
+| Básico | esqueleto | `art_enemies.skeleton` |
+| Rápido | murciélago | `art_enemies.bat` |
+| Tanque | gólem de lápidas | `art_enemies.golem` |
+| Jefe | Lich (corona y túnica, aura espectral) | `art_enemies.lich` |
+| Gema de XP | fragmento de alma cian; fusionada: azul y más grande | `art_items.soul_shard` |
+| Moneda | oro viejo | `art_items.old_coin` |
+| Mapa | piedra y pasto oscuro, lápidas, huesos, grietas, flores muertas | `art_world.ground_tile` |
+| Niebla | lo lejos del farol se oscurece y enfría | `art_world.light_map` |
+
+Los enemigos que vengan siguen la misma línea: arquero esqueleto, lobo espectral, élites con aura verde espectral.
+
+## Paleta
+
+Todos los colores viven en `game/palette.py`. Ningún otro módulo define colores (tampoco `config.py`); `EnemyDef.color` también sale de ahí.
+
+- **Noche:** fondo azul-verdoso muy oscuro (`NIGHT`, `GROUND`, `GRASS`).
+- **Piedra:** gris-violácea (`STONE`, `STONE_DARK`, `STONE_LIGHT`).
+- **Farol / jugador:** cálidos (ámbar `LAMP_GLOW`, capa `COAT`). Lo cálido es del jugador.
+- **Peligro:** fríos (hueso `BONE`, violeta `BAT_VIOLET` / `LICH_ROBE`, verde espectral `SPECTRAL`).
+- **Puntos:** cian (`SOUL`, almas/XP) y oro (`GOLD`, monedas). Ningún enemigo usa cian ni oro brillante.
+- **Interfaz:** texto hueso cálido (`TEXT`), paneles de piedra oscura (`PANEL`), selección y título en ámbar (`ACCENT`).
+
+## Siluetas
+
+Cada tipo se reconoce por la forma, no solo por el color:
+- esqueleto: cráneo grande + costillas, vertical;
+- murciélago: ancho, alas en punta;
+- gólem: bloque de lápidas, macizo y cuadrado;
+- Lich: triángulo de túnica con corona y aura;
+- sereno: capa en campana + farol a un costado, que también ilumina.
+
+## Reglas
+
+1. **Contorno oscuro** (`OUTLINE`, `art_common.OUTLINE_W`) en todas las figuras: separa los sprites del suelo y entre sí. Usá las primitivas de `art_common` (`ellipse`, `circle`, `polygon`, que ya lo dibujan).
+2. **Pre-render una vez.** Cada figura se dibuja al arrancar (o la primera vez que se pide un radio) y queda en `SpriteBank`; por frame solo se blitea (`fblits`). Nada de primitivas ni cálculo de píxeles por frame.
+3. **Tamaño a partir del radio de colisión.** Las funciones de arte reciben el radio de la entidad y dibujan proporcional a él, así el sprite coincide con el hitbox.
+4. **Impacto = silueta.** El parpadeo de impacto usa la silueta pre-renderizada (`Sprite.flash`, color `HIT_FLASH`), igual para enemigos y jugador.
+5. **Luz.** Una sola superficie pre-renderizada (`light_map`) que multiplica la escena (`BLEND_RGB_MULT`), centrada en el jugador; las franjas que no cubre se oscurecen con `FOG`.
+6. **Lo que se tiene que ver siempre va después de la luz:** jugador, chispas, botín y (carta 18) proyectiles enemigos. Los enemigos y el suelo van antes, así la niebla los oscurece.
+7. **Suelo en tiles** (`config.GROUND_TILE`, `GROUND_VARIANTS` variantes por semilla) con un margen libre en el borde para que no haya costuras.
+
+## Agregar un enemigo nuevo
+
+1. Escribí `def mi_enemigo(r: float, color: Color) -> pygame.Surface` en `art_enemies.py`, partiendo de `canvas(r)`.
+2. Registralo en `ENEMY_ART` y poné `sprite="mi_enemigo"` y un color de la paleta en su `EnemyDef`. Si el nombre no existe, el juego falla al arrancar.
+3. Mirá cómo queda junto a los demás y con 300 enemigos: `python scripts/bench_render.py` mide el costo de dibujar la escena.

@@ -28,7 +28,7 @@ def _clipped_area(rects, view):
 
 @pytest.mark.parametrize("cam", [(0, 0), (1000.7, 333.2), (2720, 3280), (100.5, 3279.9)])
 def test_tiles_cover_the_view_exactly_inside_the_map(cam):
-    tiles = visible_tiles(*cam, VIEW, MAP, TILE, 4)
+    tiles = visible_tiles(cam[0], cam[1], VIEW, MAP, TILE, 4)
     # Los tiles no se pisan y cubren toda la vista (la cámara nunca muestra afuera acá).
     assert _clipped_area(_tile_rects(tiles), VIEW) == VIEW[0] * VIEW[1]
     assert len({t.dest for t in tiles}) == len(tiles)

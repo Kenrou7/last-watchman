@@ -33,12 +33,8 @@ def _all_sprites(bank: SpriteBank) -> dict[str, Sprite]:
 
 def _opaque_colors(surf: pygame.Surface) -> set[tuple[int, int, int]]:
     w, h = surf.get_size()
-    return {
-        tuple(surf.get_at((x, y)))[:3]
-        for x in range(w)
-        for y in range(h)
-        if surf.get_at((x, y)).a > 127
-    }
+    pixels = (surf.get_at((x, y)) for x in range(w) for y in range(h))
+    return {(c.r, c.g, c.b) for c in pixels if c.a > 127}
 
 
 def test_every_enemy_type_has_a_drawing_and_a_palette_color():
