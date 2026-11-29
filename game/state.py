@@ -7,16 +7,18 @@ waves.py), tienda permanente (shop.py, guardada con save.py) y menús
 """
 
 import random
+from functools import partial
 
 from game import config, wave_defs
 from game.camera import Camera
 from game.combat import contact_damage, split_dead, update_projectiles
 from game.enemy import Enemy, separate
+from game.enemy_attacks import move_enemy, update_attacks, update_enemy_projectiles
 from game.enemy_defs import ENEMY_DEFS
 from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.menu import MenuOption, PauseOption, Screen, Selection
-from game.navigation import FlowField
+from game.navigation import FlowField, clear_line
 from game.obstacle_gen import generate as generate_obstacles
 from game.obstacles import ObstacleMap
 from game.pickups import collect_pickups
@@ -68,6 +70,7 @@ class GameState:
         self.enemies: list[Enemy] = []
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
         self.projectiles: list[Projectile] = []
+        self.enemy_projectiles: list[Projectile] = []
         self.kills = 0
         self.gems: list[Gem] = []
         self.coins: list[Coin] = []
@@ -87,6 +90,7 @@ class GameState:
         """Cambia los obstáculos de la partida (tests: mapa vacío o armado a mano)."""
         self.obstacles = obstacles
         self.flow = FlowField(obstacles)
+        self.sees = partial(clear_line, obstacles)
 
     def update(self, dt: float, move: tuple[float, float] = (0, 0)) -> None:
         if dt < 0:
@@ -106,13 +110,15 @@ class GameState:
 
         self._update_spawns(dt)
         waypoint = self.flow.waypoint
+        target = (p.x, p.y)
         for e in self.enemies:
             e.tick(dt)
-            e.chase(*waypoint(e.x, e.y, p.x, p.y), dt)
+            move_enemy(e, ENEMY_DEFS[e.kind].ranged, target, waypoint, self.sees, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
         self.obstacles.push_bodies(self.enemies)
 
         self._update_combat(dt)
+        self._update_enemy_attacks(dt)
         self._update_pickups(dt)
         contact_damage(self.enemies, p)
 
@@ -206,6 +212,19 @@ class GameState:
             self._drop_loot(e)
         if self.boss is not None and not self.boss.alive:
             self.boss = None
+
+    def _update_enemy_attacks(self, dt: float) -> None:
+        self.enemy_projectiles = update_enemy_projectiles(
+            self.enemy_projectiles, self.player, self.obstacles, dt
+        )
+        update_attacks(
+            self.enemies,
+            self.player,
+            self.sees,
+            self.enemy_projectiles,
+            dt,
+            config.MAX_ENEMY_PROJECTILES,
+        )
 
     def _drop_loot(self, e: Enemy) -> None:
         d = ENEMY_DEFS[e.kind]

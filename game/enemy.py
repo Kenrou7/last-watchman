@@ -16,6 +16,8 @@ class Enemy:
         "flash_time",
         "kind",
         "xp",
+        "attack_cooldown",
+        "windup",
     )
 
     def __init__(  # noqa: PLR0913, PLR0917 - stats completas del enemigo; las arma spawner.py
@@ -41,6 +43,9 @@ class Enemy:
         self.flash_time = flash_time
         self.kind = kind
         self.xp = xp
+        # Ataque a distancia (game/enemy_attacks.py): s hasta poder avisar y s de aviso restantes.
+        self.attack_cooldown = 0.0
+        self.windup = 0.0
 
     @property
     def alive(self) -> bool:

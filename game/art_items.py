@@ -58,6 +58,22 @@ def spark(radius: float) -> pygame.Surface:
     return surf
 
 
+def curse_bolt(radius: float) -> pygame.Surface:
+    """Proyectil enemigo: halo magenta, contorno oscuro y núcleo claro (se ve sobre todo)."""
+    surf, c = canvas(radius * 2)
+    pygame.draw.circle(surf, pal.CURSE_GLOW, (round(c), round(c)), round(radius * 1.9))
+    circle(surf, pal.CURSE, (c, c), radius)
+    circle(surf, pal.CURSE_CORE, (c, c), radius * 0.45, outline=False)
+    return surf
+
+
+def attack_warning(radius: float) -> pygame.Surface:
+    """Aviso de disparo: anillo magenta alrededor del enemigo que va a atacar."""
+    surf, c = canvas(radius * 1.5)
+    pygame.draw.circle(surf, pal.CURSE_WARN, (round(c), round(c)), round(radius * 1.45), 4)
+    return surf
+
+
 def soul_shard(radius: float, big: bool) -> pygame.Surface:
     """Gema de XP: fragmento de alma facetado con un resplandor tenue."""
     color, light = (pal.SOUL_BIG, pal.SOUL_BIG_LIGHT) if big else (pal.SOUL, pal.SOUL_LIGHT)

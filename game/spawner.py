@@ -62,7 +62,7 @@ def spawn_position(
 def build_enemy(kind: str, x: float, y: float, hp_mult: float) -> Enemy:
     """Enemigo de tipo `kind` en (x, y). `hp_mult` (de la oleada) no afecta al jefe."""
     d = ENEMY_DEFS[kind]
-    return Enemy(
+    enemy = Enemy(
         x,
         y,
         d.speed,
@@ -73,3 +73,6 @@ def build_enemy(kind: str, x: float, y: float, hp_mult: float) -> Enemy:
         kind=kind,
         xp=d.xp,
     )
+    if d.ranged is not None:
+        enemy.attack_cooldown = d.ranged.cooldown
+    return enemy
