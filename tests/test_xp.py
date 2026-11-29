@@ -5,6 +5,7 @@ import pytest
 
 from game import config
 from game.enemy import Enemy
+from game.obstacles import empty_map
 from game.pickups import attract_and_collect, merge_overflow
 from game.state import GameState
 from game.xp import Experience, Gem, xp_to_next
@@ -52,6 +53,7 @@ def test_negative_xp_fails_fast():
 
 def test_every_dead_enemy_drops_a_gem():
     s = GameState(seed=0)
+    s.set_obstacles(empty_map(s.map_w, s.map_h))  # posiciones exactas: sin muros que las corran
     s.gems.clear()
     for i in range(5):
         e = Enemy(500 + i * 40, 500, 0, 14, 10, hp=10)

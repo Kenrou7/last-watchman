@@ -18,6 +18,7 @@ class BotDef:
     danger_radius: px; los enemigos más cerca que esto empujan al bot.
     wall_margin:   px; dentro de esta distancia al borde, el borde empuja.
     wall_weight:   cuánto pesa el empuje del borde frente al de los enemigos.
+    obstacle_margin: px; los muros más cerca que esto empujan (con wall_weight).
     upgrade_priority: orden fijo para elegir mejoras (la primera que aparezca
                       en la oferta). Las que no figuran van al final.
     """
@@ -25,6 +26,7 @@ class BotDef:
     danger_radius: float
     wall_margin: float
     wall_weight: float
+    obstacle_margin: float
     upgrade_priority: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -34,6 +36,7 @@ class BotDef:
             danger_radius=self.danger_radius,
             wall_margin=self.wall_margin,
             wall_weight=self.wall_weight,
+            obstacle_margin=self.obstacle_margin,
         )
         for uid in self.upgrade_priority:
             require_known(owner, "mejora", uid, UPGRADE_DEFS)
@@ -69,6 +72,7 @@ BOT = BotDef(
     danger_radius=260.0,
     wall_margin=400.0,
     wall_weight=2.0,
+    obstacle_margin=70.0,
     upgrade_priority=("move_speed", "max_hp", "damage", "fire_rate", "projectiles", "pickup"),
 )
 

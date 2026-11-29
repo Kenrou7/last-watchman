@@ -16,6 +16,9 @@ from game.enemy_defs import ENEMY_DEFS
 from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.menu import MenuOption, PauseOption, Screen, Selection
+from game.navigation import FlowField
+from game.obstacle_gen import generate as generate_obstacles
+from game.obstacles import ObstacleMap
 from game.pickups import collect_pickups
 from game.player import Player
 from game.save import MemoryStorage, SaveStore
@@ -59,6 +62,9 @@ class GameState:
             max_hp=config.PLAYER_MAX_HP,
             invulnerability=config.PLAYER_INVULNERABILITY,
         )
+        self.set_obstacles(
+            generate_obstacles(self.map_w, self.map_h, (self.player.x, self.player.y), self.rng)
+        )
         self.enemies: list[Enemy] = []
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
         self.projectiles: list[Projectile] = []
@@ -77,6 +83,11 @@ class GameState:
         self.boss_spawned = False
         self.camera.follow(self.player.x, self.player.y)
 
+    def set_obstacles(self, obstacles: ObstacleMap) -> None:
+        """Cambia los obstáculos de la partida (tests: mapa vacío o armado a mano)."""
+        self.obstacles = obstacles
+        self.flow = FlowField(obstacles)
+
     def update(self, dt: float, move: tuple[float, float] = (0, 0)) -> None:
         if dt < 0:
             raise ValueError(f"dt no puede ser negativo: {dt}")
@@ -89,13 +100,17 @@ class GameState:
         p = self.player
         p.tick(dt)
         p.move(move, dt, self.map_w, self.map_h)
+        p.x, p.y = self.obstacles.push_out(p.x, p.y, p.radius)
         self.camera.follow(p.x, p.y)
+        self.flow.update(p.x, p.y, dt)
 
         self._update_spawns(dt)
+        waypoint = self.flow.waypoint
         for e in self.enemies:
             e.tick(dt)
-            e.chase(p.x, p.y, dt)
+            e.chase(*waypoint(e.x, e.y, p.x, p.y), dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
+        self.obstacles.push_bodies(self.enemies)
 
         self._update_combat(dt)
         self._update_pickups(dt)
@@ -177,7 +192,13 @@ class GameState:
 
     def _update_combat(self, dt: float) -> None:
         self.projectiles = update_projectiles(
-            self.weapons, self.player, self.enemies, self.upgrades.mods, self.projectiles, dt
+            self.weapons,
+            self.player,
+            self.enemies,
+            self.upgrades.mods,
+            self.projectiles,
+            dt,
+            self.obstacles,
         )
         self.enemies, dead = split_dead(self.enemies)
         for e in dead:
@@ -188,10 +209,13 @@ class GameState:
 
     def _drop_loot(self, e: Enemy) -> None:
         d = ENEMY_DEFS[e.kind]
-        self.gems.extend(drop_gems(e, d, config.GEM_RADIUS))
+        gems = drop_gems(e, d, config.GEM_RADIUS)
         amount = roll_coins(d, self.rng)
-        if amount:
-            self.coins.extend(scatter_coins(e.x, e.y, amount, e.radius, config.COIN_RADIUS))
+        coins = scatter_coins(e.x, e.y, amount, e.radius, config.COIN_RADIUS) if amount else []
+        self.obstacles.settle(gems)
+        self.obstacles.settle(coins)
+        self.gems.extend(gems)
+        self.coins.extend(coins)
 
     def _update_pickups(self, dt: float) -> None:
         radius = config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
@@ -203,6 +227,9 @@ class GameState:
             self.coins, config.MAX_COINS, self.player, radius, speed, dt
         )
         self.run_coins += got
+        # La atracción no mira muros: si una quedó enterrada, sale al lugar libre más cercano.
+        self.obstacles.settle_buried(self.gems)
+        self.obstacles.settle_buried(self.coins)
 
     def _update_spawns(self, dt: float) -> None:
         self.wave = wave_at(self.elapsed)
@@ -231,6 +258,7 @@ class GameState:
             self.map_h,
             self.rng,
         )
+        x, y = self.obstacles.free_spot(x, y, d.radius)
         enemy = build_enemy(kind, x, y, self.wave.hp_mult)
         self.enemies.append(enemy)
         if d.is_boss:

@@ -1,7 +1,7 @@
 """Armas: clase base, implementaciones por tipo y proyectiles. Sin dibujado."""
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
 from game.enemy import Enemy
@@ -48,17 +48,38 @@ class Projectile:
             self.alive = False
 
 
-def nearest_enemy(x: float, y: float, enemies: Iterable[Enemy], max_range: float) -> Enemy | None:
-    """El enemigo vivo más cercano a (x, y) dentro de max_range, o None."""
-    best: Enemy | None = None
-    best_d2 = max_range * max_range
+# ¿Se ve (x1, y1) desde (x0, y0)? Lo da el mapa de obstáculos (game/navigation.py).
+LineOfSight = Callable[[float, float, float, float], bool]
+
+SIGHT_CANDIDATES = 6  # enemigos más cercanos a los que se les mira la línea de vista
+
+
+def nearest_enemy(
+    x: float,
+    y: float,
+    enemies: Iterable[Enemy],
+    max_range: float,
+    sees: LineOfSight | None = None,
+) -> Enemy | None:
+    """El enemigo vivo más cercano a (x, y) dentro de max_range, o None.
+
+    Con `sees`, el más cercano que no esté detrás de un muro (entre los
+    SIGHT_CANDIDATES más cercanos, para no trazar una línea por enemigo).
+    """
+    r2 = max_range * max_range
+    in_range = []
     for e in enemies:
         if e.hp <= 0:
             continue
         d2 = (e.x - x) ** 2 + (e.y - y) ** 2
-        if d2 <= best_d2:
-            best, best_d2 = e, d2
-    return best
+        if d2 <= r2:
+            in_range.append((d2, e))
+    if not in_range:
+        return None
+    if sees is None:
+        return min(in_range, key=lambda t: t[0])[1]
+    in_range.sort(key=lambda t: t[0])
+    return next((e for _, e in in_range[:SIGHT_CANDIDATES] if sees(x, y, e.x, e.y)), None)
 
 
 class Weapon:
@@ -75,10 +96,12 @@ class Weapon:
         owner: Positioned,
         enemies: Iterable[Enemy],
         mods: Modifiers = NO_MODS,
+        sees: LineOfSight | None = None,
     ) -> list[Projectile]:
         """Avanza el arma; devuelve los proyectiles nuevos que dispare.
 
-        `mods` son los modificadores del jugador (daño, cadencia, proyectiles extra).
+        `mods` son los modificadores del jugador (daño, cadencia, proyectiles extra);
+        `sees`, la línea de vista para no apuntar a enemigos detrás de un muro.
         """
         raise NotImplementedError
 
@@ -92,12 +115,13 @@ class ProjectileWeapon(Weapon):
         owner: Positioned,
         enemies: Iterable[Enemy],
         mods: Modifiers = NO_MODS,
+        sees: LineOfSight | None = None,
     ) -> list[Projectile]:
         self.cooldown_left = max(0.0, self.cooldown_left - dt)
         if self.cooldown_left > 0:
             return []
         s = self.stats
-        target = nearest_enemy(owner.x, owner.y, enemies, s.range)
+        target = nearest_enemy(owner.x, owner.y, enemies, s.range, sees)
         if target is None:
             return []  # sin objetivo no dispara y queda listo para el próximo frame
         self.cooldown_left = s.cooldown / mods.fire_rate_mult

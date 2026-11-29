@@ -7,10 +7,12 @@ from game.bot import (
     IdleBot,
     SkilledBot,
     danger_push,
+    obstacle_push,
     pick_by_priority,
     wall_push,
 )
 from game.enemy import Enemy
+from game.obstacles import Obstacle, ObstacleMap, empty_map
 from game.sim_defs import BOT, BotDef, DifficultyTargets
 from game.simulation import RunResult, check_idle, check_skilled, run_bot
 from game.state import GameState
@@ -29,6 +31,7 @@ def result(seed: int, time: float) -> RunResult:
 def quiet_state() -> GameState:
     """Partida en el centro del mapa, sin enemigos ni gemas."""
     state = GameState(seed=1)
+    state.set_obstacles(empty_map(state.map_w, state.map_h))
     state.enemies.clear()
     state.gems.clear()
     return state
@@ -131,7 +134,13 @@ def test_check_skilled_median_and_cap() -> None:
 
 def test_bot_def_rejects_unknown_upgrade() -> None:
     with pytest.raises(DefinitionError):
-        BotDef(danger_radius=1, wall_margin=1, wall_weight=1, upgrade_priority=("nope",))
+        BotDef(
+            danger_radius=1,
+            wall_margin=1,
+            wall_weight=1,
+            obstacle_margin=1,
+            upgrade_priority=("nope",),
+        )
 
 
 def test_targets_reject_inverted_range() -> None:
@@ -162,3 +171,23 @@ def test_simulate_parallel_matches_serial(capsys: pytest.CaptureFixture[str]) ->
     serial = capsys.readouterr().out
     main([*args, "--jobs", "2"])
     assert capsys.readouterr().out == serial
+
+
+def test_obstacle_push_points_away_from_nearby_wall() -> None:
+    ob = ObstacleMap([Obstacle("wall", ((400, 0, 40, 800),))], 800, 800, 40)
+    px, py = obstacle_push(380, 400, ob, 70)
+    assert px < 0
+    assert py == pytest.approx(0)
+    assert obstacle_push(200, 400, ob, 70) == (0.0, 0.0)
+
+
+def test_skilled_bot_ignores_gem_behind_wall() -> None:
+    state = quiet_state()
+    p = state.player
+    wall = (p.x - 100, p.y - 200, 200, 40)
+    state.set_obstacles(ObstacleMap([Obstacle("wall", (wall,))], state.map_w, state.map_h, 40))
+    state.gems.append(Gem(p.x, p.y - 300, 1, 6))  # detrás del muro
+    state.gems.append(Gem(p.x + 400, p.y, 1, 6))  # más lejos, pero a la vista
+    mx, my = SkilledBot().steer(state)
+    assert mx > 0
+    assert my == pytest.approx(0)

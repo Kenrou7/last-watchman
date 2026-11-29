@@ -5,14 +5,16 @@ cuando hay una oferta de mejoras, elige con una prioridad fija.
 
 - quieto: no se mueve nunca (piso de dificultad).
 - hábil: se aleja del centro de peligro (enemigos cercanos, ponderados por
-  cercanía), se mantiene lejos de los bordes y, sin peligro cerca, va a la
-  gema más cercana.
+  cercanía), se mantiene lejos de los bordes y de los muros y, sin peligro
+  cerca, va a la gema más cercana que ve (sin un muro en el medio).
 """
 
 import math
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
+from game.navigation import clear_line
+from game.obstacles import ObstacleMap
 from game.sim_defs import BOT, BotDef
 from game.state import GameState
 
@@ -62,10 +64,30 @@ def wall_push(x: float, y: float, map_w: float, map_h: float, margin: float) -> 
     return axis(x, map_w), axis(y, map_h)
 
 
-def nearest_point(x: float, y: float, points: Sequence[tuple[float, float]]) -> Vec | None:
-    if not points:
-        return None
-    return min(points, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+def obstacle_push(x: float, y: float, obstacles: ObstacleMap, margin: float) -> Vec:
+    """Como `wall_push`, para cada muro a menos de `margin` px: aleja de su punto más cercano."""
+    px = py = 0.0
+    for ri in obstacles.rects_near(x - margin, y - margin, x + margin, y + margin):
+        rx, ry, rw, rh = obstacles.rects[ri]
+        dx = x - min(max(x, rx), rx + rw)
+        dy = y - min(max(y, ry), ry + rh)
+        d = math.hypot(dx, dy)
+        if 1e-6 < d < margin:
+            w = (margin - d) / margin
+            px += dx / d * w
+            py += dy / d * w
+    return px, py
+
+
+GEM_CANDIDATES = 5  # gemas más cercanas a las que se les mira la línea de vista
+
+
+def nearest_visible(
+    x: float, y: float, points: Sequence[tuple[float, float]], obstacles: ObstacleMap
+) -> Vec | None:
+    """El punto más cercano sin un muro en el medio (entre los más cercanos), o None."""
+    near = sorted(points, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)[:GEM_CANDIDATES]
+    return next((pt for pt in near if clear_line(obstacles, x, y, *pt)), None)
 
 
 class IdleBot:
@@ -86,9 +108,11 @@ class SkilledBot(IdleBot):
         p, prm = state.player, self.params
         danger = danger_push(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.danger_radius)
         wx, wy = wall_push(p.x, p.y, state.map_w, state.map_h, prm.wall_margin)
+        ox, oy = obstacle_push(p.x, p.y, state.obstacles, prm.obstacle_margin)
+        wx, wy = wx + ox, wy + oy
         if danger != (0.0, 0.0):
             return danger[0] + wx * prm.wall_weight, danger[1] + wy * prm.wall_weight
-        gem = nearest_point(p.x, p.y, [(g.x, g.y) for g in state.gems])
+        gem = nearest_visible(p.x, p.y, [(g.x, g.y) for g in state.gems], state.obstacles)
         if gem is None:
             return wx, wy
         gx, gy = gem[0] - p.x, gem[1] - p.y

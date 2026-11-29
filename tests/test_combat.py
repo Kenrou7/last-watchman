@@ -196,7 +196,7 @@ class _Burst(Weapon):
     def __init__(self, n: int) -> None:
         self.n = n
 
-    def update(self, dt, owner, enemies, mods=NO_MODS):
+    def update(self, dt, owner, enemies, mods=NO_MODS, sees=None):
         return [Projectile(owner.x, owner.y, 1, 0, 1, 1, 1000) for _ in range(self.n)]
 
 

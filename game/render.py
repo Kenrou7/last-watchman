@@ -1,9 +1,10 @@
 """Dibujado: lee el estado y pinta la pantalla. No modifica el estado.
 
 Todo lo que se ve está pre-renderizado al crear el `Renderer` (sprites, tiles de
-suelo, luz del farol); por frame solo se blitea. Orden de capas: suelo →
-enemigos → luz (oscurece lo lejano) → botín, chispas y jugador, que se dibujan
-después de la luz para verse siempre (ver docs/estetica.md).
+suelo, luz del farol; los obstáculos, la primera vez que entran en pantalla);
+por frame solo se blitea. Orden de capas: suelo → obstáculos → enemigos → luz
+(oscurece lo lejano) → botín, chispas y jugador, que se dibujan después de la
+luz para verse siempre (ver docs/estetica.md).
 """
 
 import math
@@ -14,8 +15,10 @@ import pygame
 from game import config
 from game import palette as pal
 from game.art_items import sereno
+from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, light_map
 from game.menu import Screen
+from game.obstacles import Obstacle, ObstacleMap
 from game.render_hud import draw_hud
 from game.render_menus import (
     Fonts,
@@ -76,6 +79,9 @@ class Renderer:
             self.tiles = [t.convert() for t in self.tiles]
             self.light = self.light.convert()
         self.backdrop = self._menu_backdrop(size)
+        # Imágenes de los obstáculos de la partida actual, armadas la primera vez que se ven.
+        self._obstacle_map: ObstacleMap | None = None
+        self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
@@ -110,6 +116,7 @@ class Renderer:
 
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_ground(screen, state)
+        self._draw_obstacles(screen, state)
         self._draw_enemies(screen, state)
         self._draw_light(screen, state)
         self._draw_loot(screen, state)
@@ -133,6 +140,19 @@ class Renderer:
         for t in tiles:
             screen.blit(self.tiles[t.variant], t.dest, (0, 0, *t.size))
         pygame.draw.rect(screen, pal.MAP_BORDER, map_rect, 6)
+
+    def _draw_obstacles(self, screen: pygame.Surface, state: GameState) -> None:
+        if state.obstacles is not self._obstacle_map:  # partida nueva: otro mapa
+            self._obstacle_map = state.obstacles
+            self._obstacle_art.clear()
+        cam = state.camera
+        art = self._obstacle_art
+        for ob in state.obstacles.visible(cam.x, cam.y, *screen.get_size()):
+            surf = art.get(ob)
+            if surf is None:
+                surf = art[ob] = obstacle_surface(ob)
+            bx, by, _, _ = ob.bounds
+            screen.blit(surf, (round(bx - cam.x), round(by - cam.y)))
 
     def _draw_light(self, screen: pygame.Surface, state: GameState) -> None:
         center = state.camera.world_to_screen(state.player.x, state.player.y)

@@ -1,9 +1,12 @@
 """Combate: disparos, impactos, muertes y daño por contacto. Sin dibujado."""
 
 from collections.abc import Iterable
+from functools import partial
 
 from game import config
 from game.enemy import Enemy
+from game.navigation import clear_line
+from game.obstacles import ObstacleMap
 from game.player import Player
 from game.upgrades import Modifiers
 from game.weapons import Projectile, Weapon, resolve_hits
@@ -16,17 +19,24 @@ def update_projectiles(  # noqa: PLR0913, PLR0917 - lo que el combate lee del es
     mods: Modifiers,
     projectiles: list[Projectile],
     dt: float,
+    obstacles: ObstacleMap | None = None,
 ) -> list[Projectile]:
     """Dispara las armas, mueve los proyectiles y aplica impactos.
 
+    Las armas no apuntan a enemigos detrás de un muro, y un proyectil que entra
+    en un muro se pierde sin golpear a nadie.
+
     Devuelve los proyectiles que siguen vivos (con tope MAX_PROJECTILES).
     """
+    sees = partial(clear_line, obstacles) if obstacles is not None else None
     for weapon in weapons:
-        for proj in weapon.update(dt, player, enemies, mods):
+        for proj in weapon.update(dt, player, enemies, mods, sees):
             if len(projectiles) < config.MAX_PROJECTILES:
                 projectiles.append(proj)
     for proj in projectiles:
         proj.update(dt)
+        if obstacles is not None and obstacles.point_blocked(proj.x, proj.y):
+            proj.alive = False
     resolve_hits(projectiles, enemies)
     return [pr for pr in projectiles if pr.alive]
 
