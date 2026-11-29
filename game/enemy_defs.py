@@ -9,6 +9,7 @@ de la gema única de `xp`.
 
 from dataclasses import dataclass
 
+from game import palette
 from game.validation import (
     require,
     require_non_negative,
@@ -25,7 +26,8 @@ class EnemyDef:
     radius: float
     damage: int
     xp: int
-    color: tuple[int, int, int]
+    color: tuple[int, int, int]  # tono principal del sprite, de game/palette.py
+    sprite: str  # silueta en game/sprites.py
     coin_chance: float = 0.0
     coins: int = 0
     death_gems: int = 0
@@ -54,46 +56,50 @@ class EnemyDef:
 
 ENEMY_DEFS: dict[str, EnemyDef] = {
     "basic": EnemyDef(
-        name="Básico",
+        name="Esqueleto",
         hp=20,
         speed=110.0,
         radius=14,
         damage=12,
         xp=1,
-        color=(220, 80, 90),
+        color=palette.BONE,
+        sprite="skeleton",
         coin_chance=0.10,
         coins=1,
     ),
     "fast": EnemyDef(
-        name="Rápido",
+        name="Murciélago",
         hp=6,
         speed=320.0,
         radius=11,
         damage=7,
         xp=1,
-        color=(245, 170, 60),
+        color=palette.BAT_VIOLET,
+        sprite="bat",
         coin_chance=0.08,
         coins=1,
     ),
     "tank": EnemyDef(
-        name="Tanque",
+        name="Gólem de lápidas",
         hp=90,
         speed=65.0,
         radius=22,
         damage=22,
         xp=4,
-        color=(150, 80, 190),
+        color=palette.GOLEM_STONE,
+        sprite="golem",
         coin_chance=0.50,
         coins=2,
     ),
     "boss": EnemyDef(
-        name="Jefe",
+        name="Lich",
         hp=2500,
         speed=85.0,
         radius=56,
         damage=30,
         xp=0,
-        color=(190, 25, 45),
+        color=palette.LICH_ROBE,
+        sprite="lich",
         coin_chance=1.0,
         coins=25,
         death_gems=30,

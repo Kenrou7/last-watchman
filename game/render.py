@@ -1,48 +1,104 @@
-"""Dibujado: lee el estado y pinta la pantalla. No modifica el estado."""
+"""Dibujado: lee el estado y pinta la pantalla. No modifica el estado.
+
+Todo lo que se ve está pre-renderizado al crear el `Renderer` (sprites, tiles de
+suelo, luz del farol); por frame solo se blitea. Orden de capas: suelo →
+enemigos → luz (oscurece lo lejano) → botín, chispas y jugador, que se dibujan
+después de la luz para verse siempre (ver docs/estetica.md).
+"""
 
 import math
+from collections.abc import Iterable
 
 import pygame
 
 from game import config
-from game.enemy_defs import ENEMY_DEFS
+from game import palette as pal
+from game.art_items import sereno
+from game.art_world import ground_tile, light_map
 from game.menu import Screen
 from game.render_hud import draw_hud
-from game.render_menus import Fonts, draw_game_over, draw_main_menu, draw_pause
+from game.render_menus import (
+    Fonts,
+    draw_game_over,
+    draw_main_menu,
+    draw_panel,
+    draw_pause,
+)
 from game.render_shop import draw_shop
+from game.scene import light_layout, visible_tiles
+from game.sprites import Sprite, SpriteBank
 from game.state import GameState
 from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
 
+MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 
-def _on_screen(sx: float, sy: float, r: float, w: int, h: int) -> bool:
-    return -r <= sx <= w + r and -r <= sy <= h + r
+Blits = list[tuple[pygame.Surface, tuple[int, int]]]
+
+
+def _overlay(size: tuple[int, int], color: pal.ColorA) -> pygame.Surface:
+    surf = pygame.Surface(size, pygame.SRCALPHA)
+    surf.fill(color)
+    return surf
+
+
+def sprite_blits(placed: Iterable[tuple[Sprite, float, float, bool]], w: int, h: int) -> Blits:
+    """(imagen, esquina) de cada sprite centrado en (x, y) que toca la pantalla de w×h.
+
+    Recibe (sprite, x, y, parpadeo) ya en coordenadas de pantalla. Es el bucle
+    más caliente del dibujado (cientos por frame): sin llamadas de más adentro.
+    """
+    out: Blits = []
+    append = out.append
+    for sprite, x, y, flash in placed:
+        hw, hh = sprite.half_w, sprite.half_h
+        if -hw <= x <= w + hw and -hh <= y <= h + hh:
+            append((sprite.flash if flash else sprite.image, (round(x) - hw, round(y) - hh)))
+    return out
 
 
 class Renderer:
     def __init__(self) -> None:
+        size = (config.SCREEN_WIDTH, config.SCREEN_HEIGHT)
         self.font = pygame.font.Font(None, config.FONT_SIZE)
         self.big_font = pygame.font.Font(None, 96)
         self.mid_font = pygame.font.Font(None, 40)
         self.fonts = Fonts(self.font, self.mid_font, self.big_font)
-        self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
-        self.overlay.fill(config.GAME_OVER_OVERLAY)
-        self.choice_overlay = pygame.Surface(
-            (config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA
-        )
-        self.choice_overlay.fill(config.UPGRADE_OVERLAY)
+        self.overlay = _overlay(size, pal.OVERLAY)
+        self.choice_overlay = _overlay(size, pal.CHOICE_OVERLAY)
+        self.sprites = SpriteBank()
+        has_display = pygame.display.get_surface() is not None
+        self.tiles = [
+            ground_tile(config.GROUND_TILE, seed) for seed in range(config.GROUND_VARIANTS)
+        ]
+        self.light = light_map(size, config.LIGHT_RADIUS, config.LIGHT_FALLOFF)
+        if has_display:
+            self.tiles = [t.convert() for t in self.tiles]
+            self.light = self.light.convert()
+        self.backdrop = self._menu_backdrop(size)
+        self.hero = sereno(MENU_HERO_RADIUS)
+
+    def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
+        """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
+        surf = pygame.Surface(size)
+        tile = config.GROUND_TILE
+        for t in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
+            surf.blit(self.tiles[t.variant], t.dest)
+        surf.blit(self.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+        surf.blit(self.overlay, (0, 0))
+        return surf
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         if state.screen is Screen.MENU:
-            screen.fill(config.MENU_BG)
-            draw_main_menu(screen, state, self.fonts)
+            screen.blit(self.backdrop, (0, 0))
+            draw_main_menu(screen, state, self.fonts, self.hero)
             return
         if state.screen is Screen.SHOP:
-            screen.fill(config.MENU_BG)
+            screen.blit(self.backdrop, (0, 0))
             draw_shop(screen, state, self.big_font, self.font)
             return
         self._draw_world(screen, state)
-        draw_hud(screen, state, self.font)
+        draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
@@ -53,18 +109,65 @@ class Renderer:
             self._draw_upgrade_choice(screen, state)
 
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        screen.fill(config.OUT_OF_MAP_COLOR)
-        map_rect = pygame.Rect(-cam.x, -cam.y, state.map_w, state.map_h)
-        screen.fill(config.BACKGROUND_COLOR, map_rect.clip(screen.get_rect()))
-        self._draw_grid(screen, state)
-        pygame.draw.rect(screen, config.MAP_BORDER_COLOR, map_rect, 3)
-
-        self._draw_gems(screen, state)
-        self._draw_coins(screen, state)
+        self._draw_ground(screen, state)
         self._draw_enemies(screen, state)
+        self._draw_light(screen, state)
+        self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
+
+    def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
+        cam = state.camera
+        size = screen.get_size()
+        map_rect = pygame.Rect(-math.floor(cam.x), -math.floor(cam.y), state.map_w, state.map_h)
+        if not map_rect.contains(screen.get_rect()):
+            screen.fill(pal.NIGHT)
+        tiles = visible_tiles(
+            cam.x,
+            cam.y,
+            size,
+            (state.map_w, state.map_h),
+            config.GROUND_TILE,
+            config.GROUND_VARIANTS,
+        )
+        for t in tiles:
+            screen.blit(self.tiles[t.variant], t.dest, (0, 0, *t.size))
+        pygame.draw.rect(screen, pal.MAP_BORDER, map_rect, 6)
+
+    def _draw_light(self, screen: pygame.Surface, state: GameState) -> None:
+        center = state.camera.world_to_screen(state.player.x, state.player.y)
+        dest, strips = light_layout(center, screen.get_size(), self.light.get_size())
+        screen.blit(self.light, dest, special_flags=pygame.BLEND_RGB_MULT)
+        for strip in strips:
+            screen.fill(pal.FOG, strip, special_flags=pygame.BLEND_RGB_MULT)
+
+    def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
+        cx, cy = state.camera.x, state.camera.y
+        sprites = self.sprites.enemies
+        placed = ((sprites[e.kind], e.x - cx, e.y - cy, e.flash > 0) for e in state.enemies)
+        screen.fblits(sprite_blits(placed, *screen.get_size()))
+
+    def _draw_loot(self, screen: pygame.Surface, state: GameState) -> None:
+        cx, cy = state.camera.x, state.camera.y
+        bank = self.sprites
+        gems = ((bank.gem(g.radius, g.value > 1), g.x - cx, g.y - cy, False) for g in state.gems)
+        coins = ((bank.coin(c.radius), c.x - cx, c.y - cy, False) for c in state.coins)
+        size = screen.get_size()
+        screen.fblits(sprite_blits(gems, *size) + sprite_blits(coins, *size))
+
+    def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
+        cx, cy = state.camera.x, state.camera.y
+        bank = self.sprites
+        placed = ((bank.projectile(p.radius), p.x - cx, p.y - cy, False) for p in state.projectiles)
+        screen.fblits(sprite_blits(placed, *screen.get_size()))
+
+    def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
+        p = state.player
+        px, py = state.camera.world_to_screen(p.x, p.y)
+        # Parpadeo mientras está invulnerable
+        hit = p.invulnerable_for > 0 and int(p.invulnerable_for * 20) % 2 == 0
+        sprite = self.sprites.player
+        screen.blit(sprite.flash if hit else sprite.image, sprite.topleft(px, py))
 
     def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
         choices = state.upgrades
@@ -73,20 +176,16 @@ class Renderer:
             return
         screen.blit(self.choice_overlay, (0, 0))
         w, h = screen.get_size()
-        title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, config.TEXT_COLOR)
+        title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, pal.ACCENT)
         screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render(
-            "Elegí una mejora: clic, 1/2/3 o flechas + Enter", True, config.TEXT_COLOR
-        )
+        hint = self.font.render("Elegí una mejora: clic, 1/2/3 o flechas + Enter", True, pal.TEXT)
         screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
 
         for i, (uid, rect) in enumerate(
             zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
         ):
             d = UPGRADE_DEFS[uid]
-            pygame.draw.rect(screen, config.UPGRADE_CARD_BG, rect, border_radius=12)
-            if i == choices.selected:
-                pygame.draw.rect(screen, config.UPGRADE_CARD_SELECTED, rect, 4, border_radius=12)
+            draw_panel(screen, rect, i == choices.selected)
             lvl = choices.levels.get(uid, 0)
             lines = [
                 (self.font, f"[{i + 1}]"),
@@ -96,75 +195,6 @@ class Renderer:
             ]
             y = rect.y + 22
             for font, text in lines:
-                surf = font.render(text, True, config.TEXT_COLOR)
+                surf = font.render(text, True, pal.TEXT)
                 screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
                 y += surf.get_height() + 14
-
-    def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        w, h = screen.get_size()
-        for e in state.enemies:
-            sx, sy = e.x - cam.x, e.y - cam.y
-            r = e.radius
-            if _on_screen(sx, sy, r, w, h):
-                color = config.ENEMY_HIT_COLOR if e.flash > 0 else ENEMY_DEFS[e.kind].color
-                pygame.draw.circle(screen, color, (round(sx), round(sy)), r)
-
-    def _draw_gems(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        w, h = screen.get_size()
-        for g in state.gems:
-            sx, sy = round(g.x - cam.x), round(g.y - cam.y)
-            r = g.radius + (3 if g.value > 1 else 0)
-            if _on_screen(sx, sy, r, w, h):
-                color = config.GEM_BIG_COLOR if g.value > 1 else config.GEM_COLOR
-                pygame.draw.polygon(
-                    screen, color, [(sx, sy - r), (sx + r, sy), (sx, sy + r), (sx - r, sy)]
-                )
-
-    def _draw_coins(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        w, h = screen.get_size()
-        for c in state.coins:
-            sx, sy = round(c.x - cam.x), round(c.y - cam.y)
-            r = c.radius
-            if _on_screen(sx, sy, r, w, h):
-                pygame.draw.circle(screen, config.COIN_COLOR, (sx, sy), r)
-                pygame.draw.circle(screen, config.OUT_OF_MAP_COLOR, (sx, sy), r, 1)
-
-    def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        for pr in state.projectiles:
-            pygame.draw.circle(
-                screen,
-                config.PROJECTILE_COLOR,
-                (round(pr.x - cam.x), round(pr.y - cam.y)),
-                pr.radius,
-            )
-
-    def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
-        p = state.player
-        px, py = state.camera.world_to_screen(p.x, p.y)
-        # Parpadeo mientras está invulnerable
-        hit = p.invulnerable_for > 0 and int(p.invulnerable_for * 20) % 2 == 0
-        color = config.PLAYER_HIT_COLOR if hit else config.PLAYER_COLOR
-        pygame.draw.circle(screen, color, (round(px), round(py)), p.radius)
-
-    def _draw_grid(self, screen: pygame.Surface, state: GameState) -> None:
-        # Solo las líneas visibles: costo constante sin importar el tamaño del mapa.
-        cam, g = state.camera, config.GRID_SIZE
-        w, h = screen.get_size()
-        top = max(0, -cam.y)
-        bottom = min(h, state.map_h - cam.y)
-        left = max(0, -cam.x)
-        right = min(w, state.map_w - cam.x)
-        x = math.ceil(max(cam.x, 0) / g) * g
-        while x - cam.x <= right and x <= state.map_w:
-            sx = x - cam.x
-            pygame.draw.line(screen, config.GRID_COLOR, (sx, top), (sx, bottom))
-            x += g
-        y = math.ceil(max(cam.y, 0) / g) * g
-        while y - cam.y <= bottom and y <= state.map_h:
-            sy = y - cam.y
-            pygame.draw.line(screen, config.GRID_COLOR, (left, sy), (right, sy))
-            y += g

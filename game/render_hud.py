@@ -3,6 +3,7 @@
 import pygame
 
 from game import config
+from game import palette as pal
 from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS
 from game.state import GameState
@@ -38,26 +39,28 @@ def draw_bar(  # noqa: PLR0913, PLR0917 - rectángulo, proporción y colores de 
     pygame.draw.rect(screen, fg, fill)
 
 
-def draw_hud(screen: pygame.Surface, state: GameState, font: pygame.font.Font) -> None:
+def draw_hud(
+    screen: pygame.Surface, state: GameState, font: pygame.font.Font, coin_icon: pygame.Surface
+) -> None:
     texts = hud_texts(state)
     w = screen.get_width()
     # Barra de XP a lo ancho, arriba de todo
     xp = state.experience
-    draw_bar(screen, pygame.Rect(0, 0, w, 8), xp.progress, config.XP_BAR_BG, config.XP_BAR_FG)
-    lvl = font.render(texts["level"], True, config.TEXT_COLOR)
+    draw_bar(screen, pygame.Rect(0, 0, w, 8), xp.progress, pal.XP_BAR_BG, pal.XP_BAR_FG)
+    lvl = font.render(texts["level"], True, pal.TEXT)
     screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
-    timer = font.render(texts["time"], True, config.TEXT_COLOR)
+    timer = font.render(texts["time"], True, pal.TEXT)
     screen.blit(timer, timer.get_rect(midtop=(w // 2, 14)))
     if state.boss is not None:
         _draw_boss_bar(screen, state.boss, font)
 
     p = state.player
     bar = pygame.Rect(12, 18, 200, 14)
-    draw_bar(screen, bar, p.hp / p.max_hp, config.HP_BAR_BG, config.HP_BAR_FG)
-    hp_text = font.render(texts["hp"], True, config.TEXT_COLOR)
+    draw_bar(screen, bar, p.hp / p.max_hp, pal.HP_BAR_BG, pal.HP_BAR_FG)
+    hp_text = font.render(texts["hp"], True, pal.TEXT)
     screen.blit(hp_text, (bar.right + 8, bar.y - 3))
-    pygame.draw.circle(screen, config.COIN_COLOR, (19, bar.bottom + 17), 7)
-    coins = font.render(texts["coins"], True, config.TEXT_COLOR)
+    screen.blit(coin_icon, coin_icon.get_rect(center=(19, bar.bottom + 17)))
+    coins = font.render(texts["coins"], True, pal.TEXT)
     screen.blit(coins, (32, bar.bottom + 8))
 
 
@@ -65,7 +68,7 @@ def _draw_boss_bar(screen: pygame.Surface, boss: Enemy, font: pygame.font.Font) 
     w = screen.get_width()
     bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
     bar.midtop = (w // 2, 44)
-    draw_bar(screen, bar, boss.hp / boss.max_hp, config.BOSS_BAR_BG, config.BOSS_BAR_FG)
-    pygame.draw.rect(screen, config.TEXT_COLOR, bar, 1)
-    name = font.render(ENEMY_DEFS[boss.kind].name, True, config.TEXT_COLOR)
+    draw_bar(screen, bar, boss.hp / boss.max_hp, pal.BOSS_BAR_BG, pal.BOSS_BAR_FG)
+    pygame.draw.rect(screen, pal.TEXT, bar, 1)
+    name = font.render(ENEMY_DEFS[boss.kind].name, True, pal.TEXT)
     screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))

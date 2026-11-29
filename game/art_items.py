@@ -1,0 +1,91 @@
+"""Sprites del jugador (el sereno), sus chispas y el botín: almas y oro viejo.
+
+Igual que art_enemies.py: cada función crea una superficie nueva, una sola vez.
+"""
+
+import pygame
+
+from game import palette as pal
+from game.art_common import canvas, circle, ellipse, line, polygon
+
+
+def sereno(r: float) -> pygame.Surface:
+    """El jugador: capa, abrigo, gorra con chapa y el farol encendido a un costado."""
+    surf, c = canvas(r * 1.65)
+    lamp = (c + 0.85 * r, c + 0.2 * r)
+    for i in range(6):  # halo cálido detrás: el jugador se distingue entre 300 enemigos
+        alpha, radius = 14 + 10 * i, round(r * (1.45 - 0.12 * i))
+        pygame.draw.circle(surf, (*pal.LAMP_GLOW, alpha), (round(c), round(c + 0.1 * r)), radius)
+    pygame.draw.circle(
+        surf, (*pal.LAMP_GLOW, 110), (round(lamp[0]), round(lamp[1])), round(0.6 * r)
+    )
+    cape = [
+        (c - 0.55 * r, c - 0.3 * r),
+        (c + 0.55 * r, c - 0.3 * r),
+        (c + 0.8 * r, c + 0.95 * r),
+        (c - 0.8 * r, c + 0.95 * r),
+    ]
+    polygon(surf, pal.COAT_DARK, cape)
+    ellipse(surf, pal.COAT, (c, c + 0.3 * r), (0.95 * r, 1.25 * r))
+    for dy in (0.05, 0.45):  # botones
+        circle(surf, pal.GOLD, (c, c + dy * r), 1, outline=False)
+    circle(surf, pal.SKIN, (c, c - 0.45 * r), 0.38 * r)
+    for side in (-1, 1):  # ojos
+        circle(surf, pal.OUTLINE, (c + side * 0.14 * r, c - 0.42 * r), 1, outline=False)
+    cap = pygame.Rect(0, 0, round(0.84 * r), round(0.36 * r))
+    cap.midbottom = (round(c), round(c - 0.6 * r))
+    pygame.draw.rect(surf, pal.OUTLINE, cap.inflate(4, 4))
+    pygame.draw.rect(surf, pal.CAP, cap)
+    line(surf, pal.CAP, (c - 0.6 * r, c - 0.6 * r), (c + 0.6 * r, c - 0.6 * r), 3)  # visera
+    circle(surf, pal.GOLD, (c, c - 0.78 * r), 1, outline=False)  # chapa
+    line(surf, pal.LAMP_FRAME, (c + 0.35 * r, c + 0.05 * r), (lamp[0], lamp[1] - 0.35 * r), 2)
+    body = pygame.Rect(0, 0, round(0.42 * r), round(0.55 * r))
+    body.center = (round(lamp[0]), round(lamp[1]))
+    pygame.draw.rect(surf, pal.OUTLINE, body.inflate(4, 4), border_radius=2)
+    pygame.draw.rect(surf, pal.LAMP_GLOW, body, border_radius=2)
+    circle(surf, pal.LAMP_HOT, lamp, 0.12 * r, outline=False)
+    return surf
+
+
+def spark(radius: float) -> pygame.Surface:
+    """Chispa del farol: halo naranja translúcido, llama y núcleo casi blanco."""
+    surf, c = canvas(radius * 2)
+    center = (round(c), round(c))
+    pygame.draw.circle(surf, pal.SPARK_GLOW, center, round(radius * 1.9))
+    flame = [(c, c - 1.4 * radius), (c + radius, c), (c, c + 1.4 * radius), (c - radius, c)]
+    polygon(surf, pal.LAMP_GLOW, flame, outline=False)
+    circle(surf, pal.SPARK_CORE, (c, c), radius * 0.6, outline=False)
+    return surf
+
+
+def soul_shard(radius: float, big: bool) -> pygame.Surface:
+    """Gema de XP: fragmento de alma facetado con un resplandor tenue."""
+    color, light = (pal.SOUL_BIG, pal.SOUL_BIG_LIGHT) if big else (pal.SOUL, pal.SOUL_LIGHT)
+    surf, c = canvas(radius * 1.6)
+    pygame.draw.circle(surf, (*color, 50), (round(c), round(c)), round(radius * 1.5))
+    shard = [
+        (c, c - 1.2 * radius),
+        (c + 0.8 * radius, c),
+        (c, c + 1.2 * radius),
+        (c - 0.8 * radius, c),
+    ]
+    pygame.draw.polygon(surf, pal.SOUL_EDGE, [(round(x), round(y)) for x, y in shard], 0)
+    inner = [(x + (c - x) * 0.25, y + (c - y) * 0.25) for x, y in shard]
+    polygon(surf, color, inner, outline=False)
+    facet = [inner[0], inner[3], (c, c)]
+    polygon(surf, light, facet, outline=False)
+    return surf
+
+
+def old_coin(radius: float) -> pygame.Surface:
+    """Moneda de oro viejo: canto oscuro, brillo arriba y agujero cuadrado al centro."""
+    surf, c = canvas(radius + 1)
+    circle(surf, pal.GOLD_DARK, (c, c), radius, outline=False)
+    circle(surf, pal.GOLD, (c, c), radius - 1.5, outline=False)
+    arc = pygame.Rect(0, 0, round(radius * 1.3), round(radius * 1.3))
+    arc.center = (round(c), round(c))
+    pygame.draw.arc(surf, pal.GOLD_LIGHT, arc, 1.9, 3.4, 2)
+    hole = pygame.Rect(0, 0, max(2, round(radius * 0.55)), max(2, round(radius * 0.55)))
+    hole.center = (round(c), round(c))
+    pygame.draw.rect(surf, pal.GOLD_DARK, hole)
+    return surf

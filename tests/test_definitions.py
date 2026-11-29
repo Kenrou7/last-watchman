@@ -47,7 +47,7 @@ def test_out_of_range_value_fails_with_clear_message(base, changes, message):
 
 
 def test_message_names_the_definition():
-    with pytest.raises(DefinitionError, match="enemigo 'Básico'"):
+    with pytest.raises(DefinitionError, match=f"enemigo {BASIC.name!r}"):
         dataclasses.replace(BASIC, hp=0)
 
 

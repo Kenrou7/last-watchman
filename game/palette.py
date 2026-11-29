@@ -1,0 +1,77 @@
+"""Paleta del juego: necrópolis de noche a la luz de un farol (ver docs/estetica.md).
+
+Única fuente de colores: el render, el HUD, los menús y las definiciones de
+enemigos los toman de acá. Reglas: lo que da puntos es cian (almas) u oro
+(monedas); el peligro está en tonos fríos (hueso, violeta, verde espectral); lo
+cálido (ámbar del farol) es del jugador.
+"""
+
+Color = tuple[int, int, int]
+ColorA = tuple[int, int, int, int]
+
+# Noche y suelo
+NIGHT: Color = (9, 14, 18)  # fuera del mapa y fondo de menús
+GROUND: Color = (20, 30, 32)  # base del suelo, azul-verdoso muy oscuro
+GRASS: Color = (24, 40, 34)
+GRASS_DARK: Color = (16, 26, 24)
+STONE: Color = (62, 58, 74)  # piedra gris-violácea
+STONE_DARK: Color = (40, 37, 50)
+STONE_LIGHT: Color = (88, 82, 102)
+CRACK: Color = (12, 16, 20)
+DEAD_FLOWER: Color = (96, 72, 92)
+
+# Luz del farol (multiplica la escena: 255 = sin cambio, menos = más oscuro)
+LAMP_CORE: Color = (255, 238, 205)  # centro, levemente ámbar
+FOG: Color = (64, 76, 102)  # lo lejano: oscuro y frío, pero legible
+
+# Jugador: el sereno (tonos cálidos para separarlo de los enemigos)
+COAT: Color = (92, 62, 44)
+COAT_DARK: Color = (58, 38, 28)
+CAP: Color = (30, 34, 44)
+SKIN: Color = (226, 184, 148)
+LAMP_FRAME: Color = (44, 36, 30)
+LAMP_GLOW: Color = (255, 186, 72)
+LAMP_HOT: Color = (255, 244, 196)
+OUTLINE: Color = (6, 8, 10)
+
+# Enemigos (fríos)
+BONE: Color = (214, 210, 190)
+BONE_SHADE: Color = (150, 146, 132)
+BAT_VIOLET: Color = (122, 74, 160)
+BAT_WING: Color = (78, 46, 108)
+GOLEM_STONE: Color = (110, 104, 124)
+LICH_ROBE: Color = (70, 36, 96)
+LICH_ROBE_DARK: Color = (44, 22, 62)
+LICH_CROWN: Color = (176, 150, 70)
+SPECTRAL: Color = (110, 240, 170)  # ojos y auras
+SPECTRAL_AURA: ColorA = (110, 240, 170, 46)
+HIT_FLASH: Color = (255, 252, 240)  # parpadeo de impacto (enemigos y jugador)
+
+# Botín y disparos
+SPARK_CORE: Color = (255, 250, 214)
+SPARK_GLOW: ColorA = (255, 170, 60, 150)
+SOUL: Color = (90, 230, 245)  # gema de XP
+SOUL_LIGHT: Color = (210, 252, 255)
+SOUL_BIG: Color = (70, 120, 255)  # gemas fusionadas (valor > 1)
+SOUL_BIG_LIGHT: Color = (180, 205, 255)
+SOUL_EDGE: Color = (12, 40, 70)
+GOLD: Color = (214, 168, 64)  # oro viejo
+GOLD_LIGHT: Color = (250, 222, 140)
+GOLD_DARK: Color = (110, 78, 26)
+
+# Interfaz
+TEXT: Color = (232, 226, 210)  # hueso cálido
+TEXT_DIM: Color = (130, 128, 140)
+ACCENT: Color = LAMP_GLOW  # selección, título
+PANEL: Color = (38, 36, 50)  # piedra oscura de botones y cartas
+PANEL_EDGE: Color = (74, 70, 90)
+PANEL_MAXED: Color = (26, 52, 46)
+OVERLAY: ColorA = (6, 8, 12, 170)
+CHOICE_OVERLAY: ColorA = (6, 8, 12, 150)
+HP_BAR_BG: Color = (52, 18, 20)
+HP_BAR_FG: Color = (196, 64, 52)
+XP_BAR_BG: Color = (16, 34, 44)
+XP_BAR_FG: Color = SOUL
+BOSS_BAR_BG: Color = (24, 44, 34)
+BOSS_BAR_FG: Color = SPECTRAL
+MAP_BORDER: Color = STONE_DARK
