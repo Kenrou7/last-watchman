@@ -42,6 +42,7 @@ def test_invalid_chance_fails_fast():
             radius=1,
             damage=1,
             xp=1,
+            sprite="skeleton",
             color=(0, 0, 0),
             coin_chance=1.5,
             coins=1,

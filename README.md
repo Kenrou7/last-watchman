@@ -1,10 +1,12 @@
-# RPG Survival
+# El último sereno
 
 [![Test & deploy](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml)
 
 **Jugar:** https://kenrou7.github.io/rpg-survival-game/
 
 Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://pygame-web.github.io/).
+
+Un sereno de época recorre una necrópolis en ruinas; la luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Todo se dibuja de forma procedural (sin assets externos); la guía de estilo está en [`docs/estetica.md`](docs/estetica.md).
 
 | Menú | Partida |
 |------|---------|
@@ -40,6 +42,7 @@ python -m playwright install chromium # solo para el smoke test web
 | Tipos | `mypy` |
 | Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
 | Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
+| Costo de dibujado (300 enemigos) | `python scripts/bench_render.py` (`--full` mide también la lógica) |
 | Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura) |
 
 `pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
@@ -77,9 +80,11 @@ game/
   menu.py        pantallas (menú, partida, game over, tienda) y menús de opciones
   controls.py    eventos de teclado/mouse → acciones según la pantalla
   render.py      dibujado: Renderer.draw(screen, state) (+ render_hud/menus/shop)
+  palette.py     todos los colores (ver docs/estetica.md)
+  art_*.py       dibujos procedurales; sprites.py los cachea, scene.py calcula tiles y luz
   app.py         loop principal async
   bot.py         bots para medir la dificultad (simulation.py corre partidas, sim_defs.py objetivos)
 assets/          imágenes, sonidos
-docs/            capturas para este README (fuera del build web)
+docs/            capturas para este README y guía de estética (fuera del build web)
 tests/           pytest (SDL_VIDEODRIVER=dummy)
 ```

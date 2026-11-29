@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import pygame
 
 from game import config
+from game import palette as pal
 from game.menu import MenuOption, PauseOption, Selection
 from game.render_hud import format_time
 from game.state import GameState
@@ -39,7 +40,16 @@ def _blit_center(screen: pygame.Surface, surf: pygame.Surface, center: tuple[int
 
 
 def _text(font: pygame.font.Font, text: str) -> pygame.Surface:
-    return font.render(text, True, config.TEXT_COLOR)
+    return font.render(text, True, pal.TEXT)
+
+
+def draw_panel(
+    screen: pygame.Surface, rect: pygame.Rect, selected: bool, bg: pal.Color = pal.PANEL
+) -> None:
+    """Panel de piedra (botón, carta de mejora, fila de tienda); borde ámbar si está elegido."""
+    pygame.draw.rect(screen, bg, rect, border_radius=10)
+    edge, width = (pal.ACCENT, 3) if selected else (pal.PANEL_EDGE, 1)
+    pygame.draw.rect(screen, edge, rect, width, border_radius=10)
 
 
 def _draw_buttons(
@@ -49,19 +59,25 @@ def _draw_buttons(
     w, h = screen.get_size()
     rects = menu_button_rects(w, h, len(menu.items))
     for i, (option, rect) in enumerate(zip(menu.items, rects, strict=True)):
-        pygame.draw.rect(screen, config.UPGRADE_CARD_BG, rect, border_radius=12)
-        if i == menu.selected:
-            pygame.draw.rect(screen, config.UPGRADE_CARD_SELECTED, rect, 4, border_radius=12)
+        draw_panel(screen, rect, i == menu.selected)
         _blit_center(screen, _text(font, labels[option]), rect.center)
     return rects[0].unionall(rects[1:])
 
 
-def draw_main_menu(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
+def draw_main_menu(
+    screen: pygame.Surface, state: GameState, fonts: Fonts, hero: pygame.Surface
+) -> None:
+    """Menú de inicio: el sereno, el título, las monedas y los botones."""
     cx = screen.get_width() // 2
     buttons = _draw_buttons(screen, state.main_menu, MENU_LABELS, fonts.mid)
-    _blit_center(screen, _text(fonts.big, config.TITLE), (cx, buttons.top - 110))
-    coins = fonts.small.render(f"Monedas: {state.total_coins}", True, config.COIN_COLOR)
-    _blit_center(screen, coins, (cx, buttons.top - 45))
+    title = fonts.big.render(config.TITLE, True, pal.ACCENT)
+    title_y = buttons.top - 135
+    _blit_center(screen, title, (cx, title_y))
+    _blit_center(screen, hero, (cx, title_y - title.get_height() // 2 - hero.get_height() // 2))
+    subtitle = fonts.small.render(config.SUBTITLE, True, pal.TEXT_DIM)
+    _blit_center(screen, subtitle, (cx, title_y + 50))
+    coins = fonts.small.render(f"Monedas: {state.total_coins}", True, pal.GOLD)
+    _blit_center(screen, coins, (cx, buttons.top - 30))
     _blit_center(screen, _text(fonts.small, MENU_HINT), (cx, buttons.bottom + 40))
     _blit_center(screen, _text(fonts.small, config.CONTROLS_TEXT), (cx, buttons.bottom + 80))
 
@@ -69,13 +85,13 @@ def draw_main_menu(screen: pygame.Surface, state: GameState, fonts: Fonts) -> No
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     cx = screen.get_width() // 2
     buttons = _draw_buttons(screen, state.pause_menu, PAUSE_LABELS, fonts.mid)
-    _blit_center(screen, _text(fonts.big, "PAUSA"), (cx, buttons.top - 80))
+    _blit_center(screen, fonts.big.render("PAUSA", True, pal.ACCENT), (cx, buttons.top - 80))
     _blit_center(screen, _text(fonts.small, PAUSE_HINT), (cx, buttons.bottom + 40))
 
 
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     cx, cy = screen.get_rect().center
-    _blit_center(screen, _text(fonts.big, "GAME OVER"), (cx, cy - 150))
+    _blit_center(screen, fonts.big.render("GAME OVER", True, pal.ACCENT), (cx, cy - 150))
     y = cy - 80
     for line in summary_lines(state):
         _blit_center(screen, _text(fonts.mid, line), (cx, y))
