@@ -100,3 +100,13 @@ def test_merge_keeps_total_xp_and_respects_cap():
 def test_merge_noop_under_cap():
     gems = [Gem(0, 0, 1, 6), Gem(5, 5, 1, 6)]
     assert merge_overflow(gems, 150) == gems
+
+
+def test_xp_to_next_rejects_level_below_one():
+    with pytest.raises(ValueError):
+        xp_to_next(0, config.XP_BASE, config.XP_EXPONENT)
+
+
+def test_merge_overflow_rejects_non_positive_max():
+    with pytest.raises(ValueError):
+        merge_overflow([Gem(0, 0, 1, 6)], 0)

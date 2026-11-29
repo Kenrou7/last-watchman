@@ -201,3 +201,16 @@ def test_cards_do_not_overlap_and_fit_screen():
     screen = pygame.Rect(0, 0, config.SCREEN_WIDTH, config.SCREEN_HEIGHT)
     assert all(screen.contains(r) for r in rects)
     assert not rects[0].colliderect(rects[1]) and not rects[1].colliderect(rects[2])
+
+
+def test_choose_without_offer_is_an_error():
+    s = GameState(seed=0)
+    assert not s.choosing
+    with pytest.raises(RuntimeError):
+        s.upgrades.choose(0, s.player)
+
+
+def test_move_selection_without_offer_does_nothing():
+    s = GameState(seed=0)
+    s.move_selection(1)
+    assert s.upgrades.selected == 0

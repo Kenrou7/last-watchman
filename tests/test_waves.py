@@ -188,3 +188,8 @@ def test_at_least_20_enemies_on_screen_at_60s_if_none_killed():
         if cam.x <= e.x <= cam.x + cam.view_w and cam.y <= e.y <= cam.y + cam.view_h
     ]
     assert len(on_screen) >= 20, len(on_screen)
+
+
+def test_wave_at_rejects_negative_time():
+    with pytest.raises(ValueError):
+        wave_at(-0.1)

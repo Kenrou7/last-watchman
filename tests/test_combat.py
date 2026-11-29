@@ -4,12 +4,14 @@ import time
 import pytest
 
 from game import config
+from game.combat import update_projectiles
 from game.enemy import Enemy, separate
 from game.enemy_defs import ENEMY_DEFS
 from game.player import Player
 from game.spawner import Spawner, spawn_position
 from game.state import GameState
 from game.wave_defs import WAVES
+from game.weapons import NO_MODS, Projectile, Weapon
 
 BASIC = ENEMY_DEFS["basic"]
 
@@ -175,3 +177,33 @@ def test_update_with_max_enemies_is_fast():
     per_frame_ms = (time.perf_counter() - start) / frames * 1000
     print(f"update con {len(s.enemies)} enemigos: {per_frame_ms:.2f} ms/frame")
     assert per_frame_ms < 3.0
+
+
+def test_spawner_rejects_non_positive_interval():
+    for interval in (0, -1):
+        with pytest.raises(ValueError):
+            Spawner(interval)
+
+
+def test_spawn_position_fails_when_map_has_no_room_outside_view():
+    with pytest.raises(RuntimeError):
+        spawn_position((0, 0, 100, 100), 50, 10, 100, 100, random.Random(0))
+
+
+class _Burst(Weapon):
+    """Arma de prueba: dispara `n` proyectiles por frame."""
+
+    def __init__(self, n: int) -> None:
+        self.n = n
+
+    def update(self, dt, owner, enemies, mods=NO_MODS):
+        return [Projectile(owner.x, owner.y, 1, 0, 1, 1, 1000) for _ in range(self.n)]
+
+
+def test_projectile_count_is_capped():
+    p = Player(0, 0, config.PLAYER_SPEED, 16)
+    alive = update_projectiles([_Burst(10)], p, [], NO_MODS, [], 1 / 60)
+    assert len(alive) == 10
+    for _ in range(config.MAX_PROJECTILES):
+        alive = update_projectiles([_Burst(10)], p, [], NO_MODS, alive, 1 / 60)
+    assert len(alive) == config.MAX_PROJECTILES
