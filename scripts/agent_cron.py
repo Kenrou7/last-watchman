@@ -64,7 +64,7 @@ CRITICAL_LABEL = "CRITICAL"
 
 WEEKLY_TARGET_PCT = 91.0
 DAILY_PCT = 13.0  # 91 / 7, acumulable día a día
-FIVE_HOUR_MAX_PCT = 50.0
+FIVE_HOUR_MAX_PCT = 25.0
 
 # Modo ocioso: como mucho 10 puntos de la ventana de 5 h, sin pasar FIVE_HOUR_MAX_PCT.
 # Si quedan menos de IDLE_MIN_HEADROOM puntos, no vale la pena arrancar.
@@ -355,7 +355,7 @@ def launch_agent(prompt: str, extra_env: dict[str, str]) -> int:
         )
     env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
     env["VIRTUAL_ENV"] = str(venv_bin.parent)
-    cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose"]
+    cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits"]
     proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=env, stdout=subprocess.PIPE, text=True)
 
     def stop_on_timeout() -> None:
