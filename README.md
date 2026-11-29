@@ -6,6 +6,18 @@
 
 Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://pygame-web.github.io/).
 
+| Menú | Partida |
+|------|---------|
+| ![Menú de inicio](docs/menu.png) | ![Partida con HUD](docs/gameplay.png) |
+
+## Controles
+
+- **Menú:** clic o flechas + Enter (Jugar / Tienda), `T` abre la tienda.
+- **Partida:** WASD o flechas para moverse; las armas disparan solas. `Esc` o `P` pausa (desde la pausa se puede volver al menú, guardando las monedas juntadas).
+- **Subir de nivel:** clic, `1`/`2`/`3` o flechas + Enter.
+- **Game over:** `R` o Enter juega de nuevo, `T` abre la tienda, `M` o `Esc` vuelve al menú.
+- **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú.
+
 ## Requisitos
 
 Python 3.11+ (probado con 3.13).
@@ -47,8 +59,11 @@ main.py          punto de entrada (loop asíncrono, requerido por pygbag)
 game/
   config.py      constantes y valores de balance
   state.py       lógica pura: GameState.update(dt), testeable sin pantalla
-  render.py      dibujado: Renderer.draw(screen, state)
+  menu.py        pantallas (menú, partida, game over, tienda) y menús de opciones
+  controls.py    eventos de teclado/mouse → acciones según la pantalla
+  render.py      dibujado: Renderer.draw(screen, state) (+ render_hud/menus/shop)
   app.py         loop principal async
 assets/          imágenes, sonidos
+docs/            capturas para este README (fuera del build web)
 tests/           pytest (SDL_VIDEODRIVER=dummy)
 ```
