@@ -4,11 +4,32 @@ import math
 
 
 class Enemy:
-    __slots__ = ("x", "y", "speed", "radius", "damage", "hp", "max_hp", "flash", "flash_time",
-                 "kind", "xp")
+    __slots__ = (
+        "x",
+        "y",
+        "speed",
+        "radius",
+        "damage",
+        "hp",
+        "max_hp",
+        "flash",
+        "flash_time",
+        "kind",
+        "xp",
+    )
 
-    def __init__(self, x: float, y: float, speed: float, radius: float, damage: int,
-                 hp: float = 1, flash_time: float = 0.1, kind: str = "basic", xp: int = 1):
+    def __init__(  # noqa: PLR0913, PLR0917 - stats completas del enemigo; las arma spawner.py
+        self,
+        x: float,
+        y: float,
+        speed: float,
+        radius: float,
+        damage: int,
+        hp: float = 1,
+        flash_time: float = 0.1,
+        kind: str = "basic",
+        xp: int = 1,
+    ) -> None:
         self.x = x
         self.y = y
         self.speed = speed
@@ -75,29 +96,40 @@ def separate(enemies: list[Enemy], strength: float, big_radius: float = 30) -> N
     """
     if len(enemies) < 2:
         return
-    big = [e for e in enemies if e.radius > big_radius]
-    if big:
-        for b in big:
-            for e in enemies:
-                if e is not b:
-                    _push_apart(b, e, strength)
-        enemies = [e for e in enemies if e.radius <= big_radius]
-        if len(enemies) < 2:
-            return
-    cell = max(e.radius for e in enemies) * 2
-    grid: dict[tuple[int, int], list[Enemy]] = {}
-    for e in enemies:
-        grid.setdefault((int(e.x // cell), int(e.y // cell)), []).append(e)
-
+    for b in (e for e in enemies if e.radius > big_radius):
+        _push_from_all(b, enemies, strength)
+    small = [e for e in enemies if e.radius <= big_radius]
+    if len(small) < 2:
+        return
+    grid = _build_grid(small, max(e.radius for e in small) * 2)
     for (cx, cy), bucket in grid.items():
-        neighbors = []
-        for ox in (-1, 0, 1):
-            for oy in (-1, 0, 1):
-                other = grid.get((cx + ox, cy + oy))
-                if other:
-                    neighbors.extend(other)
+        neighbors = _neighbors(grid, cx, cy)
         for a in bucket:
             for b in neighbors:
-                if b is a or id(b) < id(a):  # cada par una sola vez
-                    continue
-                _push_apart(a, b, strength)
+                if b is not a and id(b) >= id(a):  # cada par una sola vez
+                    _push_apart(a, b, strength)
+
+
+def _push_from_all(b: Enemy, enemies: list[Enemy], strength: float) -> None:
+    for e in enemies:
+        if e is not b:
+            _push_apart(b, e, strength)
+
+
+Grid = dict[tuple[int, int], list[Enemy]]
+
+
+def _build_grid(enemies: list[Enemy], cell: float) -> Grid:
+    grid: Grid = {}
+    for e in enemies:
+        grid.setdefault((int(e.x // cell), int(e.y // cell)), []).append(e)
+    return grid
+
+
+def _neighbors(grid: Grid, cx: int, cy: int) -> list[Enemy]:
+    """Enemigos de la celda (cx, cy) y de sus 8 vecinas."""
+    found: list[Enemy] = []
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            found.extend(grid.get((cx + ox, cy + oy), ()))
+    return found

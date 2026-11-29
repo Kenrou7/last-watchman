@@ -18,8 +18,14 @@ class Spawner:
         return count
 
 
-def spawn_position(view: tuple[float, float, float, float], margin: float, radius: float,
-                   map_w: float, map_h: float, rng: random.Random) -> tuple[float, float]:
+def spawn_position(
+    view: tuple[float, float, float, float],
+    margin: float,
+    radius: float,
+    map_w: float,
+    map_h: float,
+    rng: random.Random,
+) -> tuple[float, float]:
     """Punto en la banda de `margin` px alrededor de la vista, fuera de ella y dentro del mapa.
 
     view = (x, y, w, h) en coordenadas del mundo. Si un lado de la banda cae

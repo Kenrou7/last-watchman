@@ -4,8 +4,15 @@ import math
 
 
 class Player:
-    def __init__(self, x: float, y: float, speed: float, radius: float,
-                 max_hp: int = 100, invulnerability: float = 0.5):
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        speed: float,
+        radius: float,
+        max_hp: int = 100,
+        invulnerability: float = 0.5,
+    ):
         self.x = x
         self.y = y
         self.base_speed = speed

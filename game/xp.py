@@ -2,7 +2,8 @@
 
 import logging
 import math
-from typing import Callable
+from collections.abc import Callable
+from typing import TypeVar
 
 log = logging.getLogger(__name__)
 
@@ -11,7 +12,7 @@ def xp_to_next(level: int, base: float, exponent: float) -> int:
     """XP necesaria para pasar de `level` a `level + 1`."""
     if level < 1:
         raise ValueError(f"nivel inválido: {level}")
-    return max(1, round(base * level ** exponent))
+    return max(1, round(base * level**exponent))
 
 
 class Experience:
@@ -55,13 +56,25 @@ class Gem:
         self.radius = radius
 
 
-def update_gems(gems: list[Gem], px: float, py: float, player_radius: float,
-                pickup_radius: float, speed: float, dt: float) -> tuple[list[Gem], int]:
+# Gemas y monedas (subclase de Gem) se atraen y fusionan igual; el tipo se conserva.
+G = TypeVar("G", bound=Gem)
+
+
+def update_gems(  # noqa: PLR0913, PLR0917 - posición, radios y velocidad del recolector
+    gems: list[G],
+    px: float,
+    py: float,
+    player_radius: float,
+    pickup_radius: float,
+    speed: float,
+    dt: float,
+) -> tuple[list[G], int]:
     """Atrae las gemas cercanas y recoge las que tocan al jugador.
 
     Devuelve (gemas que quedan, XP recogida).
     """
-    remaining, collected = [], 0
+    remaining: list[G] = []
+    collected = 0
     pr2 = pickup_radius * pickup_radius
     for g in gems:
         dx, dy = px - g.x, py - g.y
@@ -78,7 +91,7 @@ def update_gems(gems: list[Gem], px: float, py: float, player_radius: float,
     return remaining, collected
 
 
-def merge_gems(gems: list[Gem], max_gems: int) -> list[Gem]:
+def merge_gems(gems: list[G], max_gems: int) -> list[G]:
     """Si hay más de `max_gems`, fusiona las más viejas con su vecina más cercana.
 
     La XP total se conserva. Las gemas nuevas van al final de la lista, así

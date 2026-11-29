@@ -1,17 +1,36 @@
 """Armas: clase base, implementaciones por tipo y proyectiles. Sin dibujado."""
 
 import math
+from collections.abc import Iterable
+from typing import Protocol
 
+from game.enemy import Enemy
 from game.upgrades import Modifiers
 from game.weapon_defs import WEAPON_DEFS
 
 NO_MODS = Modifiers()
 
 
+class Positioned(Protocol):
+    """Lo que un arma necesita de su dueño: la posición."""
+
+    x: float
+    y: float
+
+
 class Projectile:
     __slots__ = ("x", "y", "vx", "vy", "damage", "radius", "max_distance", "traveled", "alive")
 
-    def __init__(self, x, y, vx, vy, damage, radius, max_distance):
+    def __init__(  # noqa: PLR0913, PLR0917 - estado completo del proyectil al nacer
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        damage: float,
+        radius: float,
+        max_distance: float,
+    ) -> None:
         self.x, self.y = x, y
         self.vx, self.vy = vx, vy
         self.damage = damage
@@ -28,9 +47,10 @@ class Projectile:
             self.alive = False
 
 
-def nearest_enemy(x: float, y: float, enemies, max_range: float):
+def nearest_enemy(x: float, y: float, enemies: Iterable[Enemy], max_range: float) -> Enemy | None:
     """El enemigo vivo más cercano a (x, y) dentro de max_range, o None."""
-    best, best_d2 = None, max_range * max_range
+    best: Enemy | None = None
+    best_d2 = max_range * max_range
     for e in enemies:
         if e.hp <= 0:
             continue
@@ -43,12 +63,18 @@ def nearest_enemy(x: float, y: float, enemies, max_range: float):
 class Weapon:
     """Clase base. Cada subclase lee sus atributos de `stats` (una entrada de WEAPON_DEFS)."""
 
-    def __init__(self, weapon_id: str, stats: dict):
+    def __init__(self, weapon_id: str, stats: dict) -> None:
         self.id = weapon_id
         self.stats = dict(stats)
         self.cooldown_left = 0.0
 
-    def update(self, dt: float, owner, enemies, mods: Modifiers = NO_MODS) -> list[Projectile]:
+    def update(
+        self,
+        dt: float,
+        owner: Positioned,
+        enemies: Iterable[Enemy],
+        mods: Modifiers = NO_MODS,
+    ) -> list[Projectile]:
         """Avanza el arma; devuelve los proyectiles nuevos que dispare.
 
         `mods` son los modificadores del jugador (daño, cadencia, proyectiles extra).
@@ -59,7 +85,13 @@ class Weapon:
 class ProjectileWeapon(Weapon):
     """Dispara al enemigo más cercano dentro del alcance; con proyectiles extra, en abanico."""
 
-    def update(self, dt, owner, enemies, mods=NO_MODS):
+    def update(
+        self,
+        dt: float,
+        owner: Positioned,
+        enemies: Iterable[Enemy],
+        mods: Modifiers = NO_MODS,
+    ) -> list[Projectile]:
         self.cooldown_left = max(0.0, self.cooldown_left - dt)
         if self.cooldown_left > 0:
             return []
@@ -75,9 +107,17 @@ class ProjectileWeapon(Weapon):
         shots = []
         for i in range(count):
             angle = base_angle + (i - (count - 1) / 2) * s["spread"]
-            shots.append(Projectile(owner.x, owner.y, math.cos(angle) * speed,
-                                    math.sin(angle) * speed, damage,
-                                    s["projectile_radius"], s["range"]))
+            shots.append(
+                Projectile(
+                    owner.x,
+                    owner.y,
+                    math.cos(angle) * speed,
+                    math.sin(angle) * speed,
+                    damage,
+                    s["projectile_radius"],
+                    s["range"],
+                )
+            )
         return shots
 
 
@@ -92,7 +132,7 @@ def create_weapon(weapon_id: str, defs: dict | None = None) -> Weapon:
     return WEAPON_KINDS[stats["kind"]](weapon_id, stats)
 
 
-def resolve_hits(projectiles: list[Projectile], enemies) -> None:
+def resolve_hits(projectiles: list[Projectile], enemies: Iterable[Enemy]) -> None:
     """Cada proyectil golpea al primer enemigo que toca y desaparece."""
     for p in projectiles:
         if not p.alive:

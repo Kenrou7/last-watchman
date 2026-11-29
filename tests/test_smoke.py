@@ -10,6 +10,7 @@ def test_runs_300_frames_headless():
 
 def test_render_at_map_corner_does_not_crash():
     import pygame
+
     from game.render import Renderer
     from game.state import GameState
 

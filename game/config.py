@@ -52,12 +52,12 @@ MAX_PROJECTILES = 200
 PROJECTILE_COLOR = (255, 220, 90)
 
 # Experiencia
-XP_BASE = 5          # XP para pasar de nivel 1 a 2
-XP_EXPONENT = 1.2    # XP para pasar del nivel n al n+1 = round(XP_BASE * n ** XP_EXPONENT)
+XP_BASE = 5  # XP para pasar de nivel 1 a 2
+XP_EXPONENT = 1.2  # XP para pasar del nivel n al n+1 = round(XP_BASE * n ** XP_EXPONENT)
 GEM_RADIUS = 6
-PICKUP_RADIUS = 110.0       # px: dentro de este radio la gema vuela hacia el jugador
-GEM_ATTRACT_SPEED = 480.0   # px/s
-MAX_GEMS = 150              # si hay más, se fusionan en gemas de mayor valor
+PICKUP_RADIUS = 110.0  # px: dentro de este radio la gema vuela hacia el jugador
+GEM_ATTRACT_SPEED = 480.0  # px/s
+MAX_GEMS = 150  # si hay más, se fusionan en gemas de mayor valor
 
 GEM_COLOR = (80, 200, 255)
 GEM_BIG_COLOR = (190, 110, 255)  # gemas fusionadas (valor > 1)

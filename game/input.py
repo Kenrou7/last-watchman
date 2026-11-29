@@ -1,5 +1,8 @@
 """Traduce teclas a acciones del juego."""
 
+from collections.abc import Iterable
+from typing import Protocol
+
 import pygame
 
 LEFT_KEYS = (pygame.K_a, pygame.K_LEFT)
@@ -9,9 +12,14 @@ DOWN_KEYS = (pygame.K_s, pygame.K_DOWN)
 RESTART_KEYS = (pygame.K_r, pygame.K_RETURN, pygame.K_KP_ENTER)
 
 
-def direction_from_keys(pressed) -> tuple[int, int]:
+class KeyState(Protocol):
+    def __getitem__(self, key: int) -> bool: ...
+
+
+def direction_from_keys(pressed: KeyState) -> tuple[int, int]:
     """`pressed` es indexable por código de tecla (ej. pygame.key.get_pressed())."""
-    def any_down(keys):
+
+    def any_down(keys: Iterable[int]) -> bool:
         return any(pressed[k] for k in keys)
 
     dx = int(any_down(RIGHT_KEYS)) - int(any_down(LEFT_KEYS))
@@ -25,8 +33,12 @@ def is_restart_key(key: int) -> bool:
 
 # Elección de mejoras
 CHOICE_KEYS = {
-    pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2,
-    pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2,
+    pygame.K_1: 0,
+    pygame.K_2: 1,
+    pygame.K_3: 2,
+    pygame.K_KP1: 0,
+    pygame.K_KP2: 1,
+    pygame.K_KP3: 2,
 }
 PREV_KEYS = (pygame.K_LEFT, pygame.K_UP, pygame.K_a, pygame.K_w)
 NEXT_KEYS = (pygame.K_RIGHT, pygame.K_DOWN, pygame.K_d, pygame.K_s)

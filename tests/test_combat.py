@@ -5,16 +5,17 @@ import pytest
 
 from game import config
 from game.enemy import Enemy, separate
+from game.enemy_defs import ENEMY_DEFS
 from game.player import Player
 from game.spawner import Spawner, spawn_position
 from game.state import GameState
-from game.enemy_defs import ENEMY_DEFS
 from game.wave_defs import WAVES
 
 BASIC = ENEMY_DEFS["basic"]
 
 
 # --- Vida e invulnerabilidad -------------------------------------------------
+
 
 def make_player():
     return Player(100, 100, 300, 16, max_hp=100, invulnerability=0.5)
@@ -55,6 +56,7 @@ def test_contact_in_state_hits_once_per_window():
 
 # --- Persecución, separación y spawn ------------------------------------------
 
+
 def test_enemy_chases_target_without_overshoot():
     e = Enemy(0, 0, 100, 14, 10)
     e.chase(50, 0, 1.0)
@@ -93,11 +95,21 @@ def test_spawn_is_outside_view_and_inside_map(player_pos):
     s.camera.follow(*player_pos)
     cam, r = s.camera, BASIC["radius"]
     for _ in range(300):
-        x, y = spawn_position((cam.x, cam.y, cam.view_w, cam.view_h), config.ENEMY_SPAWN_MARGIN,
-                              r, s.map_w, s.map_h, s.rng)
+        x, y = spawn_position(
+            (cam.x, cam.y, cam.view_w, cam.view_h),
+            config.ENEMY_SPAWN_MARGIN,
+            r,
+            s.map_w,
+            s.map_h,
+            s.rng,
+        )
         assert r <= x <= s.map_w - r and r <= y <= s.map_h - r
-        fully_outside = (x + r <= cam.x or x - r >= cam.x + cam.view_w
-                         or y + r <= cam.y or y - r >= cam.y + cam.view_h)
+        fully_outside = (
+            x + r <= cam.x
+            or x - r >= cam.x + cam.view_w
+            or y + r <= cam.y
+            or y - r >= cam.y + cam.view_h
+        )
         assert fully_outside
         sx, sy = cam.world_to_screen(x, y)  # cerca: dentro del margen
         assert -config.ENEMY_SPAWN_MARGIN - r <= sx <= cam.view_w + config.ENEMY_SPAWN_MARGIN + r
@@ -116,6 +128,7 @@ def test_enemies_spawn_over_time_and_respect_cap():
 
 
 # --- Game over y reinicio -----------------------------------------------------
+
 
 def test_game_over_freezes_and_restart_resets():
     s = GameState(seed=0)
@@ -136,14 +149,23 @@ def test_game_over_freezes_and_restart_resets():
 
 # --- Rendimiento --------------------------------------------------------------
 
+
 def test_update_with_max_enemies_is_fast():
     """Presupuesto holgado en CPython: en el navegador (wasm) es ~3-5x más lento."""
     s = GameState(seed=0)
     s.player.hp = 10**9
     rng = random.Random(0)
     for _ in range(config.MAX_ENEMIES):
-        s.enemies.append(Enemy(rng.uniform(1500, 2500), rng.uniform(1500, 2500),
-                               BASIC["speed"], BASIC["radius"], 0, hp=10**9))
+        s.enemies.append(
+            Enemy(
+                rng.uniform(1500, 2500),
+                rng.uniform(1500, 2500),
+                BASIC["speed"],
+                BASIC["radius"],
+                0,
+                hp=10**9,
+            )
+        )
     for _ in range(10):
         s.update(1 / 60)  # calentar
     start = time.perf_counter()

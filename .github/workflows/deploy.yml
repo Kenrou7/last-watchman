@@ -13,6 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format
+        run: ruff format --check .
+      - name: mypy
+        run: mypy
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -29,8 +45,8 @@ jobs:
         run: pytest -q
 
   deploy:
-    # Solo publica desde main y solo si los tests pasaron.
-    needs: test
+    # Solo publica desde main y solo si pasaron los tests y los chequeos de calidad.
+    needs: [lint, test]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

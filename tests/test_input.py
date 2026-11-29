@@ -34,6 +34,7 @@ def test_diagonal_and_opposites_cancel():
 
 def test_restart_keys():
     from game.input import is_restart_key
+
     assert is_restart_key(pygame.K_r)
     assert is_restart_key(pygame.K_RETURN)
     assert not is_restart_key(pygame.K_SPACE)

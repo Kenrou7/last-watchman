@@ -32,6 +32,7 @@ def test_update_moves_player_and_camera_follows():
 
 def test_huge_dt_is_capped():
     from game import config
+
     state = GameState()
     x0 = state.player.x
     state.update(5.0, (1, 0))

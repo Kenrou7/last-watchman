@@ -2,14 +2,13 @@ import random
 
 import pytest
 
-from game import config
 from game.enemy_defs import ENEMY_DEFS
 from game.loot import Coin, roll_coins, scatter_coins
 from game.render import summary_lines
 from game.state import GameState
 
-
 # --- Probabilidades ---------------------------------------------------------------
+
 
 @pytest.mark.parametrize("kind", list(ENEMY_DEFS))
 def test_drop_rate_matches_data_with_fixed_seed(kind):
@@ -47,9 +46,11 @@ def test_scatter_keeps_amount():
 
 # --- En la partida ---------------------------------------------------------------
 
+
 def test_dead_boss_drops_coins_on_the_floor():
     s = GameState(seed=0)
     boss = s.spawn_enemy("boss")
+    assert boss is not None
     boss.hp = 0
     s._update_combat(0)
     assert sum(c.value for c in s.coins) == ENEMY_DEFS["boss"]["coins"]
