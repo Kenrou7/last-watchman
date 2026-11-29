@@ -25,20 +25,27 @@ def handle_event(state: GameState, event: pygame.event.Event) -> None:
 
 def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
     if event.type == pygame.KEYDOWN:
-        if event.key in CHOICE_KEYS:
-            state.choose(CHOICE_KEYS[event.key])
-        elif event.key in PREV_KEYS:
-            state.move_selection(-1)
-        elif event.key in NEXT_KEYS:
-            state.move_selection(1)
-        elif event.key in CONFIRM_KEYS:
-            state.choose(state.selected)
-        return
-    if event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
-        rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(state.offer))
-        for i, rect in enumerate(rects):
-            if rect.collidepoint(event.pos):
-                state.selected = i
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    state.choose(i)
-                return
+        _handle_choice_key(state, event.key)
+    elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN) and state.offer is not None:
+        _handle_choice_mouse(state, event, len(state.offer))
+
+
+def _handle_choice_key(state: GameState, key: int) -> None:
+    if key in CHOICE_KEYS:
+        state.choose(CHOICE_KEYS[key])
+    elif key in PREV_KEYS:
+        state.move_selection(-1)
+    elif key in NEXT_KEYS:
+        state.move_selection(1)
+    elif key in CONFIRM_KEYS:
+        state.choose(state.selected)
+
+
+def _handle_choice_mouse(state: GameState, event: pygame.event.Event, n_cards: int) -> None:
+    rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, n_cards)
+    for i, rect in enumerate(rects):
+        if rect.collidepoint(event.pos):
+            state.selected = i
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                state.choose(i)
+            return

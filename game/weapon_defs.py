@@ -10,10 +10,10 @@ WEAPON_DEFS: dict[str, dict] = {
         "kind": "projectile",
         "name": "Proyectil mágico",
         "damage": 10,
-        "cooldown": 0.8,           # s entre disparos (cadencia)
+        "cooldown": 0.8,  # s entre disparos (cadencia)
         "projectile_speed": 520.0,  # px/s
-        "range": 450.0,            # px: radio para elegir objetivo y distancia máxima del proyectil
+        "range": 450.0,  # px: radio para elegir objetivo y distancia máxima del proyectil
         "projectile_radius": 5,
-        "spread": 0.2,             # rad entre proyectiles cuando dispara varios (mejora Multidisparo)
+        "spread": 0.2,  # rad entre proyectiles cuando dispara varios (mejora Multidisparo)
     },
 }

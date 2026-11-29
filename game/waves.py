@@ -23,7 +23,8 @@ def wave_at(t: float, waves: list[dict] | None = None) -> dict:
         steps = int((t - last["start"]) // wave_defs.ENDLESS_STEP)
         wave["spawn_interval"] = max(
             wave_defs.MIN_SPAWN_INTERVAL,
-            last["spawn_interval"] * wave_defs.ENDLESS_INTERVAL_FACTOR ** steps)
+            last["spawn_interval"] * wave_defs.ENDLESS_INTERVAL_FACTOR**steps,
+        )
         wave["hp_mult"] = last["hp_mult"] + wave_defs.ENDLESS_HP_INCREMENT * steps
     return wave
 

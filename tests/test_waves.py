@@ -26,11 +26,15 @@ def invincible_pacifist(seed=0):
 
 # --- Tabla de oleadas ----------------------------------------------------------
 
+
 @pytest.mark.parametrize("i", range(len(WAVES)))
 def test_wave_table_applies_by_time(i):
     row = WAVES[i]
-    for t in (row["start"], row["start"] + 0.5,
-              (WAVES[i + 1]["start"] - 0.01) if i + 1 < len(WAVES) else row["start"] + 59):
+    for t in (
+        row["start"],
+        row["start"] + 0.5,
+        (WAVES[i + 1]["start"] - 0.01) if i + 1 < len(WAVES) else row["start"] + 59,
+    ):
         w = wave_at(t)
         assert w["spawn_interval"] == row["spawn_interval"]
         assert w["hp_mult"] == row["hp_mult"]
@@ -72,13 +76,21 @@ def test_pick_kind_follows_weights():
 
 # --- Tipos ----------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("kind", ["basic", "fast", "tank"])
 def test_spawned_enemy_has_its_type_attributes(kind):
     s = GameState(seed=0)
     e = s.spawn_enemy(kind)
+    assert e is not None
     d = ENEMY_DEFS[kind]
     assert (e.kind, e.speed, e.radius, e.damage, e.max_hp, e.xp) == (
-        kind, d["speed"], d["radius"], d["damage"], d["hp"], d["xp"])
+        kind,
+        d["speed"],
+        d["radius"],
+        d["damage"],
+        d["hp"],
+        d["xp"],
+    )
 
 
 def test_type_roles():
@@ -89,7 +101,7 @@ def test_type_roles():
 
 def test_all_three_types_appear_over_a_run():
     s = invincible_pacifist(seed=4)
-    seen = set()
+    seen: set[str] = set()
     for _ in range(int(200 * 60 / 6)):
         run(s, 0.1)
         seen.update(e.kind for e in s.enemies)
@@ -100,12 +112,14 @@ def test_all_three_types_appear_over_a_run():
 def test_dead_enemy_drops_gem_worth_its_xp():
     s = GameState(seed=0)
     e = s.spawn_enemy("tank")
+    assert e is not None
     e.hp = 0
     s._update_combat(0)
     assert [g.value for g in s.gems] == [ENEMY_DEFS["tank"]["xp"]]
 
 
 # --- Jefe ---------------------------------------------------------------------
+
 
 def test_boss_spawns_once_at_five_minutes():
     s = invincible_pacifist()
@@ -134,6 +148,7 @@ def test_boss_ignores_enemy_cap():
 def test_boss_death_drops_many_gems_and_clears_bar():
     s = GameState(seed=0)
     boss = s.spawn_enemy("boss")
+    assert boss is not None
     boss.hp = 0
     s._update_combat(0)
     d = ENEMY_DEFS["boss"]
@@ -162,10 +177,14 @@ def test_boss_pushes_small_enemies_out():
 
 # --- Criterio: 20 enemigos en pantalla a los 60 s --------------------------------
 
+
 def test_at_least_20_enemies_on_screen_at_60s_if_none_killed():
     s = invincible_pacifist(seed=1)
     run(s, 60)
     cam = s.camera
-    on_screen = [e for e in s.enemies
-                 if cam.x <= e.x <= cam.x + cam.view_w and cam.y <= e.y <= cam.y + cam.view_h]
+    on_screen = [
+        e
+        for e in s.enemies
+        if cam.x <= e.x <= cam.x + cam.view_w and cam.y <= e.y <= cam.y + cam.view_h
+    ]
     assert len(on_screen) >= 20, len(on_screen)

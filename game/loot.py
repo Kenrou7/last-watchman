@@ -8,6 +8,7 @@ from game.xp import Gem
 
 class Coin(Gem):
     """Moneda en el piso. Se recoge igual que una gema; `value` = monedas que da."""
+
     __slots__ = ()
 
 

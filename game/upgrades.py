@@ -1,14 +1,20 @@
 """Mejoras: modificadores del jugador, efectos y tiradas. Sin dibujado."""
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from game.upgrade_defs import UPGRADE_DEFS
+
+if TYPE_CHECKING:
+    from game.player import Player
 
 
 @dataclass
 class Modifiers:
     """Multiplicadores que leen las armas y el resto de la lógica."""
+
     damage_mult: float = 1.0
     fire_rate_mult: float = 1.0
     move_speed_mult: float = 1.0
@@ -16,23 +22,35 @@ class Modifiers:
     extra_projectiles: int = 0
 
 
-def _damage(player, mods, v): mods.damage_mult += v
-def _fire_rate(player, mods, v): mods.fire_rate_mult += v
-def _pickup(player, mods, v): mods.pickup_mult += v
-def _projectiles(player, mods, v): mods.extra_projectiles += v
+def _damage(player: "Player", mods: Modifiers, v: float) -> None:
+    mods.damage_mult += v
 
 
-def _move_speed(player, mods, v):
+def _fire_rate(player: "Player", mods: Modifiers, v: float) -> None:
+    mods.fire_rate_mult += v
+
+
+def _pickup(player: "Player", mods: Modifiers, v: float) -> None:
+    mods.pickup_mult += v
+
+
+def _projectiles(player: "Player", mods: Modifiers, v: float) -> None:
+    mods.extra_projectiles += int(v)
+
+
+def _move_speed(player: "Player", mods: Modifiers, v: float) -> None:
     mods.move_speed_mult += v
     player.speed = player.base_speed * mods.move_speed_mult
 
 
-def _max_hp(player, mods, v):
-    player.max_hp += v
-    player.hp = min(player.max_hp, player.hp + v)
+def _max_hp(player: "Player", mods: Modifiers, v: float) -> None:
+    player.max_hp += int(v)
+    player.hp = min(player.max_hp, player.hp + int(v))
 
 
-EFFECTS = {
+Effect = Callable[["Player", Modifiers, float], None]
+
+EFFECTS: dict[str, Effect] = {
     "damage_mult": _damage,
     "fire_rate_mult": _fire_rate,
     "move_speed_mult": _move_speed,
@@ -46,15 +64,17 @@ def available_upgrades(levels: dict[str, int], defs: dict = UPGRADE_DEFS) -> lis
     return [uid for uid, d in defs.items() if levels.get(uid, 0) < d["max_level"]]
 
 
-def roll_offer(rng: random.Random, levels: dict[str, int], n: int,
-               defs: dict = UPGRADE_DEFS) -> list[str]:
+def roll_offer(
+    rng: random.Random, levels: dict[str, int], n: int, defs: dict = UPGRADE_DEFS
+) -> list[str]:
     """Hasta n mejoras distintas, ninguna al máximo."""
     pool = available_upgrades(levels, defs)
     return rng.sample(pool, min(n, len(pool)))
 
 
-def apply_upgrade(uid: str, player, mods: Modifiers, levels: dict[str, int],
-                  defs: dict = UPGRADE_DEFS) -> None:
+def apply_upgrade(
+    uid: str, player: "Player", mods: Modifiers, levels: dict[str, int], defs: dict = UPGRADE_DEFS
+) -> None:
     d = defs[uid]
     if levels.get(uid, 0) >= d["max_level"]:
         raise ValueError(f"La mejora {uid} ya está al máximo")

@@ -5,8 +5,9 @@ import math
 import pygame
 
 from game import config
-from game.state import GameState
+from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS
+from game.state import GameState
 from game.ui import upgrade_card_rects
 from game.upgrade_defs import UPGRADE_DEFS
 
@@ -23,17 +24,17 @@ def summary_lines(state: GameState) -> list[str]:
 
 
 class Renderer:
-    def __init__(self):
+    def __init__(self) -> None:
         self.font = pygame.font.Font(None, config.FONT_SIZE)
         self.big_font = pygame.font.Font(None, 96)
         self.hello = self.font.render(config.HELLO_TEXT, True, config.TEXT_COLOR)
         self.game_over_title = self.big_font.render("GAME OVER", True, config.TEXT_COLOR)
-        self.game_over_hint = self.font.render(
-            "R o Enter para reiniciar", True, config.TEXT_COLOR)
+        self.game_over_hint = self.font.render("R o Enter para reiniciar", True, config.TEXT_COLOR)
         self.overlay = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
         self.overlay.fill(config.GAME_OVER_OVERLAY)
         self.choice_overlay = pygame.Surface(
-            (config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA)
+            (config.SCREEN_WIDTH, config.SCREEN_HEIGHT), pygame.SRCALPHA
+        )
         self.choice_overlay.fill(config.UPGRADE_OVERLAY)
         self.mid_font = pygame.font.Font(None, 40)
 
@@ -57,15 +58,21 @@ class Renderer:
             self._draw_upgrade_choice(screen, state)
 
     def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
+        offer = state.offer
+        if offer is None:
+            return
         screen.blit(self.choice_overlay, (0, 0))
         w, h = screen.get_size()
         title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, config.TEXT_COLOR)
         screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render("Elegí una mejora: clic, 1/2/3 o flechas + Enter",
-                                True, config.TEXT_COLOR)
+        hint = self.font.render(
+            "Elegí una mejora: clic, 1/2/3 o flechas + Enter", True, config.TEXT_COLOR
+        )
         screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
 
-        for i, (uid, rect) in enumerate(zip(state.offer, upgrade_card_rects(w, h, len(state.offer)))):
+        for i, (uid, rect) in enumerate(
+            zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
+        ):
             d = UPGRADE_DEFS[uid]
             pygame.draw.rect(screen, config.UPGRADE_CARD_BG, rect, border_radius=12)
             if i == state.selected:
@@ -101,8 +108,9 @@ class Renderer:
             r = g.radius + (3 if g.value > 1 else 0)
             if -r <= sx <= w + r and -r <= sy <= h + r:
                 color = config.GEM_BIG_COLOR if g.value > 1 else config.GEM_COLOR
-                pygame.draw.polygon(screen, color,
-                                    [(sx, sy - r), (sx + r, sy), (sx, sy + r), (sx - r, sy)])
+                pygame.draw.polygon(
+                    screen, color, [(sx, sy - r), (sx + r, sy), (sx, sy + r), (sx - r, sy)]
+                )
 
     def _draw_coins(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
@@ -117,8 +125,12 @@ class Renderer:
     def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
         for pr in state.projectiles:
-            pygame.draw.circle(screen, config.PROJECTILE_COLOR,
-                               (round(pr.x - cam.x), round(pr.y - cam.y)), pr.radius)
+            pygame.draw.circle(
+                screen,
+                config.PROJECTILE_COLOR,
+                (round(pr.x - cam.x), round(pr.y - cam.y)),
+                pr.radius,
+            )
 
     def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
         p = state.player
@@ -134,8 +146,9 @@ class Renderer:
         w = screen.get_width()
         xp_bar = pygame.Rect(0, 0, w, 8)
         pygame.draw.rect(screen, config.XP_BAR_BG, xp_bar)
-        pygame.draw.rect(screen, config.XP_BAR_FG,
-                         (0, 0, round(w * min(1.0, xp.progress)), xp_bar.height))
+        pygame.draw.rect(
+            screen, config.XP_BAR_FG, (0, 0, round(w * min(1.0, xp.progress)), xp_bar.height)
+        )
         lvl = self.font.render(f"Nivel {xp.level}", True, config.TEXT_COLOR)
         screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
         minutes, seconds = divmod(int(state.elapsed), 60)
@@ -157,7 +170,7 @@ class Renderer:
         coins = self.font.render(str(state.run_coins), True, config.TEXT_COLOR)
         screen.blit(coins, (32, bar.bottom + 8))
 
-    def _draw_boss_bar(self, screen: pygame.Surface, boss) -> None:
+    def _draw_boss_bar(self, screen: pygame.Surface, boss: Enemy) -> None:
         w = screen.get_width()
         bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
         bar.midtop = (w // 2, 44)

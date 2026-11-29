@@ -8,12 +8,12 @@ from game.enemy import Enemy
 from game.state import GameState
 from game.xp import Experience, Gem, merge_gems, update_gems, xp_to_next
 
-
 # --- Curva y niveles ------------------------------------------------------------
+
 
 def test_curve_matches_formula_and_grows():
     for lvl in range(1, 30):
-        assert xp_to_next(lvl, 5, 1.2) == round(5 * lvl ** 1.2)
+        assert xp_to_next(lvl, 5, 1.2) == round(5 * lvl**1.2)
         assert xp_to_next(lvl + 1, 5, 1.2) >= xp_to_next(lvl, 5, 1.2)
 
 
@@ -33,7 +33,7 @@ def test_xp_accumulates_and_levels_follow_curve():
 
 def test_multiple_level_ups_fire_event_each_time():
     xp = Experience(5, 1.2)
-    seen = []
+    seen: list[int] = []
     xp.on_level_up.append(seen.append)
     gained = xp.add(xp_to_next(1, 5, 1.2) + xp_to_next(2, 5, 1.2) + 1)
     assert gained == 2
@@ -47,6 +47,7 @@ def test_negative_xp_fails_fast():
 
 
 # --- Gemas --------------------------------------------------------------------
+
 
 def test_every_dead_enemy_drops_a_gem():
     s = GameState(seed=0)
@@ -66,8 +67,8 @@ def test_gems_attract_only_inside_radius_and_get_collected():
     far = Gem(100 + 300, 100, 1, 6)
     gems, xp = update_gems([near, far], 100, 100, 16, 110, 480, 0.05)
     assert xp == 0
-    assert near.x < 180          # se acercó
-    assert far.x == 400          # no se movió
+    assert near.x < 180  # se acercó
+    assert far.x == 400  # no se movió
     for _ in range(10):
         gems, got = update_gems(gems, 100, 100, 16, 110, 480, 0.05)
         xp += got
@@ -86,7 +87,9 @@ def test_state_collects_gem_and_levels_up_with_log(caplog):
 
 def test_merge_keeps_total_xp_and_respects_cap():
     rng = random.Random(3)
-    gems = [Gem(rng.uniform(0, 4000), rng.uniform(0, 4000), rng.randint(1, 3), 6) for _ in range(500)]
+    gems = [
+        Gem(rng.uniform(0, 4000), rng.uniform(0, 4000), rng.randint(1, 3), 6) for _ in range(500)
+    ]
     total = sum(g.value for g in gems)
     merged = merge_gems(gems, 150)
     assert len(merged) == 150

@@ -31,8 +31,12 @@ class GameState:
         self.frames = 0
         self.game_over = False
         self.player = Player(
-            self.map_w / 2, self.map_h / 2, config.PLAYER_SPEED, config.PLAYER_RADIUS,
-            max_hp=config.PLAYER_MAX_HP, invulnerability=config.PLAYER_INVULNERABILITY,
+            self.map_w / 2,
+            self.map_h / 2,
+            config.PLAYER_SPEED,
+            config.PLAYER_RADIUS,
+            max_hp=config.PLAYER_MAX_HP,
+            invulnerability=config.PLAYER_INVULNERABILITY,
         )
         self.enemies: list[Enemy] = []
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
@@ -47,7 +51,9 @@ class GameState:
         self.mods = Modifiers()
         self.upgrade_levels: dict[str, int] = {}
         self.pending_choices = 0
-        self.offer: list[str] | None = None  # mejoras en pantalla; mientras haya, el juego está pausado
+        self.offer: list[str] | None = (
+            None  # mejoras en pantalla; mientras haya, el juego está pausado
+        )
         self.selected = 0
         self.wave = wave_at(0)
         self.spawner = Spawner(self.wave["spawn_interval"])
@@ -167,8 +173,14 @@ class GameState:
             for i in range(n):
                 angle = 2 * math.pi * i / n
                 dist = e.radius * (0.5 + (i % 3) * 0.4)
-                self.gems.append(Gem(e.x + math.cos(angle) * dist, e.y + math.sin(angle) * dist,
-                                     d["death_gem_value"], config.GEM_RADIUS))
+                self.gems.append(
+                    Gem(
+                        e.x + math.cos(angle) * dist,
+                        e.y + math.sin(angle) * dist,
+                        d["death_gem_value"],
+                        config.GEM_RADIUS,
+                    )
+                )
         elif e.xp > 0:
             self.gems.append(Gem(e.x, e.y, e.xp, config.GEM_RADIUS))
         amount = roll_coins(d, self.rng)
@@ -178,15 +190,27 @@ class GameState:
     def _update_gems(self, dt: float) -> None:
         p = self.player
         self.gems = merge_gems(self.gems, config.MAX_GEMS)
-        self.gems, xp = update_gems(self.gems, p.x, p.y, p.radius,
-                                    config.PICKUP_RADIUS * self.mods.pickup_mult,
-                                    config.GEM_ATTRACT_SPEED, dt)
+        self.gems, xp = update_gems(
+            self.gems,
+            p.x,
+            p.y,
+            p.radius,
+            config.PICKUP_RADIUS * self.mods.pickup_mult,
+            config.GEM_ATTRACT_SPEED,
+            dt,
+        )
         if xp:
             self.experience.add(xp)
         self.coins = merge_gems(self.coins, config.MAX_COINS)
-        self.coins, got = update_gems(self.coins, p.x, p.y, p.radius,
-                                      config.PICKUP_RADIUS * self.mods.pickup_mult,
-                                      config.GEM_ATTRACT_SPEED, dt)
+        self.coins, got = update_gems(
+            self.coins,
+            p.x,
+            p.y,
+            p.radius,
+            config.PICKUP_RADIUS * self.mods.pickup_mult,
+            config.GEM_ATTRACT_SPEED,
+            dt,
+        )
         self.run_coins += got
 
     def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
@@ -199,12 +223,25 @@ class GameState:
             return None
         cam = self.camera
         x, y = spawn_position(
-            (cam.x, cam.y, cam.view_w, cam.view_h), config.ENEMY_SPAWN_MARGIN,
-            d["radius"], self.map_w, self.map_h, self.rng,
+            (cam.x, cam.y, cam.view_w, cam.view_h),
+            config.ENEMY_SPAWN_MARGIN,
+            d["radius"],
+            self.map_w,
+            self.map_h,
+            self.rng,
         )
         hp = d["hp"] if is_boss else d["hp"] * self.wave["hp_mult"]
-        enemy = Enemy(x, y, d["speed"], d["radius"], d["damage"], hp=hp,
-                      flash_time=config.HIT_FLASH_TIME, kind=kind, xp=d["xp"])
+        enemy = Enemy(
+            x,
+            y,
+            d["speed"],
+            d["radius"],
+            d["damage"],
+            hp=hp,
+            flash_time=config.HIT_FLASH_TIME,
+            kind=kind,
+            xp=d["xp"],
+        )
         self.enemies.append(enemy)
         if is_boss:
             self.boss = enemy

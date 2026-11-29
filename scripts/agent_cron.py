@@ -40,7 +40,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # --- Configuración -----------------------------------------------------------
@@ -96,11 +96,13 @@ def log(msg: str) -> None:
 
 # --- Presupuesto de uso ------------------------------------------------------
 
+
 def read_usage() -> dict:
     """Lee el uso que guarda el statusline de la skill usage-budget en USAGE_FILE."""
     if not USAGE_FILE.exists():
         raise RuntimeError(
-            f"No existe {USAGE_FILE}: abrí `claude` en una terminal para que el statusline lo escriba"
+            f"No existe {USAGE_FILE}: abrí `claude` en una terminal"
+            " para que el statusline lo escriba"
         )
     data = json.loads(USAGE_FILE.read_text())
     limits = data.get("rate_limits") or {}
@@ -133,7 +135,7 @@ def read_usage() -> dict:
     return {
         "five_hour_pct": five_h_pct,
         "weekly_pct": weekly_pct,
-        "weekly_resets_at": datetime.fromtimestamp(weekly_resets_ts, timezone.utc),
+        "weekly_resets_at": datetime.fromtimestamp(weekly_resets_ts, UTC),
         "five_hour_resets_at": five_h_window,
         "age_s": int(now_ts - float(written_at)),
     }
@@ -154,7 +156,7 @@ def weekly_cap_pct(resets_at: datetime, now: datetime) -> tuple[int, float]:
 
 
 def check_budget(usage: dict) -> bool:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     day, cap = weekly_cap_pct(usage["weekly_resets_at"], now)
     five_h = usage["five_hour_pct"]
     weekly = usage["weekly_pct"]
@@ -174,6 +176,7 @@ def check_budget(usage: dict) -> bool:
 
 # --- Trello ------------------------------------------------------------------
 
+
 def trello_get(path: str, **params) -> list | dict:
     key = os.environ.get("TRELLO_KEY")
     token = os.environ.get("TRELLO_TOKEN")
@@ -192,7 +195,8 @@ def card_number(name: str) -> str | None:
 
 def is_critical(card: dict) -> bool:
     return any(
-        (label.get("name") or "").strip().upper() == CRITICAL_LABEL for label in card.get("labels", [])
+        (label.get("name") or "").strip().upper() == CRITICAL_LABEL
+        for label in card.get("labels", [])
     )
 
 
@@ -205,6 +209,8 @@ def find_work() -> tuple[dict | None, int]:
     cards = trello_get(
         f"/boards/{BOARD_ID}/cards/open", fields="name,idList,desc,pos,labels,shortUrl"
     )
+    if not isinstance(cards, list):
+        raise RuntimeError(f"Trello devolvió {type(cards).__name__} en vez de la lista de cartas")
     cards.sort(key=lambda c: c["pos"])
     comments = trello_get(
         f"/boards/{BOARD_ID}/actions", filter="commentCard", limit=1000, fields="data,date"
@@ -232,8 +238,7 @@ def find_work() -> tuple[dict | None, int]:
 
     def available(list_key: str) -> list[dict]:
         return [
-            c for c in cards
-            if c["idList"] == LISTS[list_key] and not waiting(c) and deps_ok(c)
+            c for c in cards if c["idList"] == LISTS[list_key] and not waiting(c) and deps_ok(c)
         ]
 
     review_count = sum(1 for c in cards if c["idList"] in REVIEW_LISTS)
@@ -242,7 +247,9 @@ def find_work() -> tuple[dict | None, int]:
     candidates = [c for c in cards if c["idList"] == LISTS["doing"]]
     candidates += [c for c in bugs if is_critical(c)] + [c for c in todo if is_critical(c)]
     if not gated:
-        candidates += [c for c in bugs if not is_critical(c)] + [c for c in todo if not is_critical(c)]
+        candidates += [c for c in bugs if not is_critical(c)] + [
+            c for c in todo if not is_critical(c)
+        ]
 
     log(
         f"En revisión (To test + Testing): {review_count}"
@@ -252,6 +259,7 @@ def find_work() -> tuple[dict | None, int]:
 
 
 # --- Lock --------------------------------------------------------------------
+
 
 def acquire_lock() -> bool:
     if LOCK_FILE.exists():
@@ -265,6 +273,7 @@ def acquire_lock() -> bool:
 
 
 # --- Modo ocioso -------------------------------------------------------------
+
 
 def idle_cap_pct(usage: dict) -> float | None:
     """Tope de 5 h para una sesión ociosa, o None si no corresponde lanzarla.
@@ -289,15 +298,20 @@ def idle_cap_pct(usage: dict) -> float | None:
 
 def mark_idle_window(usage: dict, cap: float) -> None:
     """Registra la sesión antes de lanzarla, así un corte no la repite en la misma ventana."""
-    IDLE_STATE_FILE.write_text(json.dumps({
-        "window": usage["five_hour_resets_at"],
-        "started_pct": usage["five_hour_pct"],
-        "cap_pct": cap,
-        "started_at": datetime.now(timezone.utc).isoformat(),
-    }))
+    IDLE_STATE_FILE.write_text(
+        json.dumps(
+            {
+                "window": usage["five_hour_resets_at"],
+                "started_pct": usage["five_hour_pct"],
+                "cap_pct": cap,
+                "started_at": datetime.now(UTC).isoformat(),
+            }
+        )
+    )
 
 
 # --- Main --------------------------------------------------------------------
+
 
 def save_usage_event(info: dict) -> None:
     """Guarda un `rate_limit_event` de `claude -p` en USAGE_FILE, con el formato del statusline.
@@ -327,19 +341,28 @@ def save_usage_event(info: dict) -> None:
 
 
 def launch_agent(prompt: str, extra_env: dict[str, str]) -> int:
-    """Corre `claude -p` en stream-json: actualiza el uso, loguea el resultado y corta a MAX_RUN_S."""
+    """Corre `claude -p` en stream-json.
+
+    Actualiza el uso, loguea el resultado y corta a MAX_RUN_S.
+    """
     env = {**os.environ, "AGENT_LOCK_HELD": "1", **extra_env}
     # Con el venv primero en el PATH, `python3`, `pytest` y `pygbag` son los del proyecto y
     # coinciden con los permisos de .claude/settings.json (las rutas `.venv/bin/...` no).
     venv_bin = REPO_ROOT / ".venv" / "bin"
     if not venv_bin.is_dir():
-        raise RuntimeError(f"No existe {venv_bin}: creá el venv del proyecto antes de lanzar al agente")
+        raise RuntimeError(
+            f"No existe {venv_bin}: creá el venv del proyecto antes de lanzar al agente"
+        )
     env["PATH"] = f"{venv_bin}{os.pathsep}{env.get('PATH', '')}"
     env["VIRTUAL_ENV"] = str(venv_bin.parent)
     cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose"]
     proc = subprocess.Popen(cmd, cwd=REPO_ROOT, env=env, stdout=subprocess.PIPE, text=True)
-    timer = threading.Timer(MAX_RUN_S, lambda: (log("Corrida pasó el tope de tiempo: la corto."),
-                                                proc.terminate()))
+
+    def stop_on_timeout() -> None:
+        log("Corrida pasó el tope de tiempo: la corto.")
+        proc.terminate()
+
+    timer = threading.Timer(MAX_RUN_S, stop_on_timeout)
     timer.start()
     try:
         assert proc.stdout is not None
@@ -351,10 +374,15 @@ def launch_agent(prompt: str, extra_env: dict[str, str]) -> int:
             if msg.get("type") == "rate_limit_event":
                 try:
                     save_usage_event(msg.get("rate_limit_info") or {})
-                except Exception as exc:  # no frenar la corrida por esto: --budget usa el dato previo
+                except (
+                    Exception
+                ) as exc:  # no frenar la corrida por esto: --budget usa el dato previo
                     log(f"No pude guardar el uso: {exc}")
             elif msg.get("type") == "result":
-                log(f"Resultado del agente ({msg.get('num_turns')} turnos):\n{msg.get('result', '')}")
+                log(
+                    f"Resultado del agente ({msg.get('num_turns')} turnos):\n"
+                    f"{msg.get('result', '')}"
+                )
         returncode = proc.wait()
     finally:
         timer.cancel()
@@ -362,16 +390,40 @@ def launch_agent(prompt: str, extra_env: dict[str, str]) -> int:
     return returncode
 
 
+def budget_command() -> int:
+    """`--budget`: 0 si hay presupuesto, 1 si no (o si no se pudo leer el uso)."""
+    try:
+        return 0 if check_budget(read_usage()) else 1
+    except Exception as exc:  # fail-fast: sin datos = sin presupuesto
+        log(f"Error leyendo el uso: {exc}")
+        return 1
+
+
+def run_idle(usage: dict, review_count: int, dry_run: bool) -> int:
+    """Sin cartas disponibles: lanza una sesión ociosa de tests si corresponde."""
+    if review_count >= REVIEW_LIMIT_IDLE:
+        log(f"{review_count} cartas en revisión (límite {REVIEW_LIMIT_IDLE}): sin sesión ociosa.")
+        return 0
+    cap = idle_cap_pct(usage)
+    if cap is None:
+        return 0
+    log(f"Sesión ociosa: de {usage['five_hour_pct']:.1f}% hasta {cap:.1f}% de la ventana de 5 h.")
+    if dry_run:
+        return dry_run_stop()
+    mark_idle_window(usage, cap)
+    return launch_agent(IDLE_PROMPT, {"IDLE_MODE": "1", "IDLE_MAX_5H_PCT": f"{cap:.1f}"})
+
+
+def dry_run_stop() -> int:
+    log("Dry run: no lanzo al agente.")
+    return 0
+
+
 def main() -> int:
     args = set(sys.argv[1:])
     dry_run = "--dry-run" in args
-
     if "--budget" in args:
-        try:
-            return 0 if check_budget(read_usage()) else 1
-        except Exception as exc:  # fail-fast: sin datos = sin presupuesto
-            log(f"Error leyendo el uso: {exc}")
-            return 1
+        return budget_command()
 
     if not acquire_lock():
         return 0
@@ -380,26 +432,12 @@ def main() -> int:
         if not check_budget(usage):
             return 0
         card, review_count = find_work()
-        if card:
-            log(f"Carta para esta corrida: {card['name']} ({card['shortUrl']})")
-            if dry_run:
-                log("Dry run: no lanzo al agente.")
-                return 0
-            return launch_agent(AGENT_PROMPT.format(name=card["name"], url=card["shortUrl"]), {})
-
-        log("Nada disponible en Trello.")
-        if review_count >= REVIEW_LIMIT_IDLE:
-            log(f"{review_count} cartas en revisión (límite {REVIEW_LIMIT_IDLE}): sin sesión ociosa.")
-            return 0
-        cap = idle_cap_pct(usage)
-        if cap is None:
-            return 0
-        log(f"Sesión ociosa: de {usage['five_hour_pct']:.1f}% hasta {cap:.1f}% de la ventana de 5 h.")
-        if dry_run:
-            log("Dry run: no lanzo al agente.")
-            return 0
-        mark_idle_window(usage, cap)
-        return launch_agent(IDLE_PROMPT, {"IDLE_MODE": "1", "IDLE_MAX_5H_PCT": f"{cap:.1f}"})
+        if not card:
+            log("Nada disponible en Trello.")
+            return run_idle(usage, review_count, dry_run)
+        log(f"Carta para esta corrida: {card['name']} ({card['shortUrl']})")
+        prompt = AGENT_PROMPT.format(name=card["name"], url=card["shortUrl"])
+        return dry_run_stop() if dry_run else launch_agent(prompt, {})
     except Exception as exc:
         log(f"Error: {exc}")
         return 1

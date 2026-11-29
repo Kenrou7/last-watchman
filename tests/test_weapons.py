@@ -1,13 +1,18 @@
 import pytest
 
-from game import config
 from game.enemy import Enemy
 from game.player import Player
 from game.state import GameState
-from game.weapons import (
-    WEAPON_KINDS, Projectile, ProjectileWeapon, Weapon, create_weapon, nearest_enemy, resolve_hits,
-)
 from game.weapon_defs import WEAPON_DEFS
+from game.weapons import (
+    WEAPON_KINDS,
+    Projectile,
+    ProjectileWeapon,
+    Weapon,
+    create_weapon,
+    nearest_enemy,
+    resolve_hits,
+)
 
 BOLT = WEAPON_DEFS["magic_bolt"]
 
@@ -21,6 +26,7 @@ def owner():
 
 
 # --- Objetivo ---------------------------------------------------------------
+
 
 def test_nearest_enemy_picks_closest():
     es = [enemy(1200, 1000), enemy(1000, 1050), enemy(900, 900), enemy(1000, 1300)]
@@ -36,6 +42,7 @@ def test_nearest_enemy_respects_range_and_ignores_dead():
 
 def test_nearest_enemy_many_random():
     import random
+
     rng = random.Random(7)
     for _ in range(50):
         es = [enemy(rng.uniform(0, 2000), rng.uniform(0, 2000)) for _ in range(30)]
@@ -44,6 +51,7 @@ def test_nearest_enemy_many_random():
 
 
 # --- Disparo ----------------------------------------------------------------
+
 
 def test_no_enemies_in_range_no_shot():
     w = create_weapon("magic_bolt")
@@ -83,6 +91,7 @@ def test_projectile_hits_once_and_disappears():
 
 # --- Vida de enemigos ---------------------------------------------------------
 
+
 def test_enemy_dies_at_zero_hp():
     e = enemy(0, 0, hp=20)
     e.take_damage(10)
@@ -115,10 +124,19 @@ def test_hit_flash_fades():
 
 # --- Extensibilidad -----------------------------------------------------------
 
+
 def test_new_weapon_only_needs_a_definition():
-    defs = {"test_gun": {"kind": "projectile", "damage": 99, "cooldown": 0.1,
-                         "projectile_speed": 100.0, "range": 300.0, "projectile_radius": 3,
-                         "spread": 0.2}}
+    defs = {
+        "test_gun": {
+            "kind": "projectile",
+            "damage": 99,
+            "cooldown": 0.1,
+            "projectile_speed": 100.0,
+            "range": 300.0,
+            "projectile_radius": 3,
+            "spread": 0.2,
+        }
+    }
     w = create_weapon("test_gun", defs)
     assert isinstance(w, ProjectileWeapon)
     shots = w.update(0, owner(), [enemy(1100, 1000)])

@@ -27,6 +27,7 @@ def state_choosing(seed=0, levels=1):
 
 # --- Tiradas ----------------------------------------------------------------
 
+
 def test_offer_never_repeats_and_never_includes_maxed():
     rng = random.Random(1)
     for _ in range(500):
@@ -54,8 +55,10 @@ def test_cannot_apply_beyond_max():
 
 # --- Efectos --------------------------------------------------------------------
 
+
 def apply(uid, times=1):
-    p, mods, levels = Player(0, 0, 300, 16, max_hp=100), Modifiers(), {}
+    p, mods = Player(0, 0, 300, 16, max_hp=100), Modifiers()
+    levels: dict[str, int] = {}
     for _ in range(times):
         apply_upgrade(uid, p, mods, levels)
     assert levels[uid] == times
@@ -116,12 +119,14 @@ def test_projectile_upgrade_adds_projectiles_in_a_fan():
 
 def test_every_defined_upgrade_has_known_effect():
     from game.upgrades import EFFECTS
+
     for uid, d in UPGRADE_DEFS.items():
         assert d["effect"] in EFFECTS, uid
         assert d["max_level"] >= 1
 
 
 # --- Pausa y encadenado ---------------------------------------------------------
+
 
 def test_game_paused_while_choosing():
     s = state_choosing()
@@ -145,6 +150,7 @@ def test_multiple_level_ups_chain_choices():
 
 
 # --- Teclado y mouse ------------------------------------------------------------
+
 
 def key(k):
     return pygame.event.Event(pygame.KEYDOWN, key=k)
@@ -174,7 +180,10 @@ def test_choose_with_arrows_and_enter():
 def test_choose_with_mouse():
     s = state_choosing()
     rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(s.offer))
-    handle_event(s, pygame.event.Event(pygame.MOUSEMOTION, pos=rects[2].center, rel=(0, 0), buttons=(0, 0, 0)))
+    handle_event(
+        s,
+        pygame.event.Event(pygame.MOUSEMOTION, pos=rects[2].center, rel=(0, 0), buttons=(0, 0, 0)),
+    )
     assert s.selected == 2
     picked = s.offer[0]
     handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rects[0].center, button=1))
