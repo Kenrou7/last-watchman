@@ -13,7 +13,8 @@ Python 3.11+ (probado con 3.13).
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt   # juego + ruff y mypy
+pip install -r requirements-dev.txt   # juego + ruff, mypy y playwright
+python -m playwright install chromium # solo para el smoke test web
 ```
 
 ## Comandos
@@ -27,12 +28,15 @@ pip install -r requirements-dev.txt   # juego + ruff y mypy
 | Tipos | `mypy` |
 | Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
 | Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
+| Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura) |
 
 `pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
 
 ## Deploy
 
-Cada push a `main` corre `pytest` y los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y, si pasan, buildea con pygbag y publica `build/web` en GitHub Pages (`.github/workflows/deploy.yml`). En otras ramas y PRs solo corren tests y chequeos.
+Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). En `main`, si todo pasa, se publica en GitHub Pages ese mismo `build/web` (`.github/workflows/deploy.yml`). En otras ramas y PRs no se publica.
+
+El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
 
 La configuración de ruff, mypy y pytest está en `pyproject.toml`.
 

@@ -44,9 +44,40 @@ jobs:
           SDL_AUDIODRIVER: dummy
         run: pytest -q
 
+  web-smoke:
+    # Abre el build web en Chromium headless: detecta lo que pytest en desktop no ve
+    # (ej. #25, el juego quedaba gris en Pages). Sube el build probado para el deploy.
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Install Chromium
+        run: python -m playwright install --with-deps --only-shell chromium
+      - name: Build web (pygbag)
+        run: python -m pygbag --build .
+      - name: Smoke test en navegador
+        run: python scripts/web_smoke.py --no-build --screenshot web-smoke.png
+      - name: Captura del smoke test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-smoke-screenshot
+          path: web-smoke.png
+          if-no-files-found: ignore
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
   deploy:
-    # Solo publica desde main y solo si pasaron los tests y los chequeos de calidad.
-    needs: [lint, test]
+    # Solo publica desde main y solo si pasaron los tests, los chequeos de calidad y el
+    # smoke test web. Publica el build que probó web-smoke.
+    needs: [lint, test, web-smoke]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -56,16 +87,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Build web (pygbag)
-        run: python -m pygbag --build .
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/web
       - id: deployment
         uses: actions/deploy-pages@v4
