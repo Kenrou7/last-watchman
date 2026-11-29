@@ -52,6 +52,21 @@ El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un
 
 La configuración de ruff, mypy y pytest está en `pyproject.toml`.
 
+## Simulación de dificultad
+
+Un bot juega solo, sin pantalla, para medir la dificultad de forma reproducible (semillas `0..N-1` y dt fijo: misma corrida, mismo resultado):
+
+```bash
+python scripts/simulate.py --profile habil --seeds 10 --minutes 15
+python scripts/simulate.py --profile quieto --seeds 10 --minutes 3
+python scripts/simulate.py --profile habil --seeds 10 --minutes 20 --jobs 5  # en paralelo
+```
+
+- `quieto`: no se mueve. `habil`: se aleja de los enemigos cercanos y de los bordes, y junta gemas cuando no hay peligro.
+- Imprime por semilla tiempo sobrevivido, nivel y kills, la mediana, y si se cumplen los objetivos.
+- Los objetivos, la prioridad de mejoras del bot y sus parámetros están en `game/sim_defs.py`.
+- Una corrida completa del bot hábil tarda ~1 min por semilla; en `pytest` solo corre un test corto de determinismo.
+
 ## Estructura
 
 ```
@@ -63,6 +78,7 @@ game/
   controls.py    eventos de teclado/mouse → acciones según la pantalla
   render.py      dibujado: Renderer.draw(screen, state) (+ render_hud/menus/shop)
   app.py         loop principal async
+  bot.py         bots para medir la dificultad (simulation.py corre partidas, sim_defs.py objetivos)
 assets/          imágenes, sonidos
 docs/            capturas para este README (fuera del build web)
 tests/           pytest (SDL_VIDEODRIVER=dummy)

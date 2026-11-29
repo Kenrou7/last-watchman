@@ -1,0 +1,104 @@
+"""Bots que juegan solos para medir la dificultad. Lógica pura, sin pantalla.
+
+Un bot mira el `GameState` y devuelve la dirección de movimiento del frame;
+cuando hay una oferta de mejoras, elige con una prioridad fija.
+
+- quieto: no se mueve nunca (piso de dificultad).
+- hábil: se aleja del centro de peligro (enemigos cercanos, ponderados por
+  cercanía), se mantiene lejos de los bordes y, sin peligro cerca, va a la
+  gema más cercana.
+"""
+
+import math
+from collections.abc import Callable, Sequence
+from typing import Protocol
+
+from game.sim_defs import BOT, BotDef
+from game.state import GameState
+
+Vec = tuple[float, float]
+
+
+class Bot(Protocol):
+    def steer(self, state: GameState) -> Vec: ...
+
+    def pick_upgrade(self, offer: Sequence[str]) -> int: ...
+
+
+def pick_by_priority(offer: Sequence[str], priority: Sequence[str]) -> int:
+    """Índice de la mejora de la oferta que va primero en `priority`."""
+    rank = {uid: i for i, uid in enumerate(priority)}
+    return min(range(len(offer)), key=lambda i: (rank.get(offer[i], len(rank)), i))
+
+
+def danger_push(x: float, y: float, enemies: Sequence[tuple[float, float]], radius: float) -> Vec:
+    """Suma de empujes que alejan de cada enemigo a menos de `radius`.
+
+    Cada enemigo empuja en la dirección opuesta, con peso (radius - d) / radius:
+    los más cercanos pesan más. (0, 0) si no hay ninguno cerca.
+    """
+    px = py = 0.0
+    for ex, ey in enemies:
+        dx, dy = x - ex, y - ey
+        d = math.hypot(dx, dy)
+        if d >= radius:
+            continue
+        if d < 1e-6:
+            dx, dy, d = 1.0, 0.0, 1.0
+        w = (radius - d) / radius
+        px += dx / d * w
+        py += dy / d * w
+    return px, py
+
+
+def wall_push(x: float, y: float, map_w: float, map_h: float, margin: float) -> Vec:
+    """Empuje hacia el centro que crece al acercarse a cada borde (0 a `margin` o más)."""
+
+    def axis(pos: float, size: float) -> float:
+        low = max(0.0, margin - pos) / margin
+        high = max(0.0, margin - (size - pos)) / margin
+        return low - high
+
+    return axis(x, map_w), axis(y, map_h)
+
+
+def nearest_point(x: float, y: float, points: Sequence[tuple[float, float]]) -> Vec | None:
+    if not points:
+        return None
+    return min(points, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+
+
+class IdleBot:
+    """No se mueve. Elige mejoras igual que el hábil."""
+
+    def __init__(self, params: BotDef = BOT) -> None:
+        self.params = params
+
+    def steer(self, state: GameState) -> Vec:
+        return 0.0, 0.0
+
+    def pick_upgrade(self, offer: Sequence[str]) -> int:
+        return pick_by_priority(offer, self.params.upgrade_priority)
+
+
+class SkilledBot(IdleBot):
+    def steer(self, state: GameState) -> Vec:
+        p, prm = state.player, self.params
+        danger = danger_push(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.danger_radius)
+        wx, wy = wall_push(p.x, p.y, state.map_w, state.map_h, prm.wall_margin)
+        if danger != (0.0, 0.0):
+            return danger[0] + wx * prm.wall_weight, danger[1] + wy * prm.wall_weight
+        gem = nearest_point(p.x, p.y, [(g.x, g.y) for g in state.gems])
+        if gem is None:
+            return wx, wy
+        gx, gy = gem[0] - p.x, gem[1] - p.y
+        d = math.hypot(gx, gy)
+        if d < 1e-6:
+            return wx, wy
+        return gx / d + wx * prm.wall_weight, gy / d + wy * prm.wall_weight
+
+
+PROFILES: dict[str, Callable[[], Bot]] = {
+    "quieto": IdleBot,
+    "habil": SkilledBot,
+}
