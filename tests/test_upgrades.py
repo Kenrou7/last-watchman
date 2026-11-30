@@ -39,11 +39,14 @@ def state_choosing(seed=0, levels=1):
 # --- Tiradas ----------------------------------------------------------------
 
 
-HARD_CAPPED = {uid: d for uid, d in UPGRADE_DEFS.items() if d.hard_max_level is not None}
+HARD_CAPS: dict[str, int] = {
+    uid: d.hard_max_level for uid, d in UPGRADE_DEFS.items() if d.hard_max_level is not None
+}
+HARD_CAPPED = {uid: UPGRADE_DEFS[uid] for uid in HARD_CAPS}
 
 
-def all_at_hard_cap(defs=HARD_CAPPED):
-    return {uid: d.hard_max_level for uid, d in defs.items()}
+def all_at_hard_cap() -> dict[str, int]:
+    return dict(HARD_CAPS)
 
 
 def test_offer_never_repeats_and_never_includes_hard_capped():
@@ -86,9 +89,8 @@ def test_card_mentions_hard_cap_and_fillers():
 
 @pytest.mark.parametrize("uid", sorted(HARD_CAPPED))
 def test_no_upgrade_goes_past_its_hard_cap(uid):
-    d = UPGRADE_DEFS[uid]
-    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), {}
-    for _ in range(d.hard_max_level):
+    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), dict[str, int]()
+    for _ in range(HARD_CAPS[uid]):
         assert uid in available_upgrades(levels)
         apply_upgrade(uid, p, mods, levels)
     assert uid not in available_upgrades(levels)
@@ -97,13 +99,15 @@ def test_no_upgrade_goes_past_its_hard_cap(uid):
 
 
 def test_hard_caps_bound_the_stats():
-    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), {}
-    for uid, d in HARD_CAPPED.items():
-        for _ in range(d.hard_max_level):
+    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), dict[str, int]()
+    for uid, cap in HARD_CAPS.items():
+        for _ in range(cap):
             apply_upgrade(uid, p, mods, levels)
     assert 1 + mods.extra_projectiles <= config.MAX_PROJECTILES
     assert p.armor == pytest.approx(MAX_ARMOR) and p.armor < 1
-    assert mods.move_speed_mult == pytest.approx(1 + UPGRADE_DEFS["move_speed"].total_at(10))
+    assert mods.move_speed_mult == pytest.approx(
+        1 + UPGRADE_DEFS["move_speed"].total_at(HARD_CAPS["move_speed"])
+    )
 
 
 def test_all_hard_capped_offers_fillers():
@@ -152,8 +156,9 @@ def test_long_run_always_offers_three_choices():
     for _ in range(300):
         s.experience.add(s.experience.needed - s.experience.xp)
         s.update(1 / 60)
-        assert s.choosing and len(s.upgrades.offer) == config.UPGRADE_CHOICES
-        s.choose(pick_by_priority(s.upgrades.offer, BOT.upgrade_priority))
+        offer = s.upgrades.offer
+        assert offer is not None and len(offer) == config.UPGRADE_CHOICES
+        s.choose(pick_by_priority(offer, BOT.upgrade_priority))
     for uid, d in UPGRADE_DEFS.items():
         assert d.hard_max_level is None or s.upgrades.levels.get(uid, 0) <= d.hard_max_level
 
