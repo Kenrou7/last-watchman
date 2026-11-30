@@ -74,3 +74,16 @@ def test_choice_number_beyond_offer_does_nothing():
     s.upgrades.offer = (s.upgrades.offer or [])[:2]
     handle_event(s, key(pygame.K_3))
     assert s.choosing and s.upgrades.pending == 1
+
+
+def test_restart_key_on_game_over_starts_a_new_run():
+    s = game_over_state()
+    handle_event(s, key(pygame.K_r))
+    assert s.screen is Screen.PLAYING
+    assert not s.game_over and s.player.alive and s.elapsed == 0
+
+
+def test_playing_ignores_keys_that_are_not_pause():
+    s = GameState(seed=0)
+    handle_event(s, key(pygame.K_q))
+    assert s.screen is Screen.PLAYING and not s.paused and not s.choosing

@@ -191,3 +191,10 @@ def test_skilled_bot_ignores_gem_behind_wall() -> None:
     mx, my = SkilledBot().steer(state)
     assert mx > 0
     assert my == pytest.approx(0)
+
+
+def test_skilled_bot_standing_on_gem_does_not_move() -> None:
+    state = quiet_state()
+    p = state.player
+    state.gems.append(Gem(p.x, p.y, 1, 6))
+    assert SkilledBot().steer(state) == (0.0, 0.0)

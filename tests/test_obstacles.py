@@ -1,5 +1,6 @@
 """Obstáculos: generación, colisión, navegación de enemigos y botín fuera de los muros."""
 
+import dataclasses
 import math
 import random
 
@@ -59,6 +60,12 @@ def test_map_has_long_walls_and_several_kinds():
     assert longest >= 12 * LAYOUT.cell
 
 
+def test_generation_stops_at_coverage_target():
+    sparse = dataclasses.replace(LAYOUT, coverage=(0.02, 0.02))
+    ob = generate(MAP, MAP, CENTER, random.Random(0), sparse)
+    assert 0.02 <= ob.coverage < 0.05
+
+
 def test_invalid_layout_fails_on_load():
     with pytest.raises(DefinitionError):
         ObstacleLayout(40, 3, (0.3, 0.1), 300, 100, LAYOUT.shapes)
@@ -109,6 +116,20 @@ def test_free_spot_moves_out_of_thick_block():
     x, y = ob.free_spot(400, 400, 7)
     assert not ob.overlaps(x, y, 7)
     assert not ob.point_blocked(x, y)
+
+
+def test_free_spot_searches_further_when_push_out_lands_in_another_wall():
+    # Un pasillo de 20 px entre dos muros: empujar hacia afuera no alcanza para r=15.
+    ob = wall_map((0, 0, 800, 400), (0, 420, 600, 380))
+    x, y = ob.free_spot(300, 390, 15)
+    assert not ob.overlaps(x, y, 15)
+    assert not ob.point_blocked(x, y)
+
+
+def test_free_spot_fails_when_no_place_fits_the_radius():
+    ob = wall_map((0, 0, 380, 800), (420, 0, 380, 800))  # solo un pasillo de 40 px
+    with pytest.raises(RuntimeError):
+        ob.free_spot(400, 400, 30)
 
 
 def test_visible_only_returns_obstacles_in_view():
