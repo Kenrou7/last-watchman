@@ -1,22 +1,10 @@
 {
   "permissions": {
-    "allow": [
-      "Edit",
-      "Write",
-      "Bash(git:*)",
-      "Bash(python:*)",
-      "Bash(python3:*)",
-      "Bash(pip:*)",
-      "Bash(pytest:*)",
-      "Bash(pygbag:*)",
-      "Bash(gh:*)",
-      "mcp__trello"
-    ],
-    "deny": [
-      "Bash(git push --force:*)",
-      "Bash(git push -f:*)",
-      "Bash(rm -rf:*)",
-      "Read(./.env)"
-    ]
+    "allow": ["Edit", "Write", "Bash(git:*)", "Bash(python:*)", "Bash(python3:*)",
+              "Bash(pip:*)", "Bash(pytest:*)", "Bash(pygbag:*)", "Bash(gh:*)",
+              "Bash(agent-kit:*)"],
+    "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(rm -rf:*)",
+             "Read(./.env)", "Read(~/.config/claude-agent/**)",
+             "Bash(env)", "Bash(printenv:*)"]
   }
 }

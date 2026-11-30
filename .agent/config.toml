@@ -1,0 +1,18 @@
+# Configuración del proyecto para claude-agent-kit.
+name = "rpg-survival-game"
+mode = "dev"
+
+[trello]
+board = "6b0b09110603d967805cf117"
+
+[commands]
+test = "pytest"
+build = "pygbag --build ."
+
+[review]
+limit_work = 4
+limit_idle = 5
+
+[agent]
+venv = ".venv"
+max_run_minutes = 120
