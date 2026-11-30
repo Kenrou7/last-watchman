@@ -32,7 +32,7 @@ from game.scene import light_layout, visible_tiles
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
 from game.ui import upgrade_card_rects
-from game.upgrade_defs import UPGRADE_DEFS
+from game.upgrades import card_text
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 
@@ -221,14 +221,13 @@ class Renderer:
         for i, (uid, rect) in enumerate(
             zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
         ):
-            d = UPGRADE_DEFS[uid]
+            card = card_text(uid, choices.levels)
             draw_panel(screen, rect, i == choices.selected)
-            lvl = choices.levels.get(uid, 0)
             lines = [
                 (self.font, f"[{i + 1}]"),
-                (self.mid_font, d.name),
-                (self.font, d.description),
-                (self.font, f"Nivel {lvl + 1} de {d.max_level}"),
+                (self.mid_font, card.title),
+                (self.font, card.description),
+                (self.font, card.level),
             ]
             y = rect.y + 22
             for font, text in lines:

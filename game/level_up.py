@@ -7,12 +7,27 @@ import random
 
 from game import config
 from game.player import Player
-from game.upgrades import Modifiers, apply_upgrade, roll_offer
+from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
+from game.upgrades import (
+    FillerDefs,
+    Modifiers,
+    UpgradeDefs,
+    apply_filler,
+    apply_upgrade,
+    roll_offer,
+)
 
 
 class LevelUpChoices:
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(
+        self,
+        rng: random.Random,
+        defs: UpgradeDefs = UPGRADE_DEFS,
+        fillers: FillerDefs = FILLER_DEFS,
+    ) -> None:
         self.rng = rng
+        self.defs = defs
+        self.fillers = fillers
         self.mods = Modifiers()
         self.levels: dict[str, int] = {}
         self.pending = 0  # subidas de nivel que todavía no eligieron mejora
@@ -30,11 +45,13 @@ class LevelUpChoices:
     def next_offer(self) -> None:
         """Si hay elecciones pendientes, sortea la próxima oferta."""
         while self.pending > 0:
-            offer = roll_offer(self.rng, self.levels, config.UPGRADE_CHOICES)
+            offer = roll_offer(
+                self.rng, self.levels, config.UPGRADE_CHOICES, self.defs, self.fillers
+            )
             if offer:
                 self.offer, self.selected = offer, 0
                 return
-            self.pending -= 1  # todo al máximo: no hay nada para elegir
+            self.pending -= 1  # sin mejoras ni rellenos: no hay nada para elegir
         self.offer = None
 
     def select(self, index: int) -> None:
@@ -44,12 +61,19 @@ class LevelUpChoices:
         if self.offer:
             self.selected = (self.selected + delta) % len(self.offer)
 
-    def choose(self, index: int, player: Player) -> None:
+    def choose(self, index: int, player: Player) -> int:
+        """Aplica la opción elegida. Devuelve las monedas que da (solo un relleno da)."""
         if self.offer is None:
             raise RuntimeError("No hay mejoras para elegir")
         if not 0 <= index < len(self.offer):
-            return  # tecla 3 con solo 2 opciones, por ejemplo
-        apply_upgrade(self.offer[index], player, self.mods, self.levels)
+            return 0  # tecla 3 con solo 2 opciones, por ejemplo
+        uid = self.offer[index]
+        coins = 0
+        if uid in self.fillers:
+            coins = apply_filler(uid, player, self.fillers)
+        else:
+            apply_upgrade(uid, player, self.mods, self.levels, self.defs)
         self.pending -= 1
         self.offer = None
         self.next_offer()
+        return coins

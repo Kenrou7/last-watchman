@@ -4,14 +4,25 @@ import pygame
 import pytest
 
 from game import config
+from game.bot import pick_by_priority
 from game.controls import handle_event
 from game.enemy import Enemy
+from game.level_up import LevelUpChoices
 from game.player import Player
+from game.sim_defs import BOT
 from game.state import GameState
 from game.ui import upgrade_card_rects
-from game.upgrade_defs import UPGRADE_DEFS
-from game.upgrades import Modifiers, apply_upgrade, available_upgrades, roll_offer
-from game.weapons import create_weapon
+from game.upgrade_defs import FILLER_DEFS, MAX_ARMOR, SOFT_CAP_FACTOR, UPGRADE_DEFS
+from game.upgrades import (
+    CardText,
+    Modifiers,
+    apply_upgrade,
+    at_hard_cap,
+    available_upgrades,
+    card_text,
+    roll_offer,
+)
+from game.weapons import Projectile, create_weapon, resolve_hits
 from game.xp import Gem
 
 
@@ -28,29 +39,123 @@ def state_choosing(seed=0, levels=1):
 # --- Tiradas ----------------------------------------------------------------
 
 
-def test_offer_never_repeats_and_never_includes_maxed():
+HARD_CAPPED = {uid: d for uid, d in UPGRADE_DEFS.items() if d.hard_max_level is not None}
+
+
+def all_at_hard_cap(defs=HARD_CAPPED):
+    return {uid: d.hard_max_level for uid, d in defs.items()}
+
+
+def test_offer_never_repeats_and_never_includes_hard_capped():
     rng = random.Random(1)
     for _ in range(500):
-        levels = {uid: rng.randint(0, d.max_level) for uid, d in UPGRADE_DEFS.items()}
+        levels = {uid: rng.randint(0, d.hard_max_level or 30) for uid, d in UPGRADE_DEFS.items()}
         offer = roll_offer(rng, levels, 3)
-        assert len(offer) == len(set(offer))
-        assert all(levels[uid] < UPGRADE_DEFS[uid].max_level for uid in offer)
-        assert len(offer) == min(3, len(available_upgrades(levels)))
+        assert len(offer) == len(set(offer)) == 3
+        assert all(
+            not at_hard_cap(levels[uid], UPGRADE_DEFS[uid]) for uid in offer if uid in UPGRADE_DEFS
+        )
+        assert len([uid for uid in offer if uid in UPGRADE_DEFS]) == min(
+            3, len(available_upgrades(levels))
+        )
 
 
-def test_all_maxed_offers_nothing_and_does_not_pause():
-    s = GameState(seed=0)
-    s.upgrades.levels = {uid: d.max_level for uid, d in UPGRADE_DEFS.items()}
-    s.experience.add(s.experience.needed)
-    s.update(1 / 60)
-    assert not s.choosing and s.upgrades.pending == 0
-
-
-def test_cannot_apply_beyond_max():
+def test_upgrade_past_max_level_is_still_offered_with_reduced_value():
+    d = UPGRADE_DEFS["damage"]
+    levels = {"damage": d.max_level}
+    assert "damage" in available_upgrades(levels)
     p, mods = Player(0, 0, 300, 16), Modifiers()
-    levels = {"damage": UPGRADE_DEFS["damage"].max_level}
+    apply_upgrade("damage", p, mods, levels)
+    assert levels["damage"] == d.max_level + 1
+    assert mods.damage_mult == pytest.approx(1 + d.value * SOFT_CAP_FACTOR)
+
+
+def test_card_shows_extra_level_and_reduced_value():
+    d = UPGRADE_DEFS["damage"]
+    assert card_text("damage", {}) == CardText("Poder", "+20% daño", f"Nivel 1 de {d.max_level}")
+    extra = card_text("damage", {"damage": d.max_level})
+    assert extra.title == f"Poder +{d.max_level + 1}"
+    assert extra.description == "+10% daño"
+
+
+def test_card_mentions_hard_cap_and_fillers():
+    d = UPGRADE_DEFS["move_speed"]
+    assert f"tope {d.hard_max_level}" in card_text("move_speed", {"move_speed": d.max_level}).level
+    assert card_text("rest", {}).title == FILLER_DEFS["rest"].name
+
+
+@pytest.mark.parametrize("uid", sorted(HARD_CAPPED))
+def test_no_upgrade_goes_past_its_hard_cap(uid):
+    d = UPGRADE_DEFS[uid]
+    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), {}
+    for _ in range(d.hard_max_level):
+        assert uid in available_upgrades(levels)
+        apply_upgrade(uid, p, mods, levels)
+    assert uid not in available_upgrades(levels)
     with pytest.raises(ValueError):
-        apply_upgrade("damage", p, mods, levels)
+        apply_upgrade(uid, p, mods, levels)
+
+
+def test_hard_caps_bound_the_stats():
+    p, mods, levels = Player(0, 0, 300, 16), Modifiers(), {}
+    for uid, d in HARD_CAPPED.items():
+        for _ in range(d.hard_max_level):
+            apply_upgrade(uid, p, mods, levels)
+    assert 1 + mods.extra_projectiles <= config.MAX_PROJECTILES
+    assert p.armor == pytest.approx(MAX_ARMOR) and p.armor < 1
+    assert mods.move_speed_mult == pytest.approx(1 + UPGRADE_DEFS["move_speed"].total_at(10))
+
+
+def test_all_hard_capped_offers_fillers():
+    rng = random.Random(0)
+    offer = roll_offer(rng, all_at_hard_cap(), 3, HARD_CAPPED)
+    assert offer == list(FILLER_DEFS)[:3]
+
+
+def test_fillers_pad_offer_to_three_choices():
+    levels = all_at_hard_cap()
+    levels.pop("pickup")
+    offer = roll_offer(random.Random(0), levels, 3, HARD_CAPPED)
+    assert offer[0] == "pickup" and len(offer) == 3 and set(offer[1:]) <= set(FILLER_DEFS)
+
+
+def test_all_capped_level_up_shows_fillers_and_they_work():
+    choices = LevelUpChoices(random.Random(0), HARD_CAPPED)
+    choices.levels = all_at_hard_cap()
+    p = Player(0, 0, 300, 16, max_hp=100)
+    p.hp = 10
+    choices.queue(2)
+    choices.queue(3)
+    choices.next_offer()
+    assert choices.offer == list(FILLER_DEFS)
+    assert choices.choose(choices.offer.index("rest"), p) == 0
+    assert p.hp == 10 + FILLER_DEFS["rest"].heal
+    assert choices.choose(choices.offer.index("purse"), p) == FILLER_DEFS["purse"].coins
+    assert not choices.choosing
+
+
+def test_choosing_a_coin_filler_adds_run_coins():
+    s = state_choosing()
+    s.upgrades.offer = ["purse"]
+    s.choose(0)
+    assert s.run_coins == FILLER_DEFS["purse"].coins
+
+
+def test_offer_without_upgrades_nor_fillers_does_not_pause():
+    rng = random.Random(0)
+    assert roll_offer(rng, all_at_hard_cap(), 3, HARD_CAPPED, {}) == []
+
+
+def test_long_run_always_offers_three_choices():
+    """Una partida larga (más subidas de nivel que en 20 min) nunca se queda sin opciones."""
+    s = GameState(seed=3)
+    for _ in range(300):
+        s.experience.add(s.experience.needed - s.experience.xp)
+        s.update(1 / 60)
+        assert s.choosing and len(s.upgrades.offer) == config.UPGRADE_CHOICES
+        s.choose(pick_by_priority(s.upgrades.offer, BOT.upgrade_priority))
+    for uid, d in UPGRADE_DEFS.items():
+        assert d.hard_max_level is None or s.upgrades.levels.get(uid, 0) <= d.hard_max_level
 
 
 # --- Efectos --------------------------------------------------------------------
@@ -115,6 +220,48 @@ def test_projectile_upgrade_adds_projectiles_in_a_fan():
     angles = sorted(round(pygame.math.Vector2(s.vx, s.vy).as_polar()[1], 3) for s in shots)
     assert angles[1] == pytest.approx(0, abs=1e-6)  # el del medio apunta al objetivo
     assert angles[0] < 0 < angles[2]
+
+
+def test_regen_heals_over_time_up_to_max():
+    p, _ = apply("regen", 2)  # 1 vida/s
+    p.hp = 50
+    for _ in range(60 * 3):
+        p.tick(1 / 60)
+    assert p.hp == 53
+    p.hp = p.max_hp
+    p.tick(5)
+    assert p.hp == p.max_hp
+
+
+def test_regen_does_not_revive():
+    p, _ = apply("regen", 2)
+    p.hp = 0
+    p.tick(10)
+    assert not p.alive
+
+
+def test_armor_reduces_damage_but_not_to_zero():
+    p, _ = apply("armor", 5)  # 40%
+    p.take_damage(10)
+    assert p.hp == 100 - 6
+    p.invulnerable_for = 0
+    p.take_damage(1)
+    assert p.hp == 100 - 6 - 1
+
+
+def test_pierce_goes_through_n_enemies_once_each():
+    _, mods = apply("pierce", 2)
+    assert mods.pierce == 2
+    w = create_weapon("magic_bolt")
+    enemies = [Enemy(100, 0, 0, 14, 10, hp=100) for _ in range(4)]
+    shot = w.update(0, Player(0, 0, 1, 1), enemies, mods)[0]
+    shot.x, shot.y = 100, 0  # encima de los cuatro
+    resolve_hits([shot], enemies)
+    assert [e.hp for e in enemies] == [90, 90, 90, 100] and not shot.alive
+    single = Projectile(100, 0, 0, 0, 10, 5, 100, pierce=1)
+    resolve_hits([single], enemies[:1])
+    resolve_hits([single], enemies[:1])  # el mismo enemigo en el frame siguiente: no repite
+    assert enemies[0].hp == 80 and single.alive
 
 
 def test_every_defined_upgrade_has_known_effect():

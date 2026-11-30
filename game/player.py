@@ -22,6 +22,9 @@ class Player:
         self.hp = max_hp
         self.invulnerability = invulnerability
         self.invulnerable_for = 0.0
+        self.regen = 0.0  # vida por segundo (mejora Regeneración)
+        self._regen_carry = 0.0  # fracción de vida acumulada: hp es entero
+        self.armor = 0.0  # fracción del daño que se descarta (mejora Armadura)
 
     @property
     def alive(self) -> bool:
@@ -39,11 +42,29 @@ class Player:
 
     def tick(self, dt: float) -> None:
         self.invulnerable_for = max(0.0, self.invulnerable_for - dt)
+        self._regenerate(dt)
+
+    def _regenerate(self, dt: float) -> None:
+        if self.regen <= 0 or not self.alive or self.hp >= self.max_hp:
+            self._regen_carry = 0.0  # con la vida llena no se guarda curación para después
+            return
+        self._regen_carry += self.regen * dt
+        whole = int(self._regen_carry)
+        if whole:
+            self._regen_carry -= whole
+            self.heal(whole)
+
+    def heal(self, amount: int) -> None:
+        self.hp = min(self.max_hp, self.hp + amount)
 
     def take_damage(self, amount: int) -> bool:
-        """Aplica daño si no está invulnerable. Devuelve True si lo recibió."""
+        """Aplica daño (reducido por la armadura, mínimo 1) si no está invulnerable.
+
+        Devuelve True si lo recibió.
+        """
         if self.invulnerable_for > 0 or not self.alive:
             return False
-        self.hp = max(0, self.hp - amount)
+        reduced = max(1, round(amount * (1 - self.armor)))
+        self.hp = max(0, self.hp - reduced)
         self.invulnerable_for = self.invulnerability
         return True

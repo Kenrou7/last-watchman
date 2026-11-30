@@ -20,7 +20,19 @@ class Positioned(Protocol):
 
 
 class Projectile:
-    __slots__ = ("x", "y", "vx", "vy", "damage", "radius", "max_distance", "traveled", "alive")
+    __slots__ = (
+        "x",
+        "y",
+        "vx",
+        "vy",
+        "damage",
+        "radius",
+        "max_distance",
+        "traveled",
+        "alive",
+        "pierce",
+        "hit",
+    )
 
     def __init__(  # noqa: PLR0913, PLR0917 - estado completo del proyectil al nacer
         self,
@@ -31,6 +43,7 @@ class Projectile:
         damage: float,
         radius: float,
         max_distance: float,
+        pierce: int = 0,
     ) -> None:
         self.x, self.y = x, y
         self.vx, self.vy = vx, vy
@@ -39,6 +52,8 @@ class Projectile:
         self.max_distance = max_distance
         self.traveled = 0.0
         self.alive = True
+        self.pierce = pierce  # enemigos que todavía puede atravesar
+        self.hit: list[Enemy] = []  # ya golpeados: no les pega dos veces al atravesarlos
 
     def update(self, dt: float) -> None:
         self.x += self.vx * dt
@@ -141,6 +156,7 @@ class ProjectileWeapon(Weapon):
                     damage,
                     s.projectile_radius,
                     s.range,
+                    mods.pierce,
                 )
             )
         return shots
@@ -170,12 +186,16 @@ def create_weapon(weapon_id: str, defs: WeaponDefs | None = None) -> Weapon:
 
 
 def resolve_hits(projectiles: list[Projectile], enemies: Iterable[Enemy]) -> None:
-    """Cada proyectil golpea al primer enemigo que toca y desaparece."""
+    """Cada proyectil golpea a los enemigos que toca (una vez a cada uno) y
+    desaparece al golpear a uno más de los que puede atravesar."""
     for p in projectiles:
         if not p.alive:
             continue
         for e in enemies:
-            if e.hp > 0 and e.touches(p.x, p.y, p.radius):
+            if e.hp > 0 and e not in p.hit and e.touches(p.x, p.y, p.radius):
                 e.take_damage(p.damage)
-                p.alive = False
-                break
+                if p.pierce == 0:
+                    p.alive = False
+                    break
+                p.pierce -= 1
+                p.hit.append(e)

@@ -195,7 +195,7 @@ class GameState:
         self.upgrades.move_selection(delta)
 
     def choose(self, index: int) -> None:
-        self.upgrades.choose(index, self.player)
+        self.run_coins += self.upgrades.choose(index, self.player)
 
     # --- Sistemas --------------------------------------------------------------
 

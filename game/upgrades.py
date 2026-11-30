@@ -5,8 +5,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from game.upgrade_defs import UPGRADE_DEFS, UpgradeDef
-from game.validation import require_known
+from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS, FillerDef, UpgradeDef
+from game.validation import require, require_known
 
 if TYPE_CHECKING:
     from game.player import Player
@@ -21,6 +21,7 @@ class Modifiers:
     move_speed_mult: float = 1.0
     pickup_mult: float = 1.0
     extra_projectiles: int = 0
+    pierce: int = 0  # enemigos de más que atraviesa cada proyectil
 
 
 def _damage(player: "Player", mods: Modifiers, v: float) -> None:
@@ -39,6 +40,10 @@ def _projectiles(player: "Player", mods: Modifiers, v: float) -> None:
     mods.extra_projectiles += int(v)
 
 
+def _pierce(player: "Player", mods: Modifiers, v: float) -> None:
+    mods.pierce += int(v)
+
+
 def _move_speed(player: "Player", mods: Modifiers, v: float) -> None:
     mods.move_speed_mult += v
     player.speed = player.base_speed * mods.move_speed_mult
@@ -46,7 +51,15 @@ def _move_speed(player: "Player", mods: Modifiers, v: float) -> None:
 
 def _max_hp(player: "Player", mods: Modifiers, v: float) -> None:
     player.max_hp += int(v)
-    player.hp = min(player.max_hp, player.hp + int(v))
+    player.heal(int(v))
+
+
+def _regen(player: "Player", mods: Modifiers, v: float) -> None:
+    player.regen += v
+
+
+def _armor(player: "Player", mods: Modifiers, v: float) -> None:
+    player.armor += v
 
 
 Effect = Callable[["Player", Modifiers, float], None]
@@ -58,31 +71,60 @@ EFFECTS: dict[str, Effect] = {
     "max_hp": _max_hp,
     "pickup_mult": _pickup,
     "extra_projectiles": _projectiles,
+    "regen": _regen,
+    "armor": _armor,
+    "pierce": _pierce,
 }
+
+# Efectos que truncan a entero: un valor reducido (x SOFT_CAP_FACTOR) no sumaría nada.
+INTEGER_EFFECTS = frozenset({"extra_projectiles", "pierce"})
 
 
 UpgradeDefs = Mapping[str, UpgradeDef]
+FillerDefs = Mapping[str, FillerDef]
 
 
 def validate_effects(defs: UpgradeDefs) -> None:
-    """Cada mejora usa un efecto que existe en EFFECTS."""
+    """Cada mejora usa un efecto que existe en EFFECTS.
+
+    Las de efecto entero no pueden pasar su techo blando: su techo duro es max_level.
+    """
     for uid, d in defs.items():
-        require_known(f"mejora {uid!r}", "effect", d.effect, EFFECTS)
+        owner = f"mejora {uid!r}"
+        require_known(owner, "effect", d.effect, EFFECTS)
+        if d.effect in INTEGER_EFFECTS:
+            require(
+                d.hard_max_level == d.max_level,
+                owner,
+                "efecto entero: hard_max_level tiene que ser igual a max_level",
+            )
 
 
 validate_effects(UPGRADE_DEFS)  # al importar: falla al arrancar, no al elegir la mejora
 
 
+def at_hard_cap(level: int, d: UpgradeDef) -> bool:
+    return d.hard_max_level is not None and level >= d.hard_max_level
+
+
 def available_upgrades(levels: dict[str, int], defs: UpgradeDefs = UPGRADE_DEFS) -> list[str]:
-    return [uid for uid, d in defs.items() if levels.get(uid, 0) < d.max_level]
+    return [uid for uid, d in defs.items() if not at_hard_cap(levels.get(uid, 0), d)]
 
 
 def roll_offer(
-    rng: random.Random, levels: dict[str, int], n: int, defs: UpgradeDefs = UPGRADE_DEFS
+    rng: random.Random,
+    levels: dict[str, int],
+    n: int,
+    defs: UpgradeDefs = UPGRADE_DEFS,
+    fillers: FillerDefs = FILLER_DEFS,
 ) -> list[str]:
-    """Hasta n mejoras distintas, ninguna al máximo."""
+    """n opciones distintas: mejoras que no estén en su techo duro y, si no
+    alcanzan, rellenos (en el orden de `fillers`). Nunca vacía mientras haya rellenos.
+    """
     pool = available_upgrades(levels, defs)
-    return rng.sample(pool, min(n, len(pool)))
+    offer = rng.sample(pool, min(n, len(pool)))
+    offer.extend(list(fillers)[: n - len(offer)])
+    return offer
 
 
 def apply_upgrade(
@@ -92,8 +134,45 @@ def apply_upgrade(
     levels: dict[str, int],
     defs: UpgradeDefs = UPGRADE_DEFS,
 ) -> None:
+    """Sube un nivel la mejora; pasado max_level suma el valor reducido."""
     d = defs[uid]
-    if levels.get(uid, 0) >= d.max_level:
-        raise ValueError(f"La mejora {uid} ya está al máximo")
-    EFFECTS[d.effect](player, mods, d.value)
-    levels[uid] = levels.get(uid, 0) + 1
+    level = levels.get(uid, 0)
+    if at_hard_cap(level, d):
+        raise ValueError(f"La mejora {uid} ya está en su techo duro")
+    EFFECTS[d.effect](player, mods, d.value_at(level + 1))
+    levels[uid] = level + 1
+
+
+def apply_filler(fid: str, player: "Player", fillers: FillerDefs = FILLER_DEFS) -> int:
+    """Aplica un relleno. Devuelve las monedas que da (las suma la partida)."""
+    f = fillers[fid]
+    player.heal(f.heal)
+    return f.coins
+
+
+@dataclass(frozen=True)
+class CardText:
+    """Lo que muestra la tarjeta de una opción."""
+
+    title: str
+    description: str
+    level: str
+
+
+def card_text(
+    uid: str,
+    levels: dict[str, int],
+    defs: UpgradeDefs = UPGRADE_DEFS,
+    fillers: FillerDefs = FILLER_DEFS,
+) -> CardText:
+    """Texto de la tarjeta: "Poder" / "Nivel 3 de 5" o, pasado el techo blando, "Poder +6"."""
+    if uid in fillers:
+        f = fillers[uid]
+        return CardText(f.name, f.description, "Relleno")
+    d = defs[uid]
+    nxt = levels.get(uid, 0) + 1
+    desc = d.describe(d.value_at(nxt))
+    if nxt <= d.max_level:
+        return CardText(d.name, desc, f"Nivel {nxt} de {d.max_level}")
+    cap = f" (tope {d.hard_max_level})" if d.hard_max_level is not None else ""
+    return CardText(f"{d.name} +{nxt}", desc, f"Nivel extra{cap}")

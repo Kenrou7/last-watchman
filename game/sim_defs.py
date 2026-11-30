@@ -73,7 +73,17 @@ BOT = BotDef(
     wall_margin=400.0,
     wall_weight=2.0,
     obstacle_margin=70.0,
-    upgrade_priority=("move_speed", "max_hp", "damage", "fire_rate", "projectiles", "pickup"),
+    upgrade_priority=(
+        "move_speed",
+        "max_hp",
+        "damage",
+        "fire_rate",
+        "projectiles",
+        "armor",
+        "regen",
+        "pierce",
+        "pickup",
+    ),
 )
 
 TARGETS = DifficultyTargets(
