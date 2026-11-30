@@ -45,6 +45,11 @@ LICH_ROBE_DARK: Color = (44, 22, 62)
 LICH_CROWN: Color = (176, 150, 70)
 SPECTRAL: Color = (110, 240, 170)  # ojos y auras
 SPECTRAL_AURA: ColorA = (110, 240, 170, 46)
+# Ataques enemigos: magenta maldito, el único tono que no aparece en el suelo ni en los enemigos
+CURSE: Color = (255, 64, 170)
+CURSE_CORE: Color = (255, 225, 245)
+CURSE_GLOW: ColorA = (255, 64, 170, 110)
+CURSE_WARN: ColorA = (255, 64, 170, 150)  # aviso antes del disparo
 HIT_FLASH: Color = (255, 252, 240)  # parpadeo de impacto (enemigos y jugador)
 
 # Botín y disparos

@@ -122,6 +122,7 @@ class Renderer:
         self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
+        self._draw_enemy_attacks(screen, state)
 
     def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
@@ -180,6 +181,22 @@ class Renderer:
         bank = self.sprites
         placed = ((bank.projectile(p.radius), p.x - cx, p.y - cy, False) for p in state.projectiles)
         screen.fblits(sprite_blits(placed, *screen.get_size()))
+
+    def _draw_enemy_attacks(self, screen: pygame.Surface, state: GameState) -> None:
+        """Avisos y proyectiles enemigos, después de la luz: se ven siempre (docs/estetica.md)."""
+        cx, cy = state.camera.x, state.camera.y
+        bank = self.sprites
+        warnings = (
+            (bank.attack_warning(e.radius), e.x - cx, e.y - cy, False)
+            for e in state.enemies
+            if e.windup > 0
+        )
+        bolts = (
+            (bank.enemy_projectile(p.radius), p.x - cx, p.y - cy, False)
+            for p in state.enemy_projectiles
+        )
+        size = screen.get_size()
+        screen.fblits(sprite_blits(warnings, *size) + sprite_blits(bolts, *size))
 
     def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
         p = state.player

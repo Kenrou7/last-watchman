@@ -5,11 +5,13 @@ xp: valor de la gema que suelta al morir.
 coin_chance / coins: probabilidad de soltar monedas al morir y cuántas.
 death_gems / death_gem_value: lluvia de gemas en anillo al morir (jefe) en vez
 de la gema única de `xp`.
+ranged: ataque a distancia opcional (game/attack_defs.py).
 """
 
 from dataclasses import dataclass
 
 from game import palette
+from game.attack_defs import RangedAttackDef
 from game.validation import (
     require,
     require_non_negative,
@@ -33,6 +35,7 @@ class EnemyDef:
     death_gems: int = 0
     death_gem_value: int = 0
     is_boss: bool = False
+    ranged: RangedAttackDef | None = None
 
     def __post_init__(self) -> None:
         owner = f"enemigo {self.name!r}"
@@ -91,6 +94,30 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
         coin_chance=0.50,
         coins=2,
     ),
+    "archer": EnemyDef(
+        name="Arquero esqueleto",
+        hp=14,
+        speed=120.0,
+        radius=14,
+        damage=8,
+        xp=2,
+        color=palette.BONE_SHADE,
+        sprite="archer",
+        coin_chance=0.15,
+        coins=1,
+        ranged=RangedAttackDef(
+            pattern="aimed",
+            cooldown=2.2,
+            windup=0.5,
+            speed=230.0,  # más lento que el jugador (300): se esquiva
+            damage=10,
+            radius=6,
+            max_distance=750,
+            trigger_range=520,
+            preferred_distance=340,
+            distance_slack=50,
+        ),
+    ),
     "boss": EnemyDef(
         name="Lich",
         hp=2500,
@@ -105,5 +132,17 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
         death_gems=30,
         death_gem_value=5,
         is_boss=True,
+        ranged=RangedAttackDef(
+            pattern="ring",
+            cooldown=6.0,
+            windup=0.9,
+            speed=210.0,
+            damage=15,
+            radius=8,
+            max_distance=900,
+            trigger_range=800,
+            needs_sight=False,
+            count=14,
+        ),
     ),
 }

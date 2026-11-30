@@ -39,6 +39,7 @@ HIT_FLASH_TIME = 0.1  # s que el enemigo parpadea al recibir daño
 # Armas (las definiciones están en game/weapon_defs.py)
 STARTING_WEAPON = "magic_bolt"
 MAX_PROJECTILES = 200
+MAX_ENEMY_PROJECTILES = 120  # proyectiles enemigos vivos (game/enemy_attacks.py)
 
 # Experiencia
 XP_BASE = 5  # XP para pasar de nivel 1 a 2

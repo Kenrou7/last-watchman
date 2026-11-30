@@ -13,7 +13,7 @@ import pygame
 from game import config
 from game.art_common import silhouette
 from game.art_enemies import ENEMY_ART
-from game.art_items import old_coin, sereno, soul_shard, spark
+from game.art_items import attack_warning, curse_bolt, old_coin, sereno, soul_shard, spark
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.palette import HIT_FLASH
 from game.validation import require_known
@@ -64,6 +64,13 @@ class SpriteBank:
 
     def projectile(self, radius: float) -> Sprite:
         return self._cached("spark", radius, spark)
+
+    def enemy_projectile(self, radius: float) -> Sprite:
+        return self._cached("curse", radius, curse_bolt)
+
+    def attack_warning(self, radius: float) -> Sprite:
+        """Anillo de aviso para un enemigo de este radio."""
+        return self._cached("warning", radius, attack_warning)
 
     def gem(self, radius: float, big: bool) -> Sprite:
         """Gema de XP; las fusionadas (big) se dibujan más grandes y de otro color."""

@@ -5,6 +5,7 @@ las registra por el nombre que usa `EnemyDef.sprite`. Se llaman una vez por
 tipo al arrancar (game/sprites.py), nunca por frame.
 """
 
+import math
 from collections.abc import Callable
 
 import pygame
@@ -39,6 +40,19 @@ def skeleton(r: float, bone: Color) -> pygame.Surface:
     line(
         surf, pal.OUTLINE, (c - 0.25 * r, c + 0.02 * r), (c + 0.25 * r, c + 0.02 * r), 2
     )  # dientes
+    return surf
+
+
+def archer(r: float, bone: Color) -> pygame.Surface:
+    """Arquero esqueleto: el esqueleto con un arco tensado a un costado."""
+    surf = skeleton(r, bone)
+    c = surf.get_width() / 2
+    bow = pygame.Rect(0, 0, round(0.8 * r), round(1.7 * r))
+    bow.center = (round(c + 0.55 * r), round(c + 0.1 * r))
+    arc = (-math.pi / 2, math.pi / 2)
+    pygame.draw.arc(surf, pal.OUTLINE, bow.inflate(4, 4), *arc, 5)
+    pygame.draw.arc(surf, pal.GOLEM_STONE, bow, *arc, 2)
+    line(surf, pal.SPECTRAL, (bow.centerx, bow.top + 2), (bow.centerx, bow.bottom - 2), 1)  # cuerda
     return surf
 
 
@@ -165,6 +179,7 @@ def lich(r: float, robe: Color) -> pygame.Surface:
 
 ENEMY_ART: dict[str, EnemyArt] = {
     "skeleton": skeleton,
+    "archer": archer,
     "bat": bat,
     "golem": golem,
     "lich": lich,
