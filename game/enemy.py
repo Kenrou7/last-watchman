@@ -1,4 +1,8 @@
-"""Enemigos: persecución, contacto y separación. Sin dibujado."""
+"""Enemigos: persecución, contacto y separación. Sin dibujado.
+
+Los comportamientos de movimiento (rodeo, intercepción, embestida) están en
+game/enemy_movement.py.
+"""
 
 import math
 
@@ -18,6 +22,12 @@ class Enemy:
         "xp",
         "attack_cooldown",
         "windup",
+        "approach_x",
+        "approach_y",
+        "charge_x",
+        "charge_y",
+        "charge_left",
+        "stun",
     )
 
     def __init__(  # noqa: PLR0913, PLR0917 - stats completas del enemigo; las arma spawner.py
@@ -44,8 +54,17 @@ class Enemy:
         self.kind = kind
         self.xp = xp
         # Ataque a distancia (game/enemy_attacks.py): s hasta poder avisar y s de aviso restantes.
+        # También los usa la embestida (game/enemy_movement.py): el aviso se dibuja igual.
         self.attack_cooldown = 0.0
         self.windup = 0.0
+        # Rodeo: dirección (unitaria) del punto alrededor del jugador al que se acerca.
+        self.approach_x = 1.0
+        self.approach_y = 0.0
+        # Embestida: dirección, px que le quedan por recorrer y s de aturdimiento.
+        self.charge_x = 0.0
+        self.charge_y = 0.0
+        self.charge_left = 0.0
+        self.stun = 0.0
 
     @property
     def alive(self) -> bool:
@@ -109,10 +128,13 @@ def separate(enemies: list[Enemy], strength: float, big_radius: float = 30) -> N
     grid = _build_grid(small, max(e.radius for e in small) * 2)
     for (cx, cy), bucket in grid.items():
         neighbors = _neighbors(grid, cx, cy)
-        for a in bucket:
-            for b in neighbors:
-                if b is not a and id(b) >= id(a):  # cada par una sola vez
-                    _push_apart(a, b, strength)
+        for i in bucket:
+            a = small[i]
+            for j in neighbors:
+                # Cada par una sola vez y siempre en el mismo orden (por índice, no por
+                # id(): con id() el orden cambia entre corridas y la partida no se repite).
+                if j > i:
+                    _push_apart(a, small[j], strength)
 
 
 def _push_from_all(b: Enemy, enemies: list[Enemy], strength: float) -> None:
@@ -121,19 +143,19 @@ def _push_from_all(b: Enemy, enemies: list[Enemy], strength: float) -> None:
             _push_apart(b, e, strength)
 
 
-Grid = dict[tuple[int, int], list[Enemy]]
+Grid = dict[tuple[int, int], list[int]]  # celda → índices en la lista de enemigos
 
 
 def _build_grid(enemies: list[Enemy], cell: float) -> Grid:
     grid: Grid = {}
-    for e in enemies:
-        grid.setdefault((int(e.x // cell), int(e.y // cell)), []).append(e)
+    for i, e in enumerate(enemies):
+        grid.setdefault((int(e.x // cell), int(e.y // cell)), []).append(i)
     return grid
 
 
-def _neighbors(grid: Grid, cx: int, cy: int) -> list[Enemy]:
-    """Enemigos de la celda (cx, cy) y de sus 8 vecinas."""
-    found: list[Enemy] = []
+def _neighbors(grid: Grid, cx: int, cy: int) -> list[int]:
+    """Índices de los enemigos de la celda (cx, cy) y de sus 8 vecinas."""
+    found: list[int] = []
     for ox in (-1, 0, 1):
         for oy in (-1, 0, 1):
             found.extend(grid.get((cx + ox, cy + oy), ()))

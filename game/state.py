@@ -13,8 +13,9 @@ from game import config, wave_defs
 from game.camera import Camera
 from game.combat import contact_damage, split_dead, update_projectiles
 from game.enemy import Enemy, separate
-from game.enemy_attacks import move_enemy, update_attacks, update_enemy_projectiles
+from game.enemy_attacks import update_attacks, update_enemy_projectiles
 from game.enemy_defs import ENEMY_DEFS
+from game.enemy_movement import MoveContext, approach_direction, move_enemies
 from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.menu import MenuOption, PauseOption, Screen, Selection
@@ -68,6 +69,7 @@ class GameState:
             generate_obstacles(self.map_w, self.map_h, (self.player.x, self.player.y), self.rng)
         )
         self.enemies: list[Enemy] = []
+        self.spawned = 0  # enemigos aparecidos en la partida: reparte los ángulos de rodeo
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
         self.projectiles: list[Projectile] = []
         self.enemy_projectiles: list[Projectile] = []
@@ -103,21 +105,18 @@ class GameState:
 
         p = self.player
         p.tick(dt)
+        start = p.x, p.y
         p.move(move, dt, self.map_w, self.map_h)
         p.x, p.y = self.obstacles.push_out(p.x, p.y, p.radius)
+        velocity = ((p.x - start[0]) / dt, (p.y - start[1]) / dt) if dt > 0 else (0.0, 0.0)
         self.camera.follow(p.x, p.y)
         self.flow.update(p.x, p.y, dt)
 
         self._update_spawns(dt)
-        waypoint = self.flow.waypoint
-        target = (p.x, p.y)
         for e in self.enemies:
             e.tick(dt)
-            attack = ENEMY_DEFS[e.kind].ranged
-            if attack is None:  # camino rápido: la gran mayoría solo persigue
-                e.chase(*waypoint(e.x, e.y, p.x, p.y), dt)
-            else:
-                move_enemy(e, attack, target, waypoint, self.sees, dt)
+        ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
+        move_enemies(self.enemies, ctx, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
         self.obstacles.push_bodies(self.enemies)
 
@@ -283,6 +282,8 @@ class GameState:
         )
         x, y = self.obstacles.free_spot(x, y, d.radius)
         enemy = build_enemy(kind, x, y, self.wave.hp_mult)
+        enemy.approach_x, enemy.approach_y = approach_direction(self.spawned)
+        self.spawned += 1
         self.enemies.append(enemy)
         if d.is_boss:
             self.boss = enemy
