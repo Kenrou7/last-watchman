@@ -1,0 +1,176 @@
+"""Movimiento de los enemigos: persecución, rodeo, intercepción y embestida. Sin dibujado.
+
+Cada comportamiento es una función en `BEHAVIORS`, elegida por
+`EnemyDef.movement.behavior` (datos en game/movement_defs.py). Los enemigos con
+ataque a distancia se mueven según su ataque (game/enemy_attacks.py). Todos
+caminan hacia su objetivo a través de `waypoint` (flow field): con vista al
+jugador van derecho al objetivo; sin vista, rodean los muros.
+"""
+
+import math
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from game.enemy import Enemy
+from game.enemy_attacks import Waypoint, move_enemy
+from game.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.movement_defs import ChargeDef, InterceptDef, SurroundDef
+from game.obstacles import ObstacleMap
+from game.validation import require_known
+from game.weapons import LineOfSight
+
+Vec = tuple[float, float]
+
+# Ángulo áureo: ángulos sucesivos k·φ quedan siempre bien repartidos en el círculo.
+GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))
+
+
+@dataclass(frozen=True)
+class MoveContext:
+    """Lo que el movimiento lee del estado en un frame."""
+
+    player: Vec
+    velocity: Vec  # px/s del jugador en el último frame
+    waypoint: Waypoint
+    sees: LineOfSight
+    obstacles: ObstacleMap
+
+
+def approach_direction(index: int) -> Vec:
+    """Dirección de rodeo del enemigo número `index` de la partida (unitaria)."""
+    angle = index * GOLDEN_ANGLE
+    return math.cos(angle), math.sin(angle)
+
+
+def surround_target(e: Enemy, d: SurroundDef, player: Vec) -> Vec:
+    """Punto alrededor del jugador en la dirección propia del enemigo; converge al acercarse."""
+    px, py = player
+    dist = math.hypot(px - e.x, py - e.y)
+    offset = min(d.radius, d.ratio * dist)
+    return px + e.approach_x * offset, py + e.approach_y * offset
+
+
+def intercept_target(e: Enemy, d: InterceptDef, player: Vec, velocity: Vec) -> Vec:
+    """Posición predicha del jugador. El adelanto no pasa de `max_lead` ni de la distancia."""
+    px, py = player
+    lx, ly = velocity[0] * d.lead_time, velocity[1] * d.lead_time
+    lead = math.hypot(lx, ly)
+    cap = min(d.max_lead, math.hypot(px - e.x, py - e.y))
+    if lead > cap:
+        lx, ly = lx * cap / lead, ly * cap / lead
+    return px + lx, py + ly
+
+
+# Corren para cada enemigo en cada frame: sin capas de más (cuenta en el navegador).
+
+
+def _chase(e: Enemy, d: object, ctx: MoveContext, dt: float) -> None:
+    e.chase(*ctx.waypoint(e.x, e.y, *ctx.player), dt)
+
+
+def _surround(e: Enemy, d: SurroundDef, ctx: MoveContext, dt: float) -> None:
+    tx, ty = _inside_map(surround_target(e, d, ctx.player), e.radius, ctx.obstacles)
+    e.chase(*ctx.waypoint(e.x, e.y, tx, ty), dt)
+
+
+def _intercept(e: Enemy, d: InterceptDef, ctx: MoveContext, dt: float) -> None:
+    target = intercept_target(e, d, ctx.player, ctx.velocity)
+    tx, ty = _inside_map(target, e.radius, ctx.obstacles)
+    e.chase(*ctx.waypoint(e.x, e.y, tx, ty), dt)
+
+
+def _inside_map(point: Vec, r: float, obstacles: ObstacleMap) -> Vec:
+    """El objetivo corrido adentro del mapa: con el jugador contra un borde, no salir del mapa."""
+    x, y = point
+    return min(max(x, r), obstacles.map_w - r), min(max(y, r), obstacles.map_h - r)
+
+
+def _charge(e: Enemy, d: ChargeDef, ctx: MoveContext, dt: float) -> None:
+    """Ciclo acercarse → aviso (quieto) → embestida → aturdido."""
+    if e.stun > 0:
+        e.stun = max(0.0, e.stun - dt)
+        return
+    if e.charge_left > 0:
+        _dash(e, d, ctx.obstacles, dt)
+        return
+    if e.windup > 0:
+        e.windup -= dt
+        if e.windup <= 0:
+            e.windup = 0.0
+            _aim_dash(e, d, ctx.player)
+        return
+    e.attack_cooldown = max(0.0, e.attack_cooldown - dt)
+    px, py = ctx.player
+    in_range = math.hypot(px - e.x, py - e.y) <= d.trigger_range
+    if e.attack_cooldown == 0 and in_range and ctx.sees(e.x, e.y, px, py):
+        e.windup = d.windup
+        return
+    _surround(e, d.approach, ctx, dt)
+
+
+def _aim_dash(e: Enemy, d: ChargeDef, player: Vec) -> None:
+    """Fija la dirección hacia donde está el jugador al terminar el aviso."""
+    dx, dy = player[0] - e.x, player[1] - e.y
+    dist = math.hypot(dx, dy)
+    e.charge_x, e.charge_y = (dx / dist, dy / dist) if dist > 1e-6 else (1.0, 0.0)
+    e.charge_left = d.distance
+
+
+def _dash(e: Enemy, d: ChargeDef, obstacles: ObstacleMap, dt: float) -> None:
+    """Avanza en línea recta en pasos de medio radio; un muro o el borde la cortan."""
+    total = min(d.speed * dt, e.charge_left)
+    steps = max(1, math.ceil(total / (e.radius / 2)))
+    step = total / steps
+    for _ in range(steps):
+        nx, ny = e.x + e.charge_x * step, e.y + e.charge_y * step
+        if _hits_wall(nx, ny, e.radius, obstacles):
+            e.charge_left = 0.0
+            break
+        e.x, e.y = nx, ny
+        e.charge_left -= step
+    if e.charge_left <= 1e-6:
+        e.charge_left = 0.0
+        e.stun = d.stun
+        e.attack_cooldown = d.cooldown
+
+
+def _hits_wall(x: float, y: float, r: float, obstacles: ObstacleMap) -> bool:
+    out = x < r or y < r or x > obstacles.map_w - r or y > obstacles.map_h - r
+    return out or obstacles.overlaps(x, y, r)
+
+
+Behavior = Callable[[Enemy, Any, MoveContext, float], None]
+
+BEHAVIORS: dict[str, Behavior] = {
+    "chase": _chase,
+    "surround": _surround,
+    "intercept": _intercept,
+    "charge": _charge,
+}
+
+
+def validate_behaviors(defs: Mapping[str, EnemyDef]) -> None:
+    """Cada enemigo usa un comportamiento que existe en BEHAVIORS."""
+    for kind, d in defs.items():
+        require_known(f"enemigo {kind!r}", "movement", d.movement.behavior, BEHAVIORS)
+
+
+validate_behaviors(ENEMY_DEFS)  # al importar: falla al arrancar, no a mitad de partida
+
+
+def move_enemies(
+    enemies: Iterable[Enemy],
+    ctx: MoveContext,
+    dt: float,
+    defs: Mapping[str, EnemyDef] = ENEMY_DEFS,
+) -> None:
+    """Mueve a cada enemigo según su ataque a distancia o su comportamiento."""
+    plan = {kind: (BEHAVIORS[d.movement.behavior], d.movement) for kind, d in defs.items()}
+    for e in enemies:
+        attack = defs[e.kind].ranged
+        if attack is None:
+            behavior, movement = plan[e.kind]
+            behavior(e, movement, ctx, dt)
+        else:
+            move_enemy(e, attack, ctx.player, ctx.waypoint, ctx.sees, dt)

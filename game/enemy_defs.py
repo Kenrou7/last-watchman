@@ -5,13 +5,22 @@ xp: valor de la gema que suelta al morir.
 coin_chance / coins: probabilidad de soltar monedas al morir y cuántas.
 death_gems / death_gem_value: lluvia de gemas en anillo al morir (jefe) en vez
 de la gema única de `xp`.
-ranged: ataque a distancia opcional (game/attack_defs.py).
+ranged: ataque a distancia opcional (game/attack_defs.py); si lo tiene, se
+mueve según el ataque y no según `movement`.
+movement: comportamiento de movimiento (game/movement_defs.py).
 """
 
 from dataclasses import dataclass
 
 from game import palette
 from game.attack_defs import RangedAttackDef
+from game.movement_defs import (
+    ChargeDef,
+    ChaseDef,
+    InterceptDef,
+    MovementDef,
+    SurroundDef,
+)
 from game.validation import (
     require,
     require_non_negative,
@@ -36,6 +45,7 @@ class EnemyDef:
     death_gem_value: int = 0
     is_boss: bool = False
     ranged: RangedAttackDef | None = None
+    movement: MovementDef = ChaseDef()
 
     def __post_init__(self) -> None:
         owner = f"enemigo {self.name!r}"
@@ -57,6 +67,9 @@ class EnemyDef:
         )
 
 
+# Rodeo de los enemigos comunes: cada uno entra por su propio ángulo, no en fila.
+SURROUND = SurroundDef(radius=250, ratio=0.9)
+
 ENEMY_DEFS: dict[str, EnemyDef] = {
     "basic": EnemyDef(
         name="Esqueleto",
@@ -69,6 +82,7 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
         sprite="skeleton",
         coin_chance=0.10,
         coins=1,
+        movement=SURROUND,
     ),
     "fast": EnemyDef(
         name="Murciélago",
@@ -81,6 +95,20 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
         sprite="bat",
         coin_chance=0.08,
         coins=1,
+        movement=SURROUND,
+    ),
+    "wolf": EnemyDef(
+        name="Lobo espectral",
+        hp=12,
+        speed=250.0,  # más lento que el jugador (300): si cambiás de dirección, lo dejás atrás
+        radius=13,
+        damage=10,
+        xp=2,
+        color=palette.WOLF_SPECTRAL,
+        sprite="wolf",
+        coin_chance=0.12,
+        coins=1,
+        movement=InterceptDef(lead_time=0.8, max_lead=260),
     ),
     "tank": EnemyDef(
         name="Gólem de lápidas",
@@ -93,6 +121,15 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
         sprite="golem",
         coin_chance=0.50,
         coins=2,
+        movement=ChargeDef(
+            trigger_range=300,
+            windup=0.6,
+            speed=560.0,
+            distance=420,
+            stun=1.0,
+            cooldown=2.5,
+            approach=SURROUND,
+        ),
     ),
     "archer": EnemyDef(
         name="Arquero esqueleto",

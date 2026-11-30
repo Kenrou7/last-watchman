@@ -92,6 +92,28 @@ def bat(r: float, body: Color) -> pygame.Surface:
     return surf
 
 
+def wolf(r: float, fur: Color) -> pygame.Surface:
+    """Lobo espectral: cuerpo bajo y alargado de perfil, cola baja, orejas en punta."""
+    surf, c = canvas(r * 1.6)
+    tail = [(c - 0.8 * r, c - 0.1 * r), (c - 1.5 * r, c + 0.35 * r), (c - 0.75 * r, c + 0.2 * r)]
+    polygon(surf, pal.WOLF_DARK, tail)
+    for dx in (-0.55, -0.25, 0.35, 0.65):  # patas
+        line(surf, pal.OUTLINE, (c + dx * r, c + 0.2 * r), (c + dx * r, c + 0.85 * r), 5)
+        line(surf, pal.WOLF_DARK, (c + dx * r, c + 0.2 * r), (c + dx * r, c + 0.85 * r), 2)
+    ellipse(surf, fur, (c - 0.05 * r, c + 0.1 * r), (1.8 * r, 0.85 * r))  # cuerpo
+    head = [
+        (c + 0.55 * r, c - 0.45 * r),
+        (c + 0.75 * r, c - 0.95 * r),  # oreja
+        (c + 0.95 * r, c - 0.5 * r),
+        (c + 1.5 * r, c - 0.2 * r),  # hocico
+        (c + 1.0 * r, c + 0.15 * r),
+        (c + 0.6 * r, c + 0.1 * r),
+    ]
+    polygon(surf, fur, head)
+    circle(surf, pal.SPECTRAL, (c + 1.0 * r, c - 0.3 * r), max(1.5, 0.12 * r), outline=False)
+    return surf
+
+
 def _tombstone(
     surf: pygame.Surface, color: Color, center: tuple[float, float], w: float, h: float
 ) -> None:
@@ -181,6 +203,7 @@ ENEMY_ART: dict[str, EnemyArt] = {
     "skeleton": skeleton,
     "archer": archer,
     "bat": bat,
+    "wolf": wolf,
     "golem": golem,
     "lich": lich,
 }
