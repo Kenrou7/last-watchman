@@ -13,16 +13,17 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Básico | esqueleto | `art_enemies.skeleton` |
 | Arquero | esqueleto con arco tensado | `art_enemies.archer` |
 | Rápido | murciélago | `art_enemies.bat` |
+| Lobo espectral (interceptor) | lobo gris azulado, bajo y alargado | `art_enemies.wolf` |
 | Tanque | gólem de lápidas | `art_enemies.golem` |
 | Jefe | Lich (corona y túnica, aura espectral) | `art_enemies.lich` |
 | Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
-| Aviso de disparo | anillo magenta alrededor del enemigo | `art_items.attack_warning` |
+| Aviso de disparo / embestida | anillo magenta alrededor del enemigo (el gólem lo usa antes de embestir) | `art_items.attack_warning` |
 | Gema de XP | fragmento de alma cian; fusionada: azul y más grande | `art_items.soul_shard` |
 | Moneda | oro viejo | `art_items.old_coin` |
 | Mapa | piedra y pasto oscuro, lápidas, huesos, grietas, flores muertas | `art_world.ground_tile` |
 | Niebla | lo lejos del farol se oscurece y enfría | `art_world.light_map` |
 
-Los enemigos que vengan siguen la misma línea: lobo espectral, élites con aura verde espectral.
+Los enemigos que vengan siguen la misma línea: élites con aura verde espectral.
 
 ## Paleta
 
@@ -42,6 +43,7 @@ Cada tipo se reconoce por la forma, no solo por el color:
 - esqueleto: cráneo grande + costillas, vertical;
 - arquero: el esqueleto con un arco a un costado;
 - murciélago: ancho, alas en punta;
+- lobo: horizontal y alargado, con cola;
 - gólem: bloque de lápidas, macizo y cuadrado;
 - Lich: triángulo de túnica con corona y aura;
 - sereno: capa en campana + farol a un costado, que también ilumina.
