@@ -113,7 +113,11 @@ class GameState:
         target = (p.x, p.y)
         for e in self.enemies:
             e.tick(dt)
-            move_enemy(e, ENEMY_DEFS[e.kind].ranged, target, waypoint, self.sees, dt)
+            attack = ENEMY_DEFS[e.kind].ranged
+            if attack is None:  # camino rápido: la gran mayoría solo persigue
+                e.chase(*waypoint(e.x, e.y, p.x, p.y), dt)
+            else:
+                move_enemy(e, attack, target, waypoint, self.sees, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
         self.obstacles.push_bodies(self.enemies)
 

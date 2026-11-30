@@ -21,19 +21,19 @@ Waypoint = Callable[[float, float, float, float], tuple[float, float]]
 
 def move_enemy(  # noqa: PLR0913, PLR0917 - lo que el movimiento lee del estado
     e: Enemy,
-    attack: RangedAttackDef | None,
+    attack: RangedAttackDef,
     target: tuple[float, float],
     waypoint: Waypoint,
     sees: LineOfSight,
     dt: float,
 ) -> None:
-    """Persigue al jugador o, si tiene distancia preferida, se queda a esa distancia.
+    """Mueve un enemigo con ataque a distancia: se queda a su distancia preferida (o persigue).
 
     Mientras avisa un disparo no se mueve. Sin línea de vista se acerca (por el
     flow field) aunque ya esté a la distancia preferida, para poder apuntar.
     """
     tx, ty = target
-    if attack is None or attack.preferred_distance == 0:
+    if attack.preferred_distance == 0:
         e.chase(*waypoint(e.x, e.y, tx, ty), dt)
         return
     if e.windup > 0:
