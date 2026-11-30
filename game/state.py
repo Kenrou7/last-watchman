@@ -1,9 +1,10 @@
 """Estado del juego: coordina los sistemas en cada frame. Lógica pura, sin pantalla.
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
-recogibles (pickups.py), mejoras (level_up.py), aparición (spawner.py /
-waves.py), tienda permanente (shop.py, guardada con save.py) y menús
-(menu.py). Acá solo se guarda el estado de la partida y se llama a cada uno.
+recogibles (pickups.py), mejoras (level_up.py), nivel de juego
+(game_level.py), aparición (spawner.py / waves.py), tienda permanente
+(shop.py, guardada con save.py) y menús (menu.py). Acá solo se guarda el
+estado de la partida y se llama a cada uno.
 """
 
 import random
@@ -16,6 +17,7 @@ from game.enemy import Enemy, separate
 from game.enemy_attacks import update_attacks, update_enemy_projectiles
 from game.enemy_defs import ENEMY_DEFS
 from game.enemy_movement import MoveContext, approach_direction, move_enemies
+from game.game_level import GameLevel
 from game.level_up import LevelUpChoices
 from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.menu import MenuOption, PauseOption, Screen, Selection
@@ -28,7 +30,7 @@ from game.save import MemoryStorage, SaveStore
 from game.shop import apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
 from game.spawner import Spawner, build_enemy, spawn_position
-from game.waves import pick_enemy_kind, wave_at
+from game.waves import pick_enemy_kind
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
 
@@ -55,7 +57,7 @@ class GameState:
         """Empieza una partida nueva."""
         self.screen = Screen.PLAYING
         self.paused = False
-        self.elapsed = 0.0
+        self.elapsed = 0.0  # solo estadística: la dificultad la da el nivel de juego
         self.frames = 0
         self.player = Player(
             self.map_w / 2,
@@ -82,10 +84,9 @@ class GameState:
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
-        self.wave = wave_at(0)
-        self.spawner = Spawner(self.wave.spawn_interval)
+        self.game_level = GameLevel()
+        self.spawner = Spawner(self.game_level.wave.spawn_interval)
         self.boss: Enemy | None = None
-        self.boss_spawned = False
         self.camera.follow(self.player.x, self.player.y)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
@@ -154,6 +155,7 @@ class GameState:
         return {
             "time": self.elapsed,
             "level": self.experience.level,
+            "game_level": self.game_level.level,
             "kills": self.kills,
             "coins": self.run_coins,
         }
@@ -212,6 +214,7 @@ class GameState:
         self.enemies, dead = split_dead(self.enemies)
         for e in dead:
             self.kills += 1
+            self.game_level.on_kill(e is self.boss)
             self._drop_loot(e)
         if self.boss is not None and not self.boss.alive:
             self.boss = None
@@ -254,17 +257,16 @@ class GameState:
         self.obstacles.settle_buried(self.coins)
 
     def _update_spawns(self, dt: float) -> None:
-        self.wave = wave_at(self.elapsed)
-        self.spawner.interval = self.wave.spawn_interval
+        self.spawner.interval = self.game_level.wave.spawn_interval
         for _ in range(self.spawner.due(dt)):
             self.spawn_enemy()
-        if not self.boss_spawned and self.elapsed >= wave_defs.BOSS_TIME:
-            self.spawn_enemy(wave_defs.BOSS_ID)
+        if self.game_level.boss_level and self.boss is None:
+            self.spawn_enemy(wave_defs.BOSS_ID)  # gancho de la carta 22: jefe placeholder
 
     def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
         """Hace aparecer un enemigo fuera de la vista. Sin `kind`, sale de la oleada actual."""
         if kind is None:
-            kind = pick_enemy_kind(self.wave.weights, self.rng)
+            kind = pick_enemy_kind(self.game_level.wave.weights, self.rng)
         d = ENEMY_DEFS[kind]
         if (
             not d.is_boss
@@ -281,13 +283,12 @@ class GameState:
             self.rng,
         )
         x, y = self.obstacles.free_spot(x, y, d.radius)
-        enemy = build_enemy(kind, x, y, self.wave.hp_mult)
+        enemy = build_enemy(kind, x, y, self.game_level.scaling)
         enemy.approach_x, enemy.approach_y = approach_direction(self.spawned)
         self.spawned += 1
         self.enemies.append(enemy)
         if d.is_boss:
             self.boss = enemy
-            self.boss_spawned = True
         return enemy
 
     def quit(self) -> None:

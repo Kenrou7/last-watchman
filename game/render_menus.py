@@ -29,7 +29,8 @@ def summary_lines(state: GameState) -> list[str]:
     s = state.summary()
     return [
         f"Tiempo sobrevivido: {format_time(s['time'])}",
-        f"Nivel alcanzado: {s['level']}",
+        f"Nivel de juego alcanzado: {s['game_level']}",
+        f"Nivel de jugador: {s['level']}",
         f"Enemigos eliminados: {s['kills']}",
         f"Monedas ganadas: {s['coins']}  (total: {state.total_coins})",
     ]

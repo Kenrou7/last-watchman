@@ -8,6 +8,7 @@ import pytest
 from game import config
 from game.app import run
 from game.controls import handle_event
+from game.game_level import GameLevel
 from game.menu import MenuOption, PauseOption, Screen, Selection
 from game.render_hud import hud_texts
 from game.save import MemoryStorage, SaveStore
@@ -231,7 +232,8 @@ def test_hud_shows_the_four_values_and_follows_state():
     before = hud_texts(s)
     assert before == {
         "hp": f"{config.PLAYER_MAX_HP}/{config.PLAYER_MAX_HP}",
-        "level": "Nivel 1",
+        "level": "Nivel de jugador 1",
+        "game_level": "Nivel de juego 1",
         "time": "00:00",
         "coins": "0",
     }
@@ -242,7 +244,8 @@ def test_hud_shows_the_four_values_and_follows_state():
     s.update(DT)
     after = hud_texts(s)
     assert after["hp"].startswith(f"{s.player.hp}/")
-    assert after["level"] == f"Nivel {s.experience.level}" != before["level"]
+    assert after["level"] == f"Nivel de jugador {s.experience.level}" != before["level"]
+    assert after["game_level"] == "Nivel de juego 1"  # subir de nivel de jugador no lo mueve
     assert after["time"] == "01:05"
     assert after["coins"] == str(s.run_coins)
 
@@ -260,3 +263,13 @@ def test_selection_wraps_and_rejects_empty():
     assert sel.current == "a"
     with pytest.raises(ValueError):
         Selection([])
+
+
+def test_hud_shows_game_level_apart_from_player_level():
+    s = GameState(seed=0)
+    s.game_level = GameLevel(7)
+    texts = hud_texts(s)
+    assert texts["game_level"] == "Nivel de juego 7"
+    assert texts["level"] == "Nivel de jugador 1"
+    s.game_level = GameLevel(10)
+    assert hud_texts(s)["game_level"] == "Nivel de juego 10 · Jefe"

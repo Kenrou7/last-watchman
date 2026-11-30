@@ -16,7 +16,7 @@ from game.player import Player
 from game.spawner import build_enemy
 from game.state import GameState
 from game.validation import DefinitionError
-from game.wave_defs import WAVES
+from game.waves import unlock_level
 from game.weapons import Projectile
 
 DT = 1 / 60
@@ -45,7 +45,7 @@ def straight(_x: float, _y: float, tx: float, ty: float) -> tuple[float, float]:
 
 
 def archer_at(x: float, y: float, cooldown: float = 0.0) -> Enemy:
-    e = build_enemy("archer", x, y, 1.0)
+    e = build_enemy("archer", x, y)
     e.attack_cooldown = cooldown
     return e
 
@@ -173,7 +173,7 @@ def test_shot_is_lost_if_player_hides_during_windup():
 def test_boss_ring_fires_count_projectiles_without_sight():
     ob = wall_map((900, 900, 40, 200))
     player = Player(1000, 1000, 0, 16)
-    boss = build_enemy("boss", 700, 1000, 1.0)
+    boss = build_enemy("boss", 700, 1000)
     boss.attack_cooldown = 0
     shots: list[Projectile] = []
     for _ in range(int((BOSS.windup + 0.1) / DT)):
@@ -184,7 +184,7 @@ def test_boss_ring_fires_count_projectiles_without_sight():
 
 def test_new_projectiles_respect_cap():
     player = Player(1000, 1000, 0, 16)
-    boss = build_enemy("boss", 700, 1000, 1.0)
+    boss = build_enemy("boss", 700, 1000)
     boss.attack_cooldown = 0
     shots = [Projectile(0, 0, 0, 0, 1, 1, 10) for _ in range(5)]
     for _ in range(int((BOSS.windup + 0.1) / DT)):
@@ -250,10 +250,9 @@ def test_archer_shoots_the_player_in_a_run(monkeypatch):
 
 
 def test_build_enemy_starts_with_attack_cooldown():
-    assert build_enemy("archer", 0, 0, 1.0).attack_cooldown == ARCHER.cooldown
-    assert build_enemy("basic", 0, 0, 1.0).attack_cooldown == 0
+    assert build_enemy("archer", 0, 0).attack_cooldown == ARCHER.cooldown
+    assert build_enemy("basic", 0, 0).attack_cooldown == 0
 
 
-def test_archer_appears_from_minute_one():
-    assert all("archer" not in w.weights for w in WAVES if w.start < 60)
-    assert any("archer" in w.weights for w in WAVES)
+def test_archer_unlocks_at_game_level_three():
+    assert unlock_level("archer") == 3

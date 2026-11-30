@@ -53,10 +53,10 @@ def build_scene(seed: int = 0) -> GameState:
 
     for i in range(config.MAX_ENEMIES):
         x, y = spot()
-        enemy = build_enemy(KINDS[i % len(KINDS)], x, y, 1.0)
+        enemy = build_enemy(KINDS[i % len(KINDS)], x, y)
         enemy.flash = 0.05 if i % 10 == 0 else 0.0  # algunos con parpadeo de impacto
         state.enemies.append(enemy)
-    state.enemies.append(build_enemy("boss", p.x + 200, p.y, 1.0))
+    state.enemies.append(build_enemy("boss", p.x + 200, p.y))
     state.gems = [
         Gem(*spot(), value=1 + (i % 7 == 0) * 4, radius=config.GEM_RADIUS) for i in range(GEMS)
     ]

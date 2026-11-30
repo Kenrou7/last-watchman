@@ -39,7 +39,7 @@ def test_render_enemy_attacks_does_not_crash():
         screen = pygame.display.set_mode((1280, 720))
         state = GameState(seed=0)
         p = state.player
-        archer = build_enemy("archer", p.x - 300, p.y, 1.0)
+        archer = build_enemy("archer", p.x - 300, p.y)
         archer.windup = 0.3
         state.enemies = [archer]
         state.enemy_projectiles = [Projectile(p.x - 150, p.y, 230, 0, 10, 6, 750)]

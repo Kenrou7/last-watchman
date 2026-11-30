@@ -6,8 +6,19 @@ import pytest
 from game import config, wave_defs
 from game.enemy import Enemy, separate
 from game.enemy_defs import ENEMY_DEFS
+from game.game_level import GameLevel
+from game.spawner import build_enemy
 from game.state import GameState
-from game.waves import pick_enemy_kind, wave_at
+from game.wave_defs import QuotaDef
+from game.waves import (
+    EnemyScaling,
+    is_boss_level,
+    kill_quota,
+    pick_enemy_kind,
+    scaling_for_level,
+    unlock_level,
+    wave_for_level,
+)
 
 WAVES = wave_defs.WAVES
 
@@ -24,47 +35,140 @@ def invincible_pacifist(seed=0):
     return s
 
 
-# --- Tabla de oleadas ----------------------------------------------------------
+# --- Tabla de oleadas por nivel de juego ------------------------------------------
 
 
 @pytest.mark.parametrize("i", range(len(WAVES)))
-def test_wave_table_applies_by_time(i):
+def test_wave_table_applies_by_game_level(i):
     row = WAVES[i]
-    for t in (
-        row.start,
-        row.start + 0.5,
-        (WAVES[i + 1].start - 0.01) if i + 1 < len(WAVES) else row.start + 59,
-    ):
-        w = wave_at(t)
+    last = WAVES[i + 1].level - 1 if i + 1 < len(WAVES) else row.level
+    for level in {row.level, last}:
+        w = wave_for_level(level)
         assert w.spawn_interval == row.spawn_interval
-        assert w.hp_mult == row.hp_mult
         assert w.weights == row.weights
 
 
 def test_endless_keeps_scaling_after_last_row():
     last = WAVES[-1]
-    w1 = wave_at(last.start + wave_defs.ENDLESS_STEP)
-    w5 = wave_at(last.start + 5 * wave_defs.ENDLESS_STEP)
-    assert w1.spawn_interval < last.spawn_interval
-    assert w5.spawn_interval < w1.spawn_interval
-    assert w5.hp_mult > w1.hp_mult > last.hp_mult
-    assert wave_at(10**6).spawn_interval == wave_defs.MIN_SPAWN_INTERVAL
+    w1 = wave_for_level(last.level + 1)
+    w5 = wave_for_level(last.level + 5)
+    assert w5.spawn_interval < w1.spawn_interval < last.spawn_interval
+    assert w5.weights == last.weights
+    assert wave_for_level(10**4).spawn_interval == wave_defs.MIN_SPAWN_INTERVAL
 
 
 def test_table_is_sorted_and_references_known_enemies():
-    starts = [r.start for r in WAVES]
-    assert starts == sorted(starts) and starts[0] == 0
+    levels = [r.level for r in WAVES]
+    assert levels == sorted(levels) and levels[0] == 1
     for r in WAVES:
         assert set(r.weights) <= set(ENEMY_DEFS)
 
 
-def test_state_uses_wave_for_spawn_interval_and_hp():
+@pytest.mark.parametrize("fn", [wave_for_level, scaling_for_level, kill_quota])
+def test_level_functions_reject_level_zero(fn):
+    with pytest.raises(ValueError):
+        fn(0)
+
+
+# --- Cuota de kills -------------------------------------------------------------------
+
+
+def test_quota_grows_with_the_formula():
+    q = QuotaDef(base=10, growth=1.5)
+    assert [kill_quota(n, q) for n in (1, 2, 3, 4)] == [10, 15, 22, 34]
+    quotas = [kill_quota(n) for n in range(1, 30)]
+    assert quotas == sorted(quotas) and quotas[-1] > quotas[0]
+
+
+def test_game_level_goes_up_when_the_quota_is_met():
+    lvl = GameLevel()
+    quota = lvl.quota
+    for _ in range(quota - 1):
+        assert not lvl.on_kill(is_boss=False)
+    assert lvl.level == 1 and lvl.progress == pytest.approx((quota - 1) / quota)
+    assert lvl.on_kill(is_boss=False)
+    assert (lvl.level, lvl.kills, lvl.progress) == (2, 0, 0)
+    assert lvl.quota == kill_quota(2) > quota
+
+
+def test_state_counts_kills_towards_the_game_level():
+    s = GameState(seed=0)
+    for _ in range(s.game_level.quota):
+        e = s.spawn_enemy("basic")
+        assert e is not None
+        e.hp = 0
+        s._update_combat(0)
+    assert s.game_level.level == 2
+
+
+# --- Escalado de enemigos por nivel ---------------------------------------------------
+
+
+def test_hp_damage_and_speed_grow_with_the_level():
+    low, high = scaling_for_level(1), scaling_for_level(9)
+    assert low.hp_mult == low.damage_mult == low.speed_mult == 1
+    assert high.hp_mult > low.hp_mult
+    assert high.damage_mult > low.damage_mult
+    assert high.speed_mult > low.speed_mult
+    weak = build_enemy("basic", 0, 0, low)
+    strong = build_enemy("basic", 0, 0, high)
+    assert strong.max_hp > weak.max_hp == ENEMY_DEFS["basic"].hp
+    assert strong.damage > weak.damage == ENEMY_DEFS["basic"].damage
+    assert strong.speed > weak.speed == ENEMY_DEFS["basic"].speed
+
+
+def test_speed_respects_its_cap():
+    cap = wave_defs.SCALING.speed_cap
+    huge = scaling_for_level(10**4)
+    assert build_enemy("basic", 0, 0, huge).speed == cap
+    # Un tipo que ya es más rápido que el tope no acelera, pero tampoco se frena.
+    assert ENEMY_DEFS["fast"].speed > cap
+    assert build_enemy("fast", 0, 0, huge).speed == ENEMY_DEFS["fast"].speed
+    assert EnemyScaling(speed_mult=1.5, speed_cap=100).speed(80) == 100
+
+
+def test_cap_keeps_scaled_enemies_dodgeable():
+    assert wave_defs.SCALING.speed_cap < config.PLAYER_SPEED
+
+
+def test_boss_does_not_scale():
+    boss = build_enemy("boss", 0, 0, scaling_for_level(50))
+    d = ENEMY_DEFS["boss"]
+    assert (boss.max_hp, boss.damage, boss.speed) == (d.hp, d.damage, d.speed)
+
+
+def test_state_spawns_enemies_with_its_level_scaling():
     s = invincible_pacifist()
-    s.elapsed = WAVES[2].start + 1
+    s.game_level = GameLevel(9)
     s.update(1 / 60)
-    assert s.spawner.interval == WAVES[2].spawn_interval
+    assert s.spawner.interval == wave_for_level(9).spawn_interval
     e = s.spawn_enemy("basic")
-    assert e.max_hp == pytest.approx(ENEMY_DEFS["basic"].hp * WAVES[2].hp_mult)
+    assert e is not None
+    assert e.max_hp == pytest.approx(ENEMY_DEFS["basic"].hp * scaling_for_level(9).hp_mult)
+
+
+# --- Desbloqueo de tipos ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", ["fast", "archer", "wolf", "tank"])
+def test_each_kind_only_spawns_from_its_unlock_level(kind):
+    unlock = unlock_level(kind)
+    assert unlock is not None and unlock > 1
+    rng = random.Random(0)
+    before = Counter(pick_enemy_kind(wave_for_level(unlock - 1).weights, rng) for _ in range(2000))
+    after = Counter(pick_enemy_kind(wave_for_level(unlock).weights, rng) for _ in range(2000))
+    assert before[kind] == 0
+    assert after[kind] > 0
+
+
+def test_unlock_levels_from_the_card():
+    assert {k: unlock_level(k) for k in ("basic", "archer", "wolf", "tank")} == {
+        "basic": 1,
+        "archer": 3,
+        "wolf": 6,
+        "tank": 8,
+    }
+    assert unlock_level("boss") is None
 
 
 def test_pick_kind_follows_weights():
@@ -99,10 +203,11 @@ def test_type_roles():
     assert t.hp > b.hp and t.speed < b.speed and t.damage > b.damage
 
 
-def test_all_three_types_appear_over_a_run():
+def test_all_three_types_appear_from_the_golem_level():
     s = invincible_pacifist(seed=4)
+    s.game_level = GameLevel(unlock_level("tank") or 1)
     seen: set[str] = set()
-    for _ in range(int(200 * 60 / 6)):
+    for _ in range(300):
         run(s, 0.1)
         seen.update(e.kind for e in s.enemies)
         s.enemies = s.enemies[-50:]  # que no tope en MAX_ENEMIES
@@ -121,20 +226,54 @@ def test_dead_enemy_drops_gem_worth_its_xp():
 # --- Jefe ---------------------------------------------------------------------
 
 
-def test_boss_spawns_once_at_five_minutes():
+def test_multiples_of_ten_are_boss_levels():
+    assert [n for n in range(1, 31) if is_boss_level(n)] == [10, 20, 30]
+
+
+def test_boss_level_does_not_advance_until_the_boss_dies():
+    lvl = GameLevel(wave_defs.BOSS_EVERY)
+    assert lvl.boss_level
+    for _ in range(lvl.quota * 3):
+        assert not lvl.on_kill(is_boss=False)
+    assert lvl.level == wave_defs.BOSS_EVERY and lvl.progress == 0
+    assert lvl.on_kill(is_boss=True)
+    assert lvl.level == wave_defs.BOSS_EVERY + 1 and not lvl.boss_level
+
+
+def test_boss_spawns_on_entering_a_boss_level():
     s = invincible_pacifist()
-    s.elapsed = wave_defs.BOSS_TIME - 0.5
-    run(s, 0.4)
+    s.game_level = GameLevel(wave_defs.BOSS_EVERY - 1)
+    run(s, 0.5)
     assert s.boss is None
-    run(s, 0.2)
-    assert s.boss is not None and s.boss.kind == "boss"
-    boss = s.boss
+    s.game_level.kills = s.game_level.quota - 1
+    e = s.spawn_enemy("basic")
+    assert e is not None
+    e.hp = 0
+    run(s, 2 / 60)  # un frame para la muerte y otro para la aparición
+    assert s.game_level.boss_level
+    assert s.boss is not None and s.boss.kind == wave_defs.BOSS_ID
     run(s, 2)
     assert sum(1 for e in s.enemies if e.kind == "boss") == 1
-    s.enemies.remove(boss)  # aunque desaparezca, no vuelve a salir
-    s.boss = None
+
+
+def test_state_boss_level_advances_only_with_the_boss_kill():
+    s = invincible_pacifist()
+    s.game_level = GameLevel(wave_defs.BOSS_EVERY)
+    run(s, 1 / 60)
+    boss = s.boss
+    assert boss is not None
+    for _ in range(s.game_level.quota + 5):
+        e = s.spawn_enemy("basic")
+        assert e is not None
+        e.hp = 0
+        s._update_combat(0)
+    assert s.game_level.level == wave_defs.BOSS_EVERY
+    boss.hp = 0
+    s._update_combat(0)
+    assert s.game_level.level == wave_defs.BOSS_EVERY + 1
+    assert s.boss is None
     run(s, 2)
-    assert all(e.kind != "boss" for e in s.enemies)
+    assert all(e.kind != "boss" for e in s.enemies)  # no vuelve a salir fuera de su nivel
 
 
 def test_boss_ignores_enemy_cap():
@@ -159,8 +298,7 @@ def test_boss_death_drops_many_gems_and_clears_bar():
 
 def test_game_continues_after_boss():
     s = invincible_pacifist()
-    s.elapsed = wave_defs.BOSS_TIME + 1
-    s.boss_spawned = True
+    s.game_level = GameLevel(wave_defs.BOSS_EVERY + 1)
     n = len(s.enemies)
     run(s, 5)
     assert len(s.enemies) > n
@@ -188,8 +326,3 @@ def test_at_least_20_enemies_on_screen_at_60s_if_none_killed():
         if cam.x <= e.x <= cam.x + cam.view_w and cam.y <= e.y <= cam.y + cam.view_h
     ]
     assert len(on_screen) >= 20, len(on_screen)
-
-
-def test_wave_at_rejects_negative_time():
-    with pytest.raises(ValueError):
-        wave_at(-0.1)

@@ -20,12 +20,12 @@ from game.validation import DefinitionError
 from game.xp import Gem
 
 TARGETS = DifficultyTargets(
-    idle_max=120, skilled_median_min=360, skilled_median_max=720, skilled_never=1200
+    idle_max=4, skilled_median_min=8, skilled_median_max=15, skilled_never=30
 )
 
 
-def result(seed: int, time: float) -> RunResult:
-    return RunResult(seed=seed, time=time, level=1, kills=0, died=True)
+def result(seed: int, game_level: int) -> RunResult:
+    return RunResult(seed=seed, game_level=game_level, time=60, level=1, kills=0, died=True)
 
 
 def quiet_state() -> GameState:
@@ -101,35 +101,43 @@ def test_profiles_are_quieto_and_habil() -> None:
 
 @pytest.mark.parametrize("profile", sorted(PROFILES))
 def test_run_is_deterministic(profile: str) -> None:
-    a = run_bot(PROFILES[profile](), seed=3, max_time=60)
-    b = run_bot(PROFILES[profile](), seed=3, max_time=60)
+    a = run_bot(PROFILES[profile](), seed=3, max_level=30, max_time=60)
+    b = run_bot(PROFILES[profile](), seed=3, max_level=30, max_time=60)
     assert a == b
     assert a.time > 0
 
 
 def test_skilled_bot_survives_first_minute() -> None:
-    r = run_bot(SkilledBot(), seed=0, max_time=60)
+    r = run_bot(SkilledBot(), seed=0, max_level=30, max_time=60)
     assert not r.died
     assert r.time == pytest.approx(60, abs=0.1)
     assert r.kills > 0
+    assert r.game_level > 1
 
 
-def test_idle_bot_dies_before_two_minutes() -> None:
-    r = run_bot(IdleBot(), seed=0, max_time=TARGETS.idle_max)
+def test_run_stops_at_max_game_level() -> None:
+    r = run_bot(SkilledBot(), seed=0, max_level=2, max_time=600)
+    assert r.game_level == 2
+    assert not r.died and r.time < 600
+
+
+def test_idle_bot_dies_before_its_target_level() -> None:
+    r = run_bot(IdleBot(), seed=0, max_level=TARGETS.idle_max)
     assert r.died
+    assert r.game_level < TARGETS.idle_max
 
 
 def test_check_idle() -> None:
-    assert check_idle([result(0, 40), result(1, 119)], TARGETS) == []
-    assert check_idle([result(0, 40), result(1, 130)], TARGETS) != []
+    assert check_idle([result(0, 1), result(1, 3)], TARGETS) == []
+    assert check_idle([result(0, 1), result(1, 4)], TARGETS) != []
 
 
 def test_check_skilled_median_and_cap() -> None:
-    ok = [result(0, 400), result(1, 500), result(2, 700)]
+    ok = [result(0, 8), result(1, 10), result(2, 14)]
     assert check_skilled(ok, TARGETS) == []
-    too_easy = [result(0, 800), result(1, 900), result(2, 1200)]
+    too_easy = [result(0, 18), result(1, 20), result(2, 30)]
     assert len(check_skilled(too_easy, TARGETS)) == 2
-    assert check_skilled([result(0, 100)], TARGETS) != []
+    assert check_skilled([result(0, 2)], TARGETS) != []
 
 
 def test_bot_def_rejects_unknown_upgrade() -> None:
@@ -166,7 +174,7 @@ def test_simulate_script_prints_table_and_median(capsys: pytest.CaptureFixture[s
 def test_simulate_parallel_matches_serial(capsys: pytest.CaptureFixture[str]) -> None:
     from scripts.simulate import main
 
-    args = ["--profile", "habil", "--seeds", "2", "--minutes", "0.5"]
+    args = ["--profile", "habil", "--seeds", "2", "--minutes", "0.5", "--max-level", "3"]
     main(args)
     serial = capsys.readouterr().out
     main([*args, "--jobs", "2"])

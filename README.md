@@ -12,6 +12,16 @@ Un sereno de época recorre una necrópolis en ruinas; la luz de su farol es lo 
 |------|---------|
 | ![Menú de inicio](docs/menu.png) | ![Partida con HUD](docs/gameplay.png) |
 
+## Progresión
+
+Hay tres niveles distintos:
+
+- **Nivel de juego** (arriba al centro, con su barra): qué tan adentro de la necrópolis estás. Sube al matar la cuota de enemigos del nivel, que crece con cada nivel. Define qué enemigos salen (arqueros desde el 3, lobos desde el 6, gólems desde el 8), cada cuánto y qué tan fuertes son (vida, daño y velocidad, con tope). Los niveles múltiplos de 10 son de jefe: no se pasan hasta matarlo.
+- **Nivel de jugador** (arriba a la derecha, barra de XP): sube juntando almas y da a elegir mejoras.
+- **Nivel de cada mejora**: cuántas veces se eligió.
+
+Los valores están en `game/wave_defs.py`. El timer es solo una estadística.
+
 ## Controles
 
 - **Menú:** clic o flechas + Enter (Jugar / Tienda), `T` abre la tienda.
@@ -60,13 +70,13 @@ La configuración de ruff, mypy y pytest está en `pyproject.toml`.
 Un bot juega solo, sin pantalla, para medir la dificultad de forma reproducible (semillas `0..N-1` y dt fijo: misma corrida, mismo resultado):
 
 ```bash
-python scripts/simulate.py --profile habil --seeds 10 --minutes 15
-python scripts/simulate.py --profile quieto --seeds 10 --minutes 3
-python scripts/simulate.py --profile habil --seeds 10 --minutes 20 --jobs 5  # en paralelo
+python scripts/simulate.py --profile habil --seeds 10
+python scripts/simulate.py --profile quieto --seeds 10 --max-level 6
+python scripts/simulate.py --profile habil --seeds 10 --jobs 5  # en paralelo
 ```
 
 - `quieto`: no se mueve. `habil`: se aleja de los enemigos cercanos y de los bordes, y junta gemas cuando no hay peligro.
-- Imprime por semilla tiempo sobrevivido, nivel y kills, la mediana, y si se cumplen los objetivos.
+- Imprime por semilla el **nivel de juego alcanzado** (y tiempo, nivel de jugador y kills), la mediana, y si se cumplen los objetivos. La partida termina al morir, al llegar a `--max-level` (por defecto, el nivel que el bot hábil nunca debería alcanzar) o al tope de seguridad `--minutes`.
 - Los objetivos, la prioridad de mejoras del bot y sus parámetros están en `game/sim_defs.py`.
 - Una corrida completa del bot hábil tarda ~1 min por semilla; en `pytest` solo corre un test corto de determinismo.
 
@@ -77,6 +87,7 @@ main.py          punto de entrada (loop asíncrono, requerido por pygbag)
 game/
   config.py      constantes y valores de balance
   state.py       lógica pura: GameState.update(dt), testeable sin pantalla
+  game_level.py  nivel de juego (cuota de kills, jefes); waves.py + wave_defs.py oleadas y escalado
   menu.py        pantallas (menú, partida, game over, tienda) y menús de opciones
   controls.py    eventos de teclado/mouse → acciones según la pantalla
   render.py      dibujado: Renderer.draw(screen, state) (+ render_hud/menus/shop)

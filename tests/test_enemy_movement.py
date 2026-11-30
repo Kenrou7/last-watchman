@@ -23,7 +23,7 @@ from game.obstacles import Obstacle, ObstacleMap
 from game.spawner import build_enemy
 from game.state import GameState
 from game.validation import DefinitionError
-from game.wave_defs import WAVES
+from game.waves import unlock_level
 
 DT = 1 / 60
 
@@ -111,9 +111,9 @@ def test_unknown_behavior_fails_validation():
         validate_behaviors(bad)
 
 
-def test_wolf_appears_from_minute_two():
-    assert all("wolf" not in w.weights for w in WAVES if w.start < 120)
-    assert any("wolf" in w.weights for w in WAVES if w.start == 120)
+def test_wolf_unlocks_at_game_level_six_and_golem_at_eight():
+    assert unlock_level("wolf") == 6
+    assert unlock_level("tank") == 8
 
 
 def test_wolf_is_slower_than_the_player():
@@ -126,33 +126,33 @@ def test_wolf_is_slower_than_the_player():
 
 
 def test_interceptor_aims_at_player_when_still():
-    wolf = build_enemy("wolf", 0, 0, 1.0)
+    wolf = build_enemy("wolf", 0, 0)
     assert intercept_target(wolf, WOLF, (1000, 500), (0, 0)) == (1000, 500)
 
 
 def test_interceptor_aims_ahead_of_moving_player():
-    wolf = build_enemy("wolf", 0, 0, 1.0)
+    wolf = build_enemy("wolf", 0, 0)
     tx, ty = intercept_target(wolf, WOLF, (1000, 500), (0, 300))
     assert tx == 1000
     assert ty > 500  # delante del jugador, que va hacia abajo
 
 
 def test_interceptor_lead_is_capped():
-    wolf = build_enemy("wolf", 0, 0, 1.0)
+    wolf = build_enemy("wolf", 0, 0)
     tx, ty = intercept_target(wolf, WOLF, (2000, 0), (0, 10_000))
     assert math.hypot(tx - 2000, ty) == pytest.approx(WOLF.max_lead)
 
 
 def test_interceptor_lead_never_exceeds_distance_so_it_can_bite():
-    wolf = build_enemy("wolf", 0, 0, 1.0)
+    wolf = build_enemy("wolf", 0, 0)
     tx, ty = intercept_target(wolf, WOLF, (50, 0), (0, 300))
     assert math.hypot(tx - 50, ty) == pytest.approx(50)
 
 
 def test_wolf_cuts_ahead_while_a_chaser_falls_behind():
     """Jugador corriendo hacia abajo: el lobo baja más que un perseguidor igual de rápido."""
-    wolf = build_enemy("wolf", 1000, 1000, 1.0)
-    chaser = build_enemy("wolf", 1000, 1000, 1.0)
+    wolf = build_enemy("wolf", 1000, 1000)
+    chaser = build_enemy("wolf", 1000, 1000)
     chaser.kind = "boss"  # el jefe persigue derecho; misma velocidad que el lobo
     step([wolf], context((1600, 1000), (0, 300)), 0.5)
     move_chaser = context((1600, 1000))  # sin velocidad: persecución pura
@@ -184,7 +184,7 @@ def test_surrounding_enemies_spread_around_the_player():
     player = (2000.0, 2000.0)
     enemies = []
     for i in range(8):
-        e = build_enemy("basic", 1300, 1900 + 25 * i, 1.0)
+        e = build_enemy("basic", 1300, 1900 + 25 * i)
         e.approach_x, e.approach_y = approach_direction(i)
         enemies.append(e)
     ctx = context(player)
@@ -202,7 +202,7 @@ def test_surrounding_enemies_spread_around_the_player():
 
 
 def golem_at(x: float, y: float) -> Enemy:
-    return build_enemy("tank", x, y, 1.0)
+    return build_enemy("tank", x, y)
 
 
 def test_charge_warns_and_stands_still_before_dashing():
@@ -293,7 +293,7 @@ def test_wolf_in_a_run_leads_a_moving_player(monkeypatch):
     s.set_obstacles(wall_map())
     monkeypatch.setattr(s, "_update_spawns", lambda _dt: None)
     p = s.player
-    wolf = build_enemy("wolf", p.x - 300, p.y, 1.0)  # dentro de la zona con vista precalculada
+    wolf = build_enemy("wolf", p.x - 300, p.y)  # dentro de la zona con vista precalculada
     s.enemies = [wolf]
     for _ in range(10):
         s.update(DT, (0, 1))  # el jugador baja
@@ -308,9 +308,9 @@ def test_surround_and_intercept_never_lead_out_of_the_map():
     """Jugador contra el borde derecho: el desvío y el adelanto no sacan a nadie del mapa."""
     ob = wall_map(size=2000)
     player = (1990.0, 1000.0)
-    skeleton = build_enemy("basic", 1700, 1000, 1.0)
+    skeleton = build_enemy("basic", 1700, 1000)
     skeleton.approach_x, skeleton.approach_y = 1.0, 0.0
-    wolf = build_enemy("wolf", 1700, 1100, 1.0)
+    wolf = build_enemy("wolf", 1700, 1100)
     step([skeleton, wolf], context(player, (300, 0), ob=ob), 5)
     for e in (skeleton, wolf):
         assert e.x <= 2000 - e.radius

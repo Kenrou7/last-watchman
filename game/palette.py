@@ -81,4 +81,6 @@ XP_BAR_BG: Color = (16, 34, 44)
 XP_BAR_FG: Color = SOUL
 BOSS_BAR_BG: Color = (24, 44, 34)
 BOSS_BAR_FG: Color = SPECTRAL
+LEVEL_BAR_BG: Color = STONE_DARK  # nivel de juego: qué tan adentro de la necrópolis
+LEVEL_BAR_FG: Color = BONE
 MAP_BORDER: Color = STONE_DARK

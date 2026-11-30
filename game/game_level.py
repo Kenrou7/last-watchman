@@ -1,0 +1,44 @@
+"""Nivel de juego: avance por cuota de kills y niveles de jefe. Sin dibujado.
+
+Es distinto del nivel del jugador (XP, game/xp.py) y del de cada mejora
+(game/upgrades.py). Define qué enemigos aparecen y qué tan fuertes son.
+"""
+
+from game.wave_defs import WaveDef
+from game.waves import EnemyScaling, is_boss_level, kill_quota, scaling_for_level, wave_for_level
+
+
+class GameLevel:
+    def __init__(self, level: int = 1) -> None:
+        self.level = level
+        self.kills = 0  # kills que cuentan para la cuota del nivel actual
+        self._refresh()
+
+    def _refresh(self) -> None:
+        self.wave: WaveDef = wave_for_level(self.level)
+        self.scaling: EnemyScaling = scaling_for_level(self.level)
+        self.quota = kill_quota(self.level)
+
+    @property
+    def boss_level(self) -> bool:
+        """En un nivel de jefe la cuota no cuenta: se pasa solo matando al jefe."""
+        return is_boss_level(self.level)
+
+    @property
+    def progress(self) -> float:
+        """0..1 hacia el próximo nivel (0 en un nivel de jefe hasta matarlo)."""
+        return 0.0 if self.boss_level else min(1.0, self.kills / self.quota)
+
+    def on_kill(self, is_boss: bool) -> bool:
+        """Registra una muerte. Devuelve True si el nivel subió."""
+        if self.boss_level:
+            if not is_boss:
+                return False
+        else:
+            self.kills += 1
+            if self.kills < self.quota:
+                return False
+        self.level += 1
+        self.kills = 0
+        self._refresh()
+        return True

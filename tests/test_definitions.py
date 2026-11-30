@@ -8,7 +8,7 @@ from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.upgrade_defs import UPGRADE_DEFS, UpgradeDef
 from game.upgrades import validate_effects
 from game.validation import DefinitionError
-from game.wave_defs import WAVES, WaveDef, validate_table
+from game.wave_defs import WAVES, QuotaDef, ScalingDef, WaveDef, validate_table
 from game.weapon_defs import WEAPON_DEFS, WeaponDef
 from game.weapons import validate_kinds
 
@@ -35,7 +35,8 @@ FIRST_WAVE = WAVES[0]
         (POWER, {"max_level": 0}, "max_level debe ser >= 1"),
         (POWER, {"value": 0}, "value debe ser > 0"),
         (FIRST_WAVE, {"spawn_interval": 0}, "spawn_interval debe ser > 0"),
-        (FIRST_WAVE, {"start": -1}, "start debe ser >= 0"),
+        (FIRST_WAVE, {"level": 0}, "level debe ser >= 1"),
+        (FIRST_WAVE, {"weights": {"boss": 1}}, "el jefe 'boss' no va en weights"),
         (FIRST_WAVE, {"weights": {}}, "weights vacío"),
         (FIRST_WAVE, {"weights": {"dragon": 1}}, "tipo de enemigo desconocido: 'dragon'"),
         (FIRST_WAVE, {"weights": {"basic": 0}}, r"weights\[basic\] debe ser > 0"),
@@ -72,9 +73,9 @@ def test_definitions_are_immutable():
         FIRST_WAVE.weights["basic"] = 99  # type: ignore[index]  # idem
 
 
-def test_wave_table_must_start_at_zero_and_be_sorted():
+def test_wave_table_must_start_at_level_one_and_be_sorted():
     validate_table(WAVES)
-    with pytest.raises(DefinitionError, match="empezar en 0"):
+    with pytest.raises(DefinitionError, match="debe ser el nivel 1"):
         validate_table(WAVES[1:])
     with pytest.raises(DefinitionError, match="no crecientes"):
         validate_table([WAVES[0], WAVES[2], WAVES[1]])
@@ -94,3 +95,17 @@ def test_unknown_weapon_kind_fails():
     bad = {"x": dataclasses.replace(BOLT, kind="laser")}
     with pytest.raises(DefinitionError, match="kind desconocido: 'laser'"):
         validate_kinds(bad)
+
+
+@pytest.mark.parametrize(
+    ("factory", "message"),
+    [
+        (lambda: QuotaDef(base=0, growth=1.2), "base debe ser >= 1"),
+        (lambda: QuotaDef(base=10, growth=0.9), "growth debe ser >= 1"),
+        (lambda: ScalingDef(-0.1, 0, 0, 290), "hp_per_level debe ser >= 0"),
+        (lambda: ScalingDef(0, 0, 0, 0), "speed_cap debe ser > 0"),
+    ],
+)
+def test_level_balance_is_validated(factory, message):
+    with pytest.raises(DefinitionError, match=message):
+        factory()

@@ -5,6 +5,9 @@ import random
 from game import config
 from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS
+from game.waves import EnemyScaling
+
+NO_SCALING = EnemyScaling()
 
 
 class Spawner:
@@ -59,16 +62,17 @@ def spawn_position(
     return x, y
 
 
-def build_enemy(kind: str, x: float, y: float, hp_mult: float) -> Enemy:
-    """Enemigo de tipo `kind` en (x, y). `hp_mult` (de la oleada) no afecta al jefe."""
+def build_enemy(kind: str, x: float, y: float, scaling: EnemyScaling = NO_SCALING) -> Enemy:
+    """Enemigo de tipo `kind` en (x, y), escalado según el nivel de juego (el jefe no escala)."""
     d = ENEMY_DEFS[kind]
+    s = NO_SCALING if d.is_boss else scaling
     enemy = Enemy(
         x,
         y,
-        d.speed,
+        s.speed(d.speed),
         d.radius,
-        d.damage,
-        hp=d.hp if d.is_boss else d.hp * hp_mult,
+        s.damage(d.damage),
+        hp=d.hp * s.hp_mult,
         flash_time=config.HIT_FLASH_TIME,
         kind=kind,
         xp=d.xp,

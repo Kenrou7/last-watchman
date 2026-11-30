@@ -1,12 +1,16 @@
-"""Tabla de oleadas (datos de balance).
+"""Niveles de juego: oleadas, cuota de kills, escalado de enemigos y jefes (datos de balance).
 
-Cada fila rige desde `start` (s) hasta la siguiente:
+El nivel de juego (qué tan adentro de la necrópolis estás) sube al cumplir una
+cuota de kills; es distinto del nivel del jugador (XP) y del de cada mejora.
+
+Cada fila de WAVES rige desde su `level` hasta la siguiente:
   spawn_interval: s entre apariciones
-  hp_mult:        multiplicador de vida de los enemigos que aparecen
-  weights:        probabilidad relativa de cada tipo (claves de ENEMY_DEFS)
+  weights:        probabilidad relativa de cada tipo (claves de ENEMY_DEFS).
+                  Un tipo se desbloquea en la primera fila que lo nombra.
 
-Después de la última fila la dificultad sigue creciendo cada ENDLESS_STEP
-segundos (modo infinito).
+Después de la última fila el intervalo sigue bajando por nivel (modo infinito).
+La vida, el daño y la velocidad de los enemigos crecen con el nivel según
+SCALING; la velocidad tiene tope para que siempre se pueda esquivar.
 """
 
 from collections.abc import Mapping, Sequence
@@ -24,68 +28,106 @@ from game.validation import (
 
 @dataclass(frozen=True)
 class WaveDef:
-    start: float
+    level: int
     spawn_interval: float
-    hp_mult: float
     weights: Mapping[str, float]
 
     def __post_init__(self) -> None:
-        owner = f"oleada start={self.start}"
-        require_non_negative(owner, start=self.start)
-        require_positive(owner, spawn_interval=self.spawn_interval, hp_mult=self.hp_mult)
+        owner = f"oleada nivel={self.level}"
+        require(self.level >= 1, owner, "level debe ser >= 1")
+        require_positive(owner, spawn_interval=self.spawn_interval)
         require(bool(self.weights), owner, "weights vacío")
         for kind, weight in self.weights.items():
             require_known(owner, "tipo de enemigo", kind, ENEMY_DEFS)
+            require(not ENEMY_DEFS[kind].is_boss, owner, f"el jefe {kind!r} no va en weights")
             require_positive(owner, **{f"weights[{kind}]": weight})
         # Inmutable como el resto de la definición.
         object.__setattr__(self, "weights", MappingProxyType(dict(self.weights)))
 
 
+@dataclass(frozen=True)
+class QuotaDef:
+    """Kills para pasar el nivel n: round(base * growth ** (n - 1))."""
+
+    base: float
+    growth: float
+
+    def __post_init__(self) -> None:
+        require(self.base >= 1, "cuota", "base debe ser >= 1")
+        require(self.growth >= 1, "cuota", "growth debe ser >= 1")
+
+
+@dataclass(frozen=True)
+class ScalingDef:
+    """Multiplicadores de los enemigos: 1 + per_level * (nivel - 1).
+
+    speed_cap: px/s; el escalado nunca lleva a un enemigo por encima de esto
+    (los que ya son más rápidos de base no aceleran, pero tampoco se frenan).
+    """
+
+    hp_per_level: float
+    damage_per_level: float
+    speed_per_level: float
+    speed_cap: float
+
+    def __post_init__(self) -> None:
+        owner = "escalado de enemigos"
+        require_non_negative(
+            owner,
+            hp_per_level=self.hp_per_level,
+            damage_per_level=self.damage_per_level,
+            speed_per_level=self.speed_per_level,
+        )
+        require_positive(owner, speed_cap=self.speed_cap)
+
+
 def validate_table(waves: Sequence[WaveDef]) -> None:
-    """La tabla arranca en 0 y está ordenada por `start`."""
+    """La tabla arranca en el nivel 1 y está ordenada por `level`."""
     require(bool(waves), "oleadas", "tabla vacía")
-    require(waves[0].start == 0, "oleadas", "la primera fila debe empezar en 0")
-    starts = [w.start for w in waves]
-    require(starts == sorted(set(starts)), "oleadas", f"starts no crecientes: {starts}")
+    require(waves[0].level == 1, "oleadas", "la primera fila debe ser el nivel 1")
+    levels = [w.level for w in waves]
+    require(levels == sorted(set(levels)), "oleadas", f"niveles no crecientes: {levels}")
 
 
 WAVES: list[WaveDef] = [
-    WaveDef(start=0, spawn_interval=1.5, hp_mult=1.0, weights={"basic": 1}),
+    WaveDef(level=1, spawn_interval=1.5, weights={"basic": 1}),
+    WaveDef(level=2, spawn_interval=1.2, weights={"basic": 3, "fast": 1}),
+    WaveDef(level=3, spawn_interval=1.0, weights={"basic": 3, "fast": 1, "archer": 0.4}),
+    WaveDef(level=5, spawn_interval=0.8, weights={"basic": 3, "fast": 2, "archer": 0.8}),
     WaveDef(
-        start=60, spawn_interval=1.0, hp_mult=1.2, weights={"basic": 3, "fast": 1, "archer": 0.4}
-    ),
-    WaveDef(
-        start=120,
+        level=6,
         spawn_interval=0.6,
-        hp_mult=1.5,
-        weights={"basic": 3, "fast": 2, "tank": 1, "archer": 0.8, "wolf": 0.8},
+        weights={"basic": 3, "fast": 2, "archer": 0.8, "wolf": 0.8},
     ),
     WaveDef(
-        start=180,
-        spawn_interval=0.4,
-        hp_mult=1.8,
+        level=8,
+        spawn_interval=0.45,
         weights={"basic": 2, "fast": 2, "tank": 1, "archer": 1, "wolf": 1},
     ),
     WaveDef(
-        start=240,
-        spawn_interval=0.3,
-        hp_mult=2.2,
+        level=11,
+        spawn_interval=0.35,
         weights={"basic": 2, "fast": 2, "tank": 2, "archer": 1.2, "wolf": 1.2},
     ),
 ]
 
-ENDLESS_STEP = 60.0  # s entre aumentos después de la última fila
-ENDLESS_INTERVAL_FACTOR = 0.85  # el intervalo se multiplica por esto en cada paso
-ENDLESS_HP_INCREMENT = 0.4  # se suma al hp_mult en cada paso
+ENDLESS_INTERVAL_FACTOR = 0.93  # el intervalo se multiplica por esto en cada nivel extra
 MIN_SPAWN_INTERVAL = 0.08
 
-BOSS_ID = "boss"
-BOSS_TIME = 300.0  # 5:00
+QUOTA = QuotaDef(base=10, growth=1.2)
+
+SCALING = ScalingDef(
+    hp_per_level=0.12,
+    damage_per_level=0.05,
+    speed_per_level=0.02,
+    speed_cap=290.0,  # por debajo del jugador (300)
+)
+
+BOSS_ID = "boss"  # placeholder hasta la carta 22
+BOSS_EVERY = 10  # los niveles múltiplos de esto son de jefe: no avanzan hasta matarlo
 
 validate_table(WAVES)
-require_positive(
-    "oleadas", ENDLESS_STEP=ENDLESS_STEP, MIN_SPAWN_INTERVAL=MIN_SPAWN_INTERVAL, BOSS_TIME=BOSS_TIME
-)
+require_positive("oleadas", MIN_SPAWN_INTERVAL=MIN_SPAWN_INTERVAL)
 require(0 < ENDLESS_INTERVAL_FACTOR <= 1, "oleadas", "ENDLESS_INTERVAL_FACTOR fuera de (0, 1]")
-require_non_negative("oleadas", ENDLESS_HP_INCREMENT=ENDLESS_HP_INCREMENT)
+require(BOSS_EVERY >= 2, "oleadas", "BOSS_EVERY debe ser >= 2")
 require(ENEMY_DEFS[BOSS_ID].is_boss, "oleadas", f"BOSS_ID {BOSS_ID!r} no es un jefe")

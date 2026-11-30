@@ -77,14 +77,17 @@ def test_coins_are_collected_like_gems():
     assert len(s.coins) == 1
 
 
-def test_summary_has_the_four_stats():
+def test_summary_has_the_run_stats():
     s = GameState(seed=0)
     s.elapsed, s.kills, s.run_coins = 125.7, 42, 9
     s.experience.level = 4
-    assert s.summary() == {"time": 125.7, "level": 4, "kills": 42, "coins": 9}
+    s.game_level.level = 7
+    assert s.summary() == {"time": 125.7, "level": 4, "game_level": 7, "kills": 42, "coins": 9}
     lines = summary_lines(s)
-    text = "\n".join(lines)
-    assert "02:05" in text and "4" in lines[1] and "42" in lines[2] and "9" in lines[3]
+    assert "02:05" in lines[0]
+    assert lines[1] == "Nivel de juego alcanzado: 7"
+    assert lines[2] == "Nivel de jugador: 4"
+    assert "42" in lines[3] and "9" in lines[4]
 
 
 def test_total_accumulates_across_restarts():

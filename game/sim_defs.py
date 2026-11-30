@@ -1,8 +1,8 @@
 """Parámetros del bot de simulación y objetivos de dificultad (datos).
 
 Los usa `scripts/simulate.py` (game/bot.py + game/simulation.py) para medir la
-dificultad sin que nadie juegue. Los objetivos son provisorios: las cartas de
-balance los van ajustando.
+dificultad sin que nadie juegue, en nivel de juego alcanzado. Los objetivos
+son provisorios: las cartas de balance los van ajustando.
 """
 
 from dataclasses import dataclass
@@ -49,20 +49,20 @@ class BotDef:
 
 @dataclass(frozen=True)
 class DifficultyTargets:
-    """Objetivos de dificultad, en segundos sobrevividos."""
+    """Objetivos de dificultad, en nivel de juego alcanzado."""
 
-    idle_max: float  # el bot quieto muere antes de esto
-    skilled_median_min: float  # mediana del bot hábil entre min y max
-    skilled_median_max: float
-    skilled_never: float  # ninguna semilla del bot hábil llega a esto
+    idle_max: int  # el bot quieto muere antes de llegar a este nivel
+    skilled_median_min: int  # mediana del bot hábil entre min y max
+    skilled_median_max: int
+    skilled_never: int  # ninguna semilla del bot hábil llega a este nivel
 
     def __post_init__(self) -> None:
         owner = "objetivos de dificultad"
         require_positive(owner, idle_max=self.idle_max, skilled_never=self.skilled_never)
         require(
-            0 < self.skilled_median_min <= self.skilled_median_max <= self.skilled_never,
+            0 < self.skilled_median_min <= self.skilled_median_max < self.skilled_never,
             owner,
-            "se espera 0 < skilled_median_min <= skilled_median_max <= skilled_never",
+            "se espera 0 < skilled_median_min <= skilled_median_max < skilled_never",
         )
 
 
@@ -86,11 +86,13 @@ BOT = BotDef(
     ),
 )
 
+SIM_MAX_TIME = 60 * 60.0  # s; tope de seguridad por si una partida no avanza ni termina
+
 TARGETS = DifficultyTargets(
-    idle_max=120.0,
-    skilled_median_min=6 * 60.0,
-    skilled_median_max=12 * 60.0,
-    skilled_never=20 * 60.0,
+    idle_max=4,
+    skilled_median_min=8,
+    skilled_median_max=15,
+    skilled_never=30,
 )
 
-require_positive("simulación", SIM_DT=SIM_DT)
+require_positive("simulación", SIM_DT=SIM_DT, SIM_MAX_TIME=SIM_MAX_TIME)

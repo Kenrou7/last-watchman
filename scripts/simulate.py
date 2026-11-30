@@ -2,12 +2,12 @@
 
 Uso (ver README → "Simulación de dificultad"):
 
-    python scripts/simulate.py --profile habil --seeds 10 --minutes 15
-    python scripts/simulate.py --profile quieto --seeds 10 --minutes 3
-    python scripts/simulate.py --profile habil --seeds 10 --minutes 20 --jobs 5
+    python scripts/simulate.py --profile habil --seeds 10
+    python scripts/simulate.py --profile quieto --seeds 10 --max-level 6
+    python scripts/simulate.py --profile habil --seeds 10 --jobs 5
 
-Imprime por semilla el tiempo sobrevivido, el nivel y los kills, la mediana y si
-se cumplen los objetivos de game/sim_defs.py. Semillas 0..N-1 y dt fijo:
+Imprime por semilla el nivel de juego alcanzado (y tiempo, nivel de jugador y
+kills), la mediana y si se cumplen los objetivos de game/sim_defs.py. Semillas 0..N-1 y dt fijo:
 la misma corrida da siempre el mismo resultado.
 """
 
@@ -22,12 +22,12 @@ from functools import partial
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game.bot import PROFILES  # noqa: E402 - después de ajustar sys.path
-from game.sim_defs import TARGETS  # noqa: E402
+from game.sim_defs import SIM_MAX_TIME, TARGETS  # noqa: E402
 from game.simulation import (  # noqa: E402
     RunResult,
     check_idle,
     check_skilled,
-    median_time,
+    median_level,
     run_bot,
 )
 
@@ -41,50 +41,63 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", choices=sorted(PROFILES), default="habil")
     parser.add_argument("--seeds", type=int, default=10, help="cantidad de semillas (0..N-1)")
-    parser.add_argument("--minutes", type=float, default=15.0, help="tope de cada partida")
+    parser.add_argument(
+        "--max-level",
+        type=int,
+        default=TARGETS.skilled_never,
+        help="la partida termina al llegar a este nivel de juego",
+    )
+    parser.add_argument(
+        "--minutes",
+        type=float,
+        default=SIM_MAX_TIME / 60,
+        help="tope de seguridad de cada partida",
+    )
     parser.add_argument(
         "--jobs", type=int, default=1, help="procesos en paralelo (no cambia los resultados)"
     )
     args = parser.parse_args(argv)
-    if args.seeds < 1 or args.minutes <= 0 or args.jobs < 1:
-        parser.error("--seeds y --jobs deben ser >= 1 y --minutes > 0")
+    if args.seeds < 1 or args.jobs < 1 or args.max_level < 2 or args.minutes <= 0:
+        parser.error("--seeds y --jobs deben ser >= 1, --max-level >= 2 y --minutes > 0")
     return args
 
 
-def report(profile: str, results: list[RunResult], max_time: float) -> list[str]:
+def report(profile: str, results: list[RunResult], max_level: int) -> list[str]:
     """Imprime la tabla y devuelve los objetivos incumplidos."""
-    print(f"perfil {profile} · tope {fmt_time(max_time)}")
-    print("semilla  tiempo  nivel  kills  murió")
+    print(f"perfil {profile} · tope nivel de juego {max_level}")
+    print("semilla  nv.juego  tiempo  nv.jugador  kills  murió")
     for r in results:
         died = "sí" if r.died else "no"
-        print(f"{r.seed:7d}  {fmt_time(r.time)}  {r.level:5d}  {r.kills:5d}  {died}")
-    print(f"mediana  {fmt_time(median_time(results))}")
+        print(
+            f"{r.seed:7d}  {r.game_level:8d}  {fmt_time(r.time)}  {r.level:10d}  "
+            f"{r.kills:5d}  {died}"
+        )
+    print(f"mediana  {median_level(results):8g}")
     if profile == "quieto":
         return check_idle(results, TARGETS)
-    if max_time < TARGETS.skilled_never:
+    if max_level < TARGETS.skilled_never:
         print(
-            f"(con tope {fmt_time(max_time)} no se puede verificar 'ninguna llega a "
-            f"{fmt_time(TARGETS.skilled_never)}')"
+            f"(con tope nivel {max_level} no se puede verificar 'ninguna llega al nivel "
+            f"{TARGETS.skilled_never}')"
         )
     return check_skilled(results, TARGETS)
 
 
-def run_seed(profile: str, max_time: float, seed: int) -> RunResult:
+def run_seed(profile: str, max_level: int, max_time: float, seed: int) -> RunResult:
     """Una partida con un bot nuevo (función de módulo: se puede mandar a otro proceso)."""
-    return run_bot(PROFILES[profile](), seed, max_time)
+    return run_bot(PROFILES[profile](), seed, max_level, max_time)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    max_time = args.minutes * 60
-    run = partial(run_seed, args.profile, max_time)
+    run = partial(run_seed, args.profile, args.max_level, args.minutes * 60)
     seeds = range(args.seeds)
     if args.jobs == 1:
         results = [run(seed) for seed in seeds]
     else:
         with ProcessPoolExecutor(args.jobs) as pool:
             results = list(pool.map(run, seeds))
-    fails = report(args.profile, results, max_time)
+    fails = report(args.profile, results, args.max_level)
     for f in fails:
         print(f"✗ objetivo: {f}")
     if not fails:

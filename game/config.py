@@ -61,6 +61,10 @@ UPGRADE_CARD_GAP = 40
 BOSS_BAR_W = 600
 BOSS_BAR_H = 16
 
+# Nivel de juego (barra arriba al centro del HUD)
+LEVEL_BAR_W = 180
+LEVEL_BAR_H = 6
+
 # Monedas (probabilidades por tipo en game/enemy_defs.py)
 COIN_RADIUS = 7
 MAX_COINS = 100  # si hay más en el piso, se fusionan como las gemas

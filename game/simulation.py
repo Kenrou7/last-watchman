@@ -1,6 +1,7 @@
 """Corre partidas completas con un bot, con dt y semilla fijos. Sin pantalla.
 
 Lo usa `scripts/simulate.py`; ver README → "Simulación de dificultad".
+La dificultad se mide en nivel de juego alcanzado (no en tiempo).
 """
 
 import statistics
@@ -8,23 +9,26 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from game.bot import Bot
-from game.sim_defs import SIM_DT, DifficultyTargets
+from game.sim_defs import SIM_DT, SIM_MAX_TIME, DifficultyTargets
 from game.state import GameState
 
 
 @dataclass(frozen=True)
 class RunResult:
     seed: int
-    time: float  # s sobrevividos (o el tope si no murió)
-    level: int
+    game_level: int  # nivel de juego alcanzado
+    time: float  # s sobrevividos (estadística)
+    level: int  # nivel del jugador
     kills: int
     died: bool
 
 
-def run_bot(bot: Bot, seed: int, max_time: float, dt: float = SIM_DT) -> RunResult:
-    """Juega una partida hasta morir o llegar a `max_time` segundos."""
+def run_bot(
+    bot: Bot, seed: int, max_level: int, max_time: float = SIM_MAX_TIME, dt: float = SIM_DT
+) -> RunResult:
+    """Juega una partida hasta morir, llegar al nivel de juego `max_level` o a `max_time` s."""
     state = GameState(seed=seed)
-    while not state.game_over and state.elapsed < max_time:
+    while not state.game_over and state.game_level.level < max_level and state.elapsed < max_time:
         if state.choosing:
             assert state.upgrades.offer is not None  # choosing implica oferta
             state.choose(bot.pick_upgrade(state.upgrades.offer))
@@ -32,6 +36,7 @@ def run_bot(bot: Bot, seed: int, max_time: float, dt: float = SIM_DT) -> RunResu
         state.update(dt, bot.steer(state))
     return RunResult(
         seed=seed,
+        game_level=state.game_level.level,
         time=state.elapsed,
         level=state.experience.level,
         kills=state.kills,
@@ -39,26 +44,26 @@ def run_bot(bot: Bot, seed: int, max_time: float, dt: float = SIM_DT) -> RunResu
     )
 
 
-def median_time(results: Sequence[RunResult]) -> float:
-    return statistics.median(r.time for r in results)
+def median_level(results: Sequence[RunResult]) -> float:
+    return statistics.median(r.game_level for r in results)
 
 
 def check_idle(results: Sequence[RunResult], targets: DifficultyTargets) -> list[str]:
     """Objetivos incumplidos por el bot quieto (lista vacía = cumple)."""
-    late = [r.seed for r in results if r.time >= targets.idle_max]
-    return [f"sobrevive {targets.idle_max:.0f}s o más (semillas {late})"] if late else []
+    far = [r.seed for r in results if r.game_level >= targets.idle_max]
+    return [f"llega al nivel {targets.idle_max} o más (semillas {far})"] if far else []
 
 
 def check_skilled(results: Sequence[RunResult], targets: DifficultyTargets) -> list[str]:
     """Objetivos incumplidos por el bot hábil (lista vacía = cumple)."""
     fails = []
-    med = median_time(results)
+    med = median_level(results)
     if not targets.skilled_median_min <= med <= targets.skilled_median_max:
         fails.append(
-            f"mediana {med:.0f}s fuera de "
-            f"[{targets.skilled_median_min:.0f}, {targets.skilled_median_max:.0f}]s"
+            f"mediana nivel {med:g} fuera de "
+            f"[{targets.skilled_median_min}, {targets.skilled_median_max}]"
         )
-    long = [r.seed for r in results if r.time >= targets.skilled_never]
-    if long:
-        fails.append(f"llega a {targets.skilled_never:.0f}s (semillas {long})")
+    far = [r.seed for r in results if r.game_level >= targets.skilled_never]
+    if far:
+        fails.append(f"llega al nivel {targets.skilled_never} (semillas {far})")
     return fails
