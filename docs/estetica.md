@@ -11,15 +11,18 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Jugador | sereno con capa marrón, gorra y farol ámbar | `art_items.sereno` |
 | Proyectil | chispa del farol (núcleo claro + halo ámbar) | `art_items.spark` |
 | Básico | esqueleto | `art_enemies.skeleton` |
+| Arquero | esqueleto con arco tensado | `art_enemies.archer` |
 | Rápido | murciélago | `art_enemies.bat` |
 | Tanque | gólem de lápidas | `art_enemies.golem` |
 | Jefe | Lich (corona y túnica, aura espectral) | `art_enemies.lich` |
+| Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
+| Aviso de disparo | anillo magenta alrededor del enemigo | `art_items.attack_warning` |
 | Gema de XP | fragmento de alma cian; fusionada: azul y más grande | `art_items.soul_shard` |
 | Moneda | oro viejo | `art_items.old_coin` |
 | Mapa | piedra y pasto oscuro, lápidas, huesos, grietas, flores muertas | `art_world.ground_tile` |
 | Niebla | lo lejos del farol se oscurece y enfría | `art_world.light_map` |
 
-Los enemigos que vengan siguen la misma línea: arquero esqueleto, lobo espectral, élites con aura verde espectral.
+Los enemigos que vengan siguen la misma línea: lobo espectral, élites con aura verde espectral.
 
 ## Paleta
 
@@ -29,6 +32,7 @@ Todos los colores viven en `game/palette.py`. Ningún otro módulo define colore
 - **Piedra:** gris-violácea (`STONE`, `STONE_DARK`, `STONE_LIGHT`).
 - **Farol / jugador:** cálidos (ámbar `LAMP_GLOW`, capa `COAT`). Lo cálido es del jugador.
 - **Peligro:** fríos (hueso `BONE`, violeta `BAT_VIOLET` / `LICH_ROBE`, verde espectral `SPECTRAL`).
+- **Ataques enemigos:** magenta maldito (`CURSE`, `CURSE_GLOW`, `CURSE_WARN`). Es exclusivo de proyectiles enemigos y avisos de disparo: ningún enemigo, suelo ni botín lo usa, así se ven siempre.
 - **Puntos:** cian (`SOUL`, almas/XP) y oro (`GOLD`, monedas). Ningún enemigo usa cian ni oro brillante.
 - **Interfaz:** texto hueso cálido (`TEXT`), paneles de piedra oscura (`PANEL`), selección y título en ámbar (`ACCENT`).
 
@@ -36,6 +40,7 @@ Todos los colores viven en `game/palette.py`. Ningún otro módulo define colore
 
 Cada tipo se reconoce por la forma, no solo por el color:
 - esqueleto: cráneo grande + costillas, vertical;
+- arquero: el esqueleto con un arco a un costado;
 - murciélago: ancho, alas en punta;
 - gólem: bloque de lápidas, macizo y cuadrado;
 - Lich: triángulo de túnica con corona y aura;
@@ -48,7 +53,7 @@ Cada tipo se reconoce por la forma, no solo por el color:
 3. **Tamaño a partir del radio de colisión.** Las funciones de arte reciben el radio de la entidad y dibujan proporcional a él, así el sprite coincide con el hitbox.
 4. **Impacto = silueta.** El parpadeo de impacto usa la silueta pre-renderizada (`Sprite.flash`, color `HIT_FLASH`), igual para enemigos y jugador.
 5. **Luz.** Una sola superficie pre-renderizada (`light_map`) que multiplica la escena (`BLEND_RGB_MULT`), centrada en el jugador; las franjas que no cubre se oscurecen con `FOG`.
-6. **Lo que se tiene que ver siempre va después de la luz:** jugador, chispas, botín y (carta 18) proyectiles enemigos. Los enemigos y el suelo van antes, así la niebla los oscurece.
+6. **Lo que se tiene que ver siempre va después de la luz:** jugador, chispas, botín, proyectiles enemigos y avisos de disparo. Los enemigos y el suelo van antes, así la niebla los oscurece.
 7. **Suelo en tiles** (`config.GROUND_TILE`, `GROUND_VARIANTS` variantes por semilla) con un margen libre en el borde para que no haya costuras.
 
 ## Agregar un enemigo nuevo
