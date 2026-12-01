@@ -137,9 +137,17 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy ${{ env.BUILD_DIR }} --project-name=${{ env.PAGES_PROJECT }} --branch=${{ github.ref_name }}
       - name: URL publicada
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
         run: |
-          echo "Deploy: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Alias de la rama: ${{ steps.deploy.outputs.pages-deployment-alias-url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deploy: $DEPLOY_URL" >> "$GITHUB_STEP_SUMMARY"
+          # En main Cloudflare no devuelve alias: la rama de producción es el dominio raíz.
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "Producción: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Preview de la rama: $ALIAS_URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
