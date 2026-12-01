@@ -1,12 +1,12 @@
 # RPG survival game
 
-Survivors-like en Python con Pygame, publicado en GitHub Pages con pygbag. Lo desarrolla un agente con claude-agent-kit en modo `dev`.
+Survivors-like en Python con Pygame, publicado en GitHub Pages con pygbag. Lo desarrolla un agente con Kanbot en modo `dev`.
 
 - Board: `RPG survival game` · https://trello.com/b/ca3F2HHW/rpg-survival-game
 - Configuración del agente: `.agent/config.toml`.
 - Juego publicado: cada push a `main` publica en GitHub Pages (carta 02).
 
-@~/.claude/skills/agent-kit/rules/dev.md
+Las reglas del modo `dev` de Kanbot te las inyecta el despachador en el system prompt.
 
 ---
 
@@ -14,7 +14,7 @@ Survivors-like en Python con Pygame, publicado en GitHub Pages con pygbag. Lo de
 
 - **Dependencias entre cartas:** las cartas de To do tienen una línea `**Depende de:** NN, NN`. Una dependencia está cumplida si esa carta está en To test, Testing o Done.
 - **Comentarios viejos:** hasta la migración al kit, el agente comentaba desde la cuenta de Dani firmando con `🤖`. Esos comentarios son del agente, no de Dani.
-- **`wip/` viejo:** hay archivos de estado de cartas ya cerradas (marcados `CERRADA`) y temporales de antes de que se pudiera borrar. Si la carta de un archivo ya está en To test, Testing o Done, borralo. `wip/t.py` ya no se usa: Trello va por `agent-kit trello`.
+- **Trello:** solo por `kanbot trello`. `wip/t.py` y el MCP de Trello ya no se usan: publicarían con la cuenta de Dani.
 - **Cobertura (modo ocioso):** `pytest --cov=game --cov-report=term-missing`. `test_update_with_max_enemies_is_fast` es sensible a la carga de la máquina y a `--cov`: deseleccionalo localmente; CI lo corre.
 - **Navegador:** `python scripts/web_smoke.py` es el smoke test con Playwright.
 - **Lint y tipos:** `python -m ruff check .` y `python -m mypy` (sin argumentos: usa la config de `pyproject.toml`, incluye tests/).

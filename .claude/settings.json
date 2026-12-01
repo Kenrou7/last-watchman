@@ -2,9 +2,9 @@
   "permissions": {
     "allow": ["Edit", "Write", "Bash(git:*)", "Bash(python:*)", "Bash(python3:*)",
               "Bash(pip:*)", "Bash(pytest:*)", "Bash(pygbag:*)", "Bash(gh:*)",
-              "Bash(agent-kit:*)"],
+              "Bash(kanbot:*)"],
     "deny": ["Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(rm -rf:*)",
-             "Read(./.env)", "Read(~/.config/claude-agent/**)",
+             "Read(./.env)", "Read(~/.config/kanbot/**)",
              "Bash(env)", "Bash(printenv:*)"]
   }
 }
