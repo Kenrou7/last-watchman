@@ -76,7 +76,7 @@ def test_choice_number_beyond_offer_does_nothing():
     assert s.choosing and s.upgrades.pending == 1
 
 
-def test_restart_key_on_game_over_starts_a_new_run():
+def test_restart_key_on_game_over_continues_the_run():
     s = game_over_state()
     handle_event(s, key(pygame.K_r))
     assert s.screen is Screen.PLAYING

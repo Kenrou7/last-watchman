@@ -72,6 +72,7 @@ MAX_COINS = 100  # si hay más en el piso, se fusionan como las gemas
 # Guardado (game/save.py)
 SAVE_KEY = "survivor_save_v1"  # clave de localStorage en el navegador
 SAVE_FILE = "save.json"  # archivo en desktop, relativo a donde se corre el juego
+CHECKPOINT_NOTICE_TIME = 2.5  # s que se ve "Punto de guardado" al vencer un jefe
 
 # Tienda de mejoras permanentes (definiciones en game/shop_defs.py)
 SHOP_ROW_W = 640
@@ -79,7 +80,7 @@ SHOP_ROW_H = 70
 SHOP_ROW_GAP = 12
 
 # Menú de inicio y pausa
-MENU_BUTTON_W = 320
+MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
 CONTROLS_TEXT = "WASD o flechas: moverse · las armas disparan solas · Esc o P: pausa"

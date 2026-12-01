@@ -94,3 +94,12 @@ def _draw_boss_bar(screen: pygame.Surface, fight: BossFight, font: pygame.font.F
     pygame.draw.rect(screen, pal.TEXT, bar, 1)
     name = font.render(fight.spec.label, True, pal.TEXT)
     screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
+
+
+CHECKPOINT_TEXT = "Punto de guardado"
+
+
+def draw_checkpoint_notice(screen: pygame.Surface, font: pygame.font.Font) -> None:
+    """Aviso breve al vencer un jefe, debajo de la barra de nivel."""
+    label = font.render(CHECKPOINT_TEXT, True, pal.ACCENT)
+    screen.blit(label, label.get_rect(midtop=(screen.get_width() // 2, 96)))

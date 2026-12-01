@@ -21,7 +21,7 @@ from game.input import (
     SHOP_KEYS,
     is_restart_key,
 )
-from game.menu import MenuOption, PauseOption, Screen
+from game.menu import ConfirmOption, MenuOption, PauseOption, Screen
 from game.state import GameState
 from game.ui import menu_button_rects, shop_row_rects, upgrade_card_rects
 
@@ -99,7 +99,21 @@ def _handle_game_over(state: GameState, event: pygame.event.Event) -> None:
     elif _is_key(event, MENU_KEYS):
         state.show_menu()
     elif event.type == pygame.KEYDOWN and is_restart_key(event.key):
-        state.restart()
+        state.continue_run()  # al morir se guardó el progreso: se sigue desde el punto de guardado
+
+
+def _handle_confirm_new(state: GameState, event: pygame.event.Event) -> None:
+    """ "¿Partida nueva?": Esc o Cancelar vuelven al menú sin borrar nada."""
+    if _is_key(event, MENU_KEYS):
+        state.show_menu()
+        return
+    menu = state.confirm_menu
+    _navigate(
+        event,
+        menu,
+        _button_rects(len(menu.items)),
+        lambda i: _CONFIRM_ACTIONS[menu.items[i]](state),
+    )
 
 
 # --- Partida: pausa y mejoras ------------------------------------------------
@@ -154,8 +168,13 @@ def _handle_shop(state: GameState, event: pygame.event.Event) -> None:
 
 
 _MENU_ACTIONS: dict[MenuOption, Callable[[GameState], None]] = {
-    MenuOption.PLAY: GameState.restart,
+    MenuOption.CONTINUE: GameState.continue_run,
+    MenuOption.PLAY: GameState.play,
     MenuOption.SHOP: GameState.open_shop,
+}
+_CONFIRM_ACTIONS: dict[ConfirmOption, Callable[[GameState], None]] = {
+    ConfirmOption.CANCEL: GameState.show_menu,
+    ConfirmOption.CONFIRM: GameState.new_game,
 }
 _PAUSE_ACTIONS: dict[PauseOption, Callable[[GameState], None]] = {
     PauseOption.RESUME: GameState.toggle_pause,
@@ -167,4 +186,5 @@ _HANDLERS: dict[Screen, Callable[[GameState, pygame.event.Event], None]] = {
     Screen.PLAYING: _handle_playing,
     Screen.GAME_OVER: _handle_game_over,
     Screen.SHOP: _handle_shop,
+    Screen.CONFIRM_NEW: _handle_confirm_new,
 }

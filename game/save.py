@@ -2,32 +2,45 @@
 
 `SaveStore` expone una interfaz única (`load()` / `save(data)`) sobre un
 backend de texto: `localStorage` del navegador en pygbag, un archivo JSON en
-desktop y uno en memoria para los tests. El JSON lleva `version` para poder
-migrarlo más adelante.
+desktop y uno en memoria para los tests. El JSON lleva `version`; los formatos
+viejos se migran al cargar (`MIGRATIONS`).
+
+Además del perfil (monedas y tienda) lleva, opcionales, el punto de guardado y
+el progreso del jugador (game/progress.py).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
-se arranca con uno nuevo, sin romper el juego.
+se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
+progreso están mal, se descarta esa parte y el perfil se conserva.
 """
 
 import json
 import logging
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
 from game import config
+from game.progress import Checkpoint, RunProgress
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 1
+SAVE_VERSION = 2
 
 
 @dataclass
 class SaveData:
     coins: int = 0
     shop_levels: dict[str, int] = field(default_factory=dict)
+    checkpoint: Checkpoint | None = None  # último jefe vencido
+    progress: RunProgress | None = None  # nivel, XP, mejoras y armas del jugador
     version: int = SAVE_VERSION
+
+    def clear_run(self) -> None:
+        """Partida nueva: borra punto de guardado y progreso; monedas y tienda quedan."""
+        self.checkpoint = None
+        self.progress = None
 
 
 class CorruptSave(ValueError):
@@ -85,28 +98,83 @@ def _non_negative_int(value: object, name: str) -> int:
     return value
 
 
+def _migrate_v1(raw: dict[str, Any]) -> dict[str, Any]:
+    """v1 → v2: suma punto de guardado y progreso, todavía vacíos."""
+    return {**raw, "version": 2, "checkpoint": None, "progress": None}
+
+
+# versión de origen → función que la lleva a la siguiente
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: _migrate_v1}
+
+
+def migrate(raw: dict[str, Any]) -> dict[str, Any]:
+    """Lleva un guardado de cualquier versión conocida a SAVE_VERSION."""
+    while (version := raw.get("version")) != SAVE_VERSION:
+        if version not in MIGRATIONS:
+            raise CorruptSave(f"versión desconocida: {version!r}")
+        log.info("Guardado v%s: se migra", version)
+        raw = MIGRATIONS[version](raw)
+    return raw
+
+
+def _optional(raw: object, build: Callable[[dict[str, Any]], Any], name: str) -> Any:
+    """Arma una parte opcional; si está corrupta se descarta (None) y se loguea."""
+    if raw is None:
+        return None
+    try:
+        if not isinstance(raw, dict):
+            raise TypeError(f"no es un objeto: {raw!r}")
+        return build(raw)
+    except (TypeError, ValueError) as e:  # clave de más o de menos, tipo o rango inválido
+        log.warning("%s corrupto (%s): se descarta, el perfil se conserva", name, e)
+        return None
+
+
+def _progress(raw: dict[str, Any]) -> RunProgress:
+    upgrades, weapons = raw.get("upgrades", {}), raw.get("weapons")
+    if not isinstance(upgrades, dict) or not isinstance(weapons, list):
+        raise TypeError("upgrades tiene que ser un objeto y weapons una lista")
+    return RunProgress(**{**raw, "upgrades": dict(upgrades), "weapons": tuple(weapons)})
+
+
 def parse(text: str) -> SaveData:
-    """Texto JSON → SaveData. Falla con CorruptSave si algo no cierra."""
+    """Texto JSON → SaveData. Falla con CorruptSave si el perfil no cierra."""
     try:
         raw = json.loads(text)
     except json.JSONDecodeError as e:
         raise CorruptSave(f"JSON inválido: {e}") from e
     if not isinstance(raw, dict):
         raise CorruptSave("el guardado no es un objeto JSON")
-    if raw.get("version") != SAVE_VERSION:
-        raise CorruptSave(f"versión desconocida: {raw.get('version')!r}")
+    raw = migrate(raw)
     levels = raw.get("shop_levels", {})
     if not isinstance(levels, dict):
         raise CorruptSave("shop_levels no es un objeto")
     return SaveData(
         coins=_non_negative_int(raw.get("coins", 0), "coins"),
         shop_levels={str(k): _non_negative_int(v, f"shop_levels.{k}") for k, v in levels.items()},
+        checkpoint=_optional(raw.get("checkpoint"), lambda d: Checkpoint(**d), "Punto de guardado"),
+        progress=_optional(raw.get("progress"), _progress, "Progreso del jugador"),
     )
 
 
 def dump(data: SaveData) -> str:
+    cp, pr = data.checkpoint, data.progress
     return json.dumps(
-        {"version": data.version, "coins": data.coins, "shop_levels": data.shop_levels},
+        {
+            "version": data.version,
+            "coins": data.coins,
+            "shop_levels": data.shop_levels,
+            "checkpoint": None if cp is None else {"boss_level": cp.boss_level},
+            "progress": None
+            if pr is None
+            else {
+                "player_level": pr.player_level,
+                "xp": pr.xp,
+                "upgrades": dict(pr.upgrades),
+                "weapons": list(pr.weapons),
+                "pending_choices": pr.pending_choices,
+            },
+        },
         sort_keys=True,
     )
 

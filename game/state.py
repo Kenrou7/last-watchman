@@ -3,8 +3,8 @@
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
 (game_level.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
-(shop.py, guardada con save.py) y menús (menu.py). Acá solo se guarda el
-estado de la partida y se llama a cada uno.
+(shop.py, guardada con save.py), punto de guardado y progreso (progress.py)
+y menús (menu.py). Acá solo se guarda el estado de la partida y se llama a cada uno.
 """
 
 import random
@@ -22,12 +22,13 @@ from game.game_level import GameLevel
 from game.horde import Horde
 from game.level_up import LevelUpChoices
 from game.loot import Coin
-from game.menu import MenuOption, PauseOption, Screen, Selection
+from game.menu import ConfirmOption, MenuOption, PauseOption, Screen, Selection
 from game.navigation import FlowField, clear_line
 from game.obstacle_gen import generate as generate_obstacles
 from game.obstacles import ObstacleMap
 from game.pickups import collect_pickups
 from game.player import Player
+from game.progress import Checkpoint, restore, snapshot
 from game.save import MemoryStorage, SaveStore
 from game.shop import apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
@@ -50,12 +51,13 @@ class GameState:
         self.store = store if store is not None else SaveStore(MemoryStorage())
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
         self.shop = Selection(list(SHOP_DEFS))
-        self.main_menu = Selection(list(MenuOption))
+        self.main_menu = Selection(self._menu_options())
+        self.confirm_menu = Selection(list(ConfirmOption))
         self.pause_menu = Selection(list(PauseOption))
         self.restart()
 
-    def restart(self) -> None:
-        """Empieza una partida nueva."""
+    def restart(self, game_level: int = 1) -> None:
+        """Empieza una partida desde cero en ese nivel de juego (no toca el guardado)."""
         self.screen = Screen.PLAYING
         self.paused = False
         self.elapsed = 0.0  # solo estadística: la dificultad la da el nivel de juego
@@ -83,7 +85,8 @@ class GameState:
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
-        self.game_level = GameLevel()
+        self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
+        self.game_level = GameLevel(game_level)
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
         self.camera.follow(self.player.x, self.player.y)
 
@@ -101,6 +104,7 @@ class GameState:
         if self.screen is not Screen.PLAYING or self.paused or self.choosing:
             return
         self.elapsed += dt
+        self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
 
         p = self.player
         p.tick(dt)
@@ -134,8 +138,56 @@ class GameState:
         self._bank_run_coins()
 
     def _bank_run_coins(self) -> None:
+        """Al morir o abandonar: deposita las monedas y guarda el progreso."""
         self.profile.coins += self.run_coins
+        self._save_progress()
+
+    # --- Punto de guardado y progreso (game/progress.py) -----------------------
+
+    def _save_progress(self) -> None:
+        self.profile.progress = snapshot(self.experience, self.upgrades, self.weapons)
         self.store.save(self.profile)
+
+    def _on_boss_defeated(self, boss_level: int) -> None:
+        self.profile.checkpoint = Checkpoint(boss_level)
+        self.checkpoint_notice = config.CHECKPOINT_NOTICE_TIME
+        self._save_progress()
+
+    @property
+    def has_progress(self) -> bool:
+        return self.profile.progress is not None or self.profile.checkpoint is not None
+
+    @property
+    def continue_level(self) -> int:
+        """Nivel de juego donde arranca "Continuar": el siguiente al último jefe vencido."""
+        cp = self.profile.checkpoint
+        return 1 if cp is None else cp.next_level
+
+    def continue_run(self) -> None:
+        """Arranca con todo el progreso guardado, vida llena y sin enemigos."""
+        self.restart(self.continue_level)
+        if self.profile.progress is not None:
+            self.weapons = restore(
+                self.profile.progress, self.player, self.experience, self.upgrades
+            )
+
+    def play(self) -> None:
+        """Botón "Jugar" / "Partida nueva": con progreso guardado pide confirmación."""
+        if self.has_progress:
+            self.screen = Screen.CONFIRM_NEW
+            self.confirm_menu.reset()
+        else:
+            self.restart()
+
+    def new_game(self) -> None:
+        """Borra punto de guardado y progreso (no monedas ni tienda) y empieza de cero."""
+        self.profile.clear_run()
+        self.store.save(self.profile)
+        self.restart()
+
+    def _menu_options(self) -> list[MenuOption]:
+        options = [MenuOption.PLAY, MenuOption.SHOP]
+        return [MenuOption.CONTINUE, *options] if self.has_progress else options
 
     # --- Enemigos (game/horde.py) ----------------------------------------------
 
@@ -211,7 +263,7 @@ class GameState:
 
     def show_menu(self) -> None:
         self.screen = Screen.MENU
-        self.main_menu.reset()
+        self.main_menu = Selection(self._menu_options())
 
     def open_shop(self) -> None:
         self.screen = Screen.SHOP
@@ -258,7 +310,8 @@ class GameState:
         dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS)
         for e in dead:
             self.kills += 1
-            self.game_level.on_kill(e is boss)
+            if self.game_level.on_kill(e is boss) and e is boss:
+                self._on_boss_defeated(self.game_level.level - 1)
         self.obstacles.settle(gems)
         self.obstacles.settle(coins)
         self.gems.extend(gems)

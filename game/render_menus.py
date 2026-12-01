@@ -6,16 +6,21 @@ import pygame
 
 from game import config
 from game import palette as pal
-from game.menu import MenuOption, PauseOption, Selection
+from game.menu import ConfirmOption, MenuOption, PauseOption, Selection
 from game.render_hud import format_time
 from game.state import GameState
 from game.ui import menu_button_rects
 
-MENU_LABELS = {MenuOption.PLAY: "Jugar", MenuOption.SHOP: "Tienda"}
+BUTTON_PADDING = 20  # px libres a los costados del texto de un botón
+CONFIRM_LABELS = {ConfirmOption.CANCEL: "Cancelar", ConfirmOption.CONFIRM: "Borrar y empezar"}
+CONFIRM_TEXT = (
+    "Se borran el punto de guardado y el progreso del jugador.",
+    "Las monedas y las mejoras de la tienda se conservan.",
+)
 PAUSE_LABELS = {PauseOption.RESUME: "Continuar", PauseOption.MENU: "Volver al menú"}
 MENU_HINT = "Clic o Enter para elegir · T: tienda"
 PAUSE_HINT = "Esc o P para continuar · volver al menú guarda las monedas juntadas"
-GAME_OVER_HINT = "R o Enter: jugar de nuevo · T: tienda · M o Esc: menú"
+GAME_OVER_HINT = "R o Enter: continuar · T: tienda · M o Esc: menú"
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,19 @@ class Fonts:
     small: pygame.font.Font
     mid: pygame.font.Font
     big: pygame.font.Font
+
+
+def menu_labels(state: GameState) -> dict[MenuOption, str]:
+    """Con progreso guardado: "Continuar (nivel de juego 11 · jugador 34)" y "Partida nueva"."""
+    progress = state.profile.progress
+    player_level = 1 if progress is None else progress.player_level
+    return {
+        MenuOption.CONTINUE: (
+            f"Continuar (nivel de juego {state.continue_level} · jugador {player_level})"
+        ),
+        MenuOption.PLAY: "Partida nueva" if state.has_progress else "Jugar",
+        MenuOption.SHOP: "Tienda",
+    }
 
 
 def summary_lines(state: GameState) -> list[str]:
@@ -54,14 +72,21 @@ def draw_panel(
 
 
 def _draw_buttons(
-    screen: pygame.Surface, menu: Selection, labels: dict, font: pygame.font.Font
+    screen: pygame.Surface, menu: Selection, labels: dict, fonts: Fonts
 ) -> pygame.Rect:
-    """Dibuja los botones del menú y devuelve el rectángulo que los contiene."""
+    """Dibuja los botones del menú y devuelve el rectángulo que los contiene.
+
+    Un texto que no entra en el botón ("Continuar (nivel de juego 11 · jugador 34)")
+    va con la fuente chica.
+    """
     w, h = screen.get_size()
     rects = menu_button_rects(w, h, len(menu.items))
     for i, (option, rect) in enumerate(zip(menu.items, rects, strict=True)):
         draw_panel(screen, rect, i == menu.selected)
-        _blit_center(screen, _text(font, labels[option]), rect.center)
+        label = _text(fonts.mid, labels[option])
+        if label.get_width() > rect.width - BUTTON_PADDING:
+            label = _text(fonts.small, labels[option])
+        _blit_center(screen, label, rect.center)
     return rects[0].unionall(rects[1:])
 
 
@@ -70,7 +95,7 @@ def draw_main_menu(
 ) -> None:
     """Menú de inicio: el sereno, el título, las monedas y los botones."""
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.main_menu, MENU_LABELS, fonts.mid)
+    buttons = _draw_buttons(screen, state.main_menu, menu_labels(state), fonts)
     title = fonts.big.render(config.TITLE, True, pal.ACCENT)
     title_y = buttons.top - 135
     _blit_center(screen, title, (cx, title_y))
@@ -85,7 +110,7 @@ def draw_main_menu(
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.pause_menu, PAUSE_LABELS, fonts.mid)
+    buttons = _draw_buttons(screen, state.pause_menu, PAUSE_LABELS, fonts)
     _blit_center(screen, fonts.big.render("PAUSA", True, pal.ACCENT), (cx, buttons.top - 80))
     _blit_center(screen, _text(fonts.small, PAUSE_HINT), (cx, buttons.bottom + 40))
 
@@ -98,3 +123,13 @@ def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> No
         _blit_center(screen, _text(fonts.mid, line), (cx, y))
         y += 44
     _blit_center(screen, _text(fonts.small, GAME_OVER_HINT), (cx, y + 30))
+
+
+def draw_confirm_new(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
+    """ "¿Partida nueva?": avisa qué se borra y qué no."""
+    cx = screen.get_width() // 2
+    buttons = _draw_buttons(screen, state.confirm_menu, CONFIRM_LABELS, fonts)
+    title = fonts.big.render("¿Partida nueva?", True, pal.ACCENT)
+    _blit_center(screen, title, (cx, buttons.top - 150))
+    for i, line in enumerate(CONFIRM_TEXT):
+        _blit_center(screen, _text(fonts.small, line), (cx, buttons.top - 80 + i * 30))

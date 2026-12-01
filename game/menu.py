@@ -14,11 +14,18 @@ class Screen(Enum):
     PLAYING = auto()
     GAME_OVER = auto()
     SHOP = auto()
+    CONFIRM_NEW = auto()  # "¿Partida nueva?" cuando hay progreso guardado
 
 
 class MenuOption(Enum):
-    PLAY = auto()
+    CONTINUE = auto()  # solo si hay progreso guardado
+    PLAY = auto()  # "Jugar", o "Partida nueva" si hay progreso (pide confirmación)
     SHOP = auto()
+
+
+class ConfirmOption(Enum):
+    CANCEL = auto()  # primero: Enter por error no borra nada
+    CONFIRM = auto()
 
 
 class PauseOption(Enum):

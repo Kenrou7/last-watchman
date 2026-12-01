@@ -21,9 +21,10 @@ from game.boss_defs import BOSS_KIND
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
-from game.render_hud import draw_hud
+from game.render_hud import draw_checkpoint_notice, draw_hud
 from game.render_menus import (
     Fonts,
+    draw_confirm_new,
     draw_game_over,
     draw_main_menu,
     draw_panel,
@@ -105,10 +106,16 @@ class Renderer:
             screen.blit(self.backdrop, (0, 0))
             draw_shop(screen, state, self.big_font, self.font)
             return
+        if state.screen is Screen.CONFIRM_NEW:
+            screen.blit(self.backdrop, (0, 0))
+            draw_confirm_new(screen, state, self.fonts)
+            return
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         if state.boss_fight is not None:
             draw_boss_intro(screen, state.boss_fight, self.mid_font)
+        if state.checkpoint_notice > 0:
+            draw_checkpoint_notice(screen, self.mid_font)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
