@@ -1,6 +1,7 @@
-# Configuración del proyecto para claude-agent-kit.
+# Configuración del proyecto para kanbot.
 name = "rpg-survival-game"
-mode = "dev"
+mode = "prod"
+hosting = "cloudflare"  # proyecto de Pages: rpg-survival-game (por defecto, el nombre)
 
 [trello]
 board = "6b0b09110603d967805cf117"
@@ -12,6 +13,9 @@ build = "pygbag --build ."
 [review]
 limit_work = 4
 limit_idle = 5
+
+[release]
+approval = "manual"  # el dueño aprueba el PR de release (dev → main) en GitHub
 
 [agent]
 venv = ".venv"
