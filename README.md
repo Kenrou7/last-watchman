@@ -2,7 +2,7 @@
 
 [![Test & deploy](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml)
 
-**Jugar:** https://kenrou7.github.io/rpg-survival-game/
+**Jugar:** https://kenrou7.github.io/rpg-survival-game/ · en Cloudflare Pages: https://rpg-survival-game.pages.dev
 
 Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://pygame-web.github.io/).
 
@@ -53,13 +53,15 @@ python -m playwright install chromium # solo para el smoke test web
 | Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
 | Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
 | Costo de dibujado (300 enemigos) | `python scripts/bench_render.py` (`--full` mide también la lógica) |
-| Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura) |
+| Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura, `--url <url>` prueba el juego ya publicado) |
 
 `pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
 
 ## Deploy
 
-Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). En `main`, si todo pasa, se publica en GitHub Pages ese mismo `build/web` (`.github/workflows/deploy.yml`). En otras ramas y PRs no se publica.
+Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). En `main`, si todo pasa, se publica en GitHub Pages ese mismo `build/web` (`.github/workflows/deploy.yml`).
+
+Además, cada push a cualquier rama publica ese build en **Cloudflare Pages** (job `deploy-cloudflare`) y corre el smoke test contra la URL publicada: `main` va a producción (https://rpg-survival-game.pages.dev) y las demás ramas a un preview en `https://<rama>.rpg-survival-game.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
 
 El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
 
