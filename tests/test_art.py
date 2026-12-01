@@ -8,10 +8,12 @@ import pytest
 from game import config, palette
 from game.art_enemies import ENEMY_ART
 from game.art_world import MARGIN, ground_tile, light_map
+from game.boss_gen import generate_boss
 from game.enemy_defs import ENEMY_DEFS
 from game.sprites import Sprite, SpriteBank
 from game.validation import DefinitionError
 
+BOSS_LEVELS = (10, 50, 100, 500)  # uno por categoría
 PALETTE_COLORS = {v for k, v in vars(palette).items() if k.isupper()}
 
 
@@ -28,6 +30,7 @@ def _all_sprites(bank: SpriteBank) -> dict[str, Sprite]:
         "gema grande": bank.gem(config.GEM_RADIUS, True),
         "moneda": bank.coin(config.COIN_RADIUS),
         "chispa": bank.projectile(5),
+        **{f"jefe {lvl}": bank.boss(generate_boss(lvl)) for lvl in BOSS_LEVELS},
     }
 
 
@@ -74,7 +77,7 @@ def test_hit_flash_is_the_same_silhouette_in_one_color(bank):
 
 
 def test_sprite_is_centered_on_the_entity(bank):
-    sprite = bank.enemies["boss"]
+    sprite = bank.boss(generate_boss(10))
     x, y = sprite.topleft(500.4, 300.6)
     w, h = sprite.image.get_size()
     assert (x + w // 2, y + h // 2) == (500, 301)
@@ -82,10 +85,26 @@ def test_sprite_is_centered_on_the_entity(bank):
 
 def test_sprites_scale_with_the_entity_and_are_cached(bank):
     sizes = {k: s.image.get_width() for k, s in bank.enemies.items()}
-    assert sizes["boss"] > sizes["tank"] > sizes["basic"]
+    assert bank.boss(generate_boss(10)).image.get_width() > sizes["tank"] > sizes["basic"]
     small, big = bank.gem(config.GEM_RADIUS, False), bank.gem(config.GEM_RADIUS, True)
     assert big.image.get_width() > small.image.get_width()
     assert bank.coin(config.COIN_RADIUS) is bank.coin(config.COIN_RADIUS)
+
+
+def test_boss_sprite_is_cached_per_level_and_grows_with_its_tier(bank):
+    assert bank.boss(generate_boss(30)) is bank.boss(generate_boss(30))
+    widths = [bank.boss(generate_boss(lvl)).image.get_width() for lvl in BOSS_LEVELS]
+    assert widths == sorted(widths)
+
+
+def test_boss_robes_come_from_the_palette():
+    robes = {
+        *palette.BOSS_ROBES,
+        *palette.BOSS_ROBES_SUPER,
+        *palette.BOSS_ROBES_MEGA,
+        *palette.BOSS_ROBES_DIVINE,
+    }
+    assert {generate_boss(lvl).color for lvl in range(10, 1001, 10)} <= robes
 
 
 def test_ground_tiles_are_deterministic_varied_and_seamless():

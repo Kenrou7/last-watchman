@@ -1,7 +1,7 @@
 """Comportamientos de movimiento: rodeo, intercepción (lobo) y embestida (gólem)."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import ClassVar
 
@@ -17,7 +17,7 @@ from game.enemy_movement import (
     surround_target,
     validate_behaviors,
 )
-from game.movement_defs import ChargeDef, InterceptDef, SurroundDef
+from game.movement_defs import ChargeDef, ChaseDef, InterceptDef, SurroundDef
 from game.navigation import clear_line
 from game.obstacles import Obstacle, ObstacleMap
 from game.spawner import build_enemy
@@ -149,11 +149,11 @@ def test_interceptor_lead_never_exceeds_distance_so_it_can_bite():
     assert math.hypot(tx - 50, ty) == pytest.approx(50)
 
 
-def test_wolf_cuts_ahead_while_a_chaser_falls_behind():
+def test_wolf_cuts_ahead_while_a_chaser_falls_behind(monkeypatch):
     """Jugador corriendo hacia abajo: el lobo baja más que un perseguidor igual de rápido."""
+    monkeypatch.setitem(ENEMY_DEFS, "chaser", replace(ENEMY_DEFS["wolf"], movement=ChaseDef()))
     wolf = build_enemy("wolf", 1000, 1000)
-    chaser = build_enemy("wolf", 1000, 1000)
-    chaser.kind = "boss"  # el jefe persigue derecho; misma velocidad que el lobo
+    chaser = build_enemy("chaser", 1000, 1000)  # persigue derecho; misma velocidad que el lobo
     step([wolf], context((1600, 1000), (0, 300)), 0.5)
     move_chaser = context((1600, 1000))  # sin velocidad: persecución pura
     step([chaser], move_chaser, 0.5)
@@ -291,7 +291,7 @@ def test_wolf_in_a_run_leads_a_moving_player(monkeypatch):
     """En la partida el lobo recibe la velocidad del jugador: corre hacia delante de él."""
     s = GameState(seed=0)
     s.set_obstacles(wall_map())
-    monkeypatch.setattr(s, "_update_spawns", lambda _dt: None)
+    monkeypatch.setattr(s.horde, "update_spawns", lambda *_: None)
     p = s.player
     wolf = build_enemy("wolf", p.x - 300, p.y)  # dentro de la zona con vista precalculada
     s.enemies = [wolf]

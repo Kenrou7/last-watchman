@@ -92,7 +92,9 @@ def _charge(e: Enemy, d: ChargeDef, ctx: MoveContext, dt: float) -> None:
         e.stun = max(0.0, e.stun - dt)
         return
     if e.charge_left > 0:
-        _dash(e, d, ctx.obstacles, dt)
+        if dash(e, d.speed, ctx.obstacles, dt):
+            e.stun = d.stun
+            e.attack_cooldown = d.cooldown
         return
     if e.windup > 0:
         e.windup -= dt
@@ -117,9 +119,12 @@ def _aim_dash(e: Enemy, d: ChargeDef, player: Vec) -> None:
     e.charge_left = d.distance
 
 
-def _dash(e: Enemy, d: ChargeDef, obstacles: ObstacleMap, dt: float) -> None:
-    """Avanza en línea recta en pasos de medio radio; un muro o el borde la cortan."""
-    total = min(d.speed * dt, e.charge_left)
+def dash(e: Enemy, speed: float, obstacles: ObstacleMap, dt: float) -> bool:
+    """Avanza la embestida en curso en pasos de medio radio; un muro o el borde la cortan.
+
+    Devuelve True si la embestida terminó en este frame (también la usa el jefe).
+    """
+    total = min(speed * dt, e.charge_left)
     steps = max(1, math.ceil(total / (e.radius / 2)))
     step = total / steps
     for _ in range(steps):
@@ -131,8 +136,8 @@ def _dash(e: Enemy, d: ChargeDef, obstacles: ObstacleMap, dt: float) -> None:
         e.charge_left -= step
     if e.charge_left <= 1e-6:
         e.charge_left = 0.0
-        e.stun = d.stun
-        e.attack_cooldown = d.cooldown
+        return True
+    return False
 
 
 def _hits_wall(x: float, y: float, r: float, obstacles: ObstacleMap) -> bool:

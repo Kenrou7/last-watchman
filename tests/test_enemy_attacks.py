@@ -1,6 +1,7 @@
 """Ataques a distancia: distancia preferida, vista, aviso, muros, invulnerabilidad y tope."""
 
 import math
+from dataclasses import replace
 from functools import partial
 
 import pytest
@@ -29,7 +30,26 @@ def ranged(kind: str) -> RangedAttackDef:
 
 
 ARCHER = ranged("archer")
-BOSS = ranged("boss")
+# Anillo genérico (ningún enemigo común lo usa; los jefes disparan por game/boss_patterns.py).
+RING = RangedAttackDef(
+    pattern="ring",
+    cooldown=2.0,
+    windup=0.5,
+    speed=300,
+    damage=10,
+    radius=6,
+    max_distance=800,
+    trigger_range=700,
+    needs_sight=False,
+    count=12,
+)
+RING_DEFS = {"ringer": replace(ENEMY_DEFS["archer"], name="Anillo", ranged=RING)}
+
+
+def ringer_at(x: float, y: float) -> Enemy:
+    e = Enemy(x, y, 0, 20, 10, kind="ringer")
+    e.attack_cooldown = 0
+    return e
 
 
 def wall_map(*rects: tuple[float, float, float, float], size: float = 2000) -> ObstacleMap:
@@ -170,25 +190,23 @@ def test_shot_is_lost_if_player_hides_during_windup():
     assert e.attack_cooldown == ARCHER.cooldown  # el ciclo vuelve a empezar
 
 
-def test_boss_ring_fires_count_projectiles_without_sight():
+def test_ring_fires_count_projectiles_without_sight():
     ob = wall_map((900, 900, 40, 200))
     player = Player(1000, 1000, 0, 16)
-    boss = build_enemy("boss", 700, 1000)
-    boss.attack_cooldown = 0
+    e = ringer_at(700, 1000)
     shots: list[Projectile] = []
-    for _ in range(int((BOSS.windup + 0.1) / DT)):
-        update_attacks([boss], player, sees_on(ob), shots, DT, cap=100)
-    assert len(shots) == BOSS.count
+    for _ in range(int((RING.windup + 0.1) / DT)):
+        update_attacks([e], player, sees_on(ob), shots, DT, cap=100, defs=RING_DEFS)
+    assert len(shots) == RING.count
     assert shots[0].vx > 0  # el primero apunta al jugador
 
 
 def test_new_projectiles_respect_cap():
     player = Player(1000, 1000, 0, 16)
-    boss = build_enemy("boss", 700, 1000)
-    boss.attack_cooldown = 0
+    e = ringer_at(700, 1000)
     shots = [Projectile(0, 0, 0, 0, 1, 1, 10) for _ in range(5)]
-    for _ in range(int((BOSS.windup + 0.1) / DT)):
-        update_attacks([boss], player, sees_on(wall_map()), shots, DT, cap=8)
+    for _ in range(int((RING.windup + 0.1) / DT)):
+        update_attacks([e], player, sees_on(wall_map()), shots, DT, cap=8, defs=RING_DEFS)
     assert len(shots) == 8
 
 
@@ -239,7 +257,7 @@ def test_enemy_projectile_expires_after_max_distance():
 def test_archer_shoots_the_player_in_a_run(monkeypatch):
     s = GameState(seed=0)
     s.set_obstacles(wall_map(size=4000))
-    monkeypatch.setattr(s, "_update_spawns", lambda _dt: None)  # solo el arquero del test
+    monkeypatch.setattr(s.horde, "update_spawns", lambda *_: None)  # solo el arquero del test
     p = s.player
     p.hp = 10**6
     s.enemies = [archer_at(p.x - ARCHER.preferred_distance, p.y)]

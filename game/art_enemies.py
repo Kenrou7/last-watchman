@@ -155,55 +155,10 @@ def golem(r: float, stone: Color) -> pygame.Surface:
     return surf
 
 
-def lich(r: float, robe: Color) -> pygame.Surface:
-    """Lich: túnica larga, cráneo encapuchado con corona, báculo con orbe y aura."""
-    surf, c = canvas(r * 1.3)
-    pygame.draw.circle(surf, pal.SPECTRAL_AURA, (round(c), round(c)), round(1.25 * r))
-    staff_x = c + 0.78 * r
-    line(surf, pal.OUTLINE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 7)
-    line(surf, pal.BONE_SHADE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 3)
-    robe_pts = [
-        (c - 0.35 * r, c - 0.35 * r),
-        (c + 0.35 * r, c - 0.35 * r),
-        (c + 0.85 * r, c + 0.95 * r),
-        (c - 0.85 * r, c + 0.95 * r),
-    ]
-    polygon(surf, robe, robe_pts)
-    for dx in (-0.4, 0.0, 0.4):  # pliegues
-        line(
-            surf, pal.LICH_ROBE_DARK, (c + dx * 0.4 * r, c - 0.1 * r), (c + dx * r, c + 0.9 * r), 3
-        )
-    sleeve = [
-        (c + 0.3 * r, c - 0.2 * r),
-        (c + 0.85 * r, c + 0.05 * r),
-        (c + 0.7 * r, c + 0.25 * r),
-        (c + 0.25 * r, c + 0.15 * r),
-    ]
-    polygon(surf, pal.LICH_ROBE_DARK, sleeve)
-    polygon(surf, pal.LICH_ROBE_DARK, mirrored(sleeve, c))
-    circle(surf, pal.SPECTRAL, (staff_x, c - 0.9 * r), 0.15 * r)  # orbe
-    circle(surf, pal.LICH_ROBE_DARK, (c, c - 0.45 * r), 0.45 * r)  # capucha
-    circle(surf, pal.BONE, (c, c - 0.4 * r), 0.3 * r, outline=False)
-    for side in (-1, 1):
-        circle(surf, pal.SPECTRAL, (c + side * 0.12 * r, c - 0.43 * r), 0.07 * r, outline=False)
-    crown = [
-        (c - 0.32 * r, c - 0.72 * r),
-        (c - 0.32 * r, c - 1.02 * r),
-        (c - 0.16 * r, c - 0.86 * r),
-        (c, c - 1.08 * r),
-        (c + 0.16 * r, c - 0.86 * r),
-        (c + 0.32 * r, c - 1.02 * r),
-        (c + 0.32 * r, c - 0.72 * r),
-    ]
-    polygon(surf, pal.LICH_CROWN, crown)
-    return surf
-
-
 ENEMY_ART: dict[str, EnemyArt] = {
     "skeleton": skeleton,
     "archer": archer,
     "bat": bat,
     "wolf": wolf,
     "golem": golem,
-    "lich": lich,
 }

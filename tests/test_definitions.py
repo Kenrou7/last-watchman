@@ -36,7 +36,6 @@ FIRST_WAVE = WAVES[0]
         (POWER, {"value": 0}, "value debe ser > 0"),
         (FIRST_WAVE, {"spawn_interval": 0}, "spawn_interval debe ser > 0"),
         (FIRST_WAVE, {"level": 0}, "level debe ser >= 1"),
-        (FIRST_WAVE, {"weights": {"boss": 1}}, "el jefe 'boss' no va en weights"),
         (FIRST_WAVE, {"weights": {}}, "weights vacío"),
         (FIRST_WAVE, {"weights": {"dragon": 1}}, "tipo de enemigo desconocido: 'dragon'"),
         (FIRST_WAVE, {"weights": {"basic": 0}}, r"weights\[basic\] debe ser > 0"),

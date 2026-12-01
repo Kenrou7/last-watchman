@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from game import config  # noqa: E402 - después de ajustar sys.path
+from game.game_level import GameLevel  # noqa: E402
 from game.loot import Coin  # noqa: E402
 from game.menu import Screen  # noqa: E402
 from game.spawner import build_enemy  # noqa: E402
@@ -56,7 +57,9 @@ def build_scene(seed: int = 0) -> GameState:
         enemy = build_enemy(KINDS[i % len(KINDS)], x, y)
         enemy.flash = 0.05 if i % 10 == 0 else 0.0  # algunos con parpadeo de impacto
         state.enemies.append(enemy)
-    state.enemies.append(build_enemy("boss", p.x + 200, p.y))
+    state.game_level = GameLevel(500)  # divinidad: el jefe más cargado (alas, halo, rayo)
+    boss = state.start_boss_fight().boss
+    boss.x, boss.y = p.x + 200, p.y
     state.gems = [
         Gem(*spot(), value=1 + (i % 7 == 0) * 4, radius=config.GEM_RADIUS) for i in range(GEMS)
     ]

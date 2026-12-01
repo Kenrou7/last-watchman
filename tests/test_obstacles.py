@@ -8,6 +8,7 @@ import pytest
 
 from game.combat import update_projectiles
 from game.enemy import Enemy
+from game.game_level import GameLevel
 from game.navigation import FlowField, clear_line
 from game.obstacle_defs import LAYOUT, ObstacleLayout, ShapeDef
 from game.obstacle_gen import generate
@@ -16,6 +17,7 @@ from game.player import Player
 from game.state import GameState
 from game.upgrades import Modifiers
 from game.validation import DefinitionError
+from game.wave_defs import BOSS_EVERY
 from game.weapons import Projectile, create_weapon
 
 MAP = 4000
@@ -235,10 +237,11 @@ def test_enemies_never_spawn_inside_walls():
 
 def test_loot_dropped_inside_wall_is_moved_out():
     s = GameState(seed=0)
+    s.game_level = GameLevel(BOSS_EVERY)
     rect = s.obstacles.rects[0]
     cx, cy = rect[0] + rect[2] / 2, rect[1] + rect[3] / 2
-    e = Enemy(cx, cy, speed=0, radius=56, damage=0, hp=0, kind="boss")
-    s.enemies = [e]
+    boss = s.start_boss_fight().boss  # suelta una lluvia de gemas y monedas
+    boss.x, boss.y, boss.hp = cx, cy, 0
     s._update_combat(0.0)
     assert len(s.gems) > 1
     for item in [*s.gems, *s.coins]:

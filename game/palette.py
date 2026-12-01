@@ -43,8 +43,14 @@ GOLEM_STONE: Color = (110, 104, 124)
 WOLF_SPECTRAL: Color = (120, 150, 172)  # lobo espectral: gris azulado translúcido
 WOLF_DARK: Color = (64, 82, 100)
 LICH_ROBE: Color = (70, 36, 96)
-LICH_ROBE_DARK: Color = (44, 22, 62)
 LICH_CROWN: Color = (176, 150, 70)
+# Túnicas de los jefes por categoría (game/boss_defs.py): fríos y oscuros, sin cian ni oro.
+BOSS_ROBES: tuple[Color, ...] = (LICH_ROBE, (48, 58, 92), (74, 70, 82))
+BOSS_ROBES_SUPER: tuple[Color, ...] = ((96, 32, 44), (88, 48, 100), (40, 66, 52))
+BOSS_ROBES_MEGA: tuple[Color, ...] = ((28, 28, 40), (110, 40, 60), (60, 30, 110))
+BOSS_ROBES_DIVINE: tuple[Color, ...] = ((200, 196, 214), (24, 20, 30), (130, 24, 40))
+BOSS_WING: Color = BONE_SHADE
+BOSS_HALO: ColorA = (110, 240, 170, 170)  # verde espectral, como el aura
 SPECTRAL: Color = (110, 240, 170)  # ojos y auras
 SPECTRAL_AURA: ColorA = (110, 240, 170, 46)
 # Ataques enemigos: magenta maldito, el único tono que no aparece en el suelo ni en los enemigos
@@ -52,6 +58,7 @@ CURSE: Color = (255, 64, 170)
 CURSE_CORE: Color = (255, 225, 245)
 CURSE_GLOW: ColorA = (255, 64, 170, 110)
 CURSE_WARN: ColorA = (255, 64, 170, 150)  # aviso antes del disparo
+CURSE_GLOW_FAINT: ColorA = (255, 64, 170, 40)  # relleno del aviso de zona del jefe
 HIT_FLASH: Color = (255, 252, 240)  # parpadeo de impacto (enemigos y jugador)
 
 # Botín y disparos

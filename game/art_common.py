@@ -61,6 +61,12 @@ def mirrored(points: Sequence[Point], cx: float) -> list[Point]:
     return [(2 * cx - x, y) for x, y in points]
 
 
+def shade(color: Color, factor: float = 0.62) -> Color:
+    """El mismo tono más oscuro (sombras y pliegues de un color variable)."""
+    r, g, b = color
+    return (round(r * factor), round(g * factor), round(b * factor))
+
+
 def silhouette(surf: pygame.Surface, color: Color) -> pygame.Surface:
     """La misma forma, toda de un color: el parpadeo de impacto, pre-renderizado."""
     mask = pygame.mask.from_surface(surf)

@@ -3,9 +3,11 @@ import random
 import pytest
 
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.game_level import GameLevel
 from game.loot import Coin, roll_coins, scatter_coins
 from game.render_menus import summary_lines
 from game.state import GameState
+from game.wave_defs import BOSS_EVERY
 
 # --- Probabilidades ---------------------------------------------------------------
 
@@ -27,10 +29,9 @@ def test_same_seed_same_drops():
     assert [roll_coins(d, r1) for _ in range(200)] == [roll_coins(d, r2) for _ in range(200)]
 
 
-def test_tanks_drop_more_than_basics_and_boss_always_drops_many():
-    b, t, boss = ENEMY_DEFS["basic"], ENEMY_DEFS["tank"], ENEMY_DEFS["boss"]
+def test_tanks_drop_more_than_basics():
+    b, t = ENEMY_DEFS["basic"], ENEMY_DEFS["tank"]
     assert t.coin_chance * t.coins > b.coin_chance * b.coins
-    assert boss.coin_chance == 1.0 and boss.coins >= 10
 
 
 def test_invalid_chance_fails_fast():
@@ -58,13 +59,13 @@ def test_scatter_keeps_amount():
 # --- En la partida ---------------------------------------------------------------
 
 
-def test_dead_boss_drops_coins_on_the_floor():
+def test_dead_boss_drops_its_tier_coins_on_the_floor():
     s = GameState(seed=0)
-    boss = s.spawn_enemy("boss")
-    assert boss is not None
-    boss.hp = 0
+    s.game_level = GameLevel(BOSS_EVERY)
+    fight = s.start_boss_fight()
+    fight.boss.hp = 0
     s._update_combat(0)
-    assert sum(c.value for c in s.coins) == ENEMY_DEFS["boss"].coins
+    assert sum(c.value for c in s.coins) == fight.spec.tier.coins
 
 
 def test_coins_are_collected_like_gems():

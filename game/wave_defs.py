@@ -39,7 +39,6 @@ class WaveDef:
         require(bool(self.weights), owner, "weights vacío")
         for kind, weight in self.weights.items():
             require_known(owner, "tipo de enemigo", kind, ENEMY_DEFS)
-            require(not ENEMY_DEFS[kind].is_boss, owner, f"el jefe {kind!r} no va en weights")
             require_positive(owner, **{f"weights[{kind}]": weight})
         # Inmutable como el resto de la definición.
         object.__setattr__(self, "weights", MappingProxyType(dict(self.weights)))
@@ -123,11 +122,9 @@ SCALING = ScalingDef(
     speed_cap=290.0,  # por debajo del jugador (300)
 )
 
-BOSS_ID = "boss"  # placeholder hasta la carta 22
-BOSS_EVERY = 10  # los niveles múltiplos de esto son de jefe: no avanzan hasta matarlo
+BOSS_EVERY = 10  # niveles de jefe (game/boss_defs.py): no avanzan hasta matarlo
 
 validate_table(WAVES)
 require_positive("oleadas", MIN_SPAWN_INTERVAL=MIN_SPAWN_INTERVAL)
 require(0 < ENDLESS_INTERVAL_FACTOR <= 1, "oleadas", "ENDLESS_INTERVAL_FACTOR fuera de (0, 1]")
 require(BOSS_EVERY >= 2, "oleadas", "BOSS_EVERY debe ser >= 2")
-require(ENEMY_DEFS[BOSS_ID].is_boss, "oleadas", f"BOSS_ID {BOSS_ID!r} no es un jefe")

@@ -5,8 +5,8 @@ import pygame
 
 from game import config
 from game import palette as pal
-from game.enemy import Enemy
-from game.enemy_defs import ENEMY_DEFS
+from game.boss_fight import BossFight
+from game.boss_gen import tier_for_level
 from game.game_level import GameLevel
 from game.state import GameState
 
@@ -17,7 +17,7 @@ def format_time(seconds: float) -> str:
 
 
 def game_level_text(level: GameLevel) -> str:
-    suffix = " · Jefe" if level.boss_level else ""
+    suffix = f" · {tier_for_level(level.level).label}" if level.boss_level else ""
     return f"Nivel de juego {level.level}{suffix}"
 
 
@@ -60,8 +60,8 @@ def draw_hud(
     timer = font.render(texts["time"], True, pal.TEXT_DIM)  # solo estadística
     screen.blit(timer, timer.get_rect(topright=(w - 12, lvl.get_rect().height + 18)))
     _draw_game_level(screen, state.game_level, texts["game_level"], font)
-    if state.boss is not None:
-        _draw_boss_bar(screen, state.boss, font)
+    if state.boss_fight is not None:
+        _draw_boss_bar(screen, state.boss_fight, font)
 
     p = state.player
     bar = pygame.Rect(12, 18, 200, 14)
@@ -85,11 +85,12 @@ def _draw_game_level(
     draw_bar(screen, bar, level.progress, pal.LEVEL_BAR_BG, pal.LEVEL_BAR_FG)
 
 
-def _draw_boss_bar(screen: pygame.Surface, boss: Enemy, font: pygame.font.Font) -> None:
+def _draw_boss_bar(screen: pygame.Surface, fight: BossFight, font: pygame.font.Font) -> None:
+    boss = fight.boss
     w = screen.get_width()
     bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
     bar.midtop = (w // 2, 56)  # debajo del nivel de juego
     draw_bar(screen, bar, boss.hp / boss.max_hp, pal.BOSS_BAR_BG, pal.BOSS_BAR_FG)
     pygame.draw.rect(screen, pal.TEXT, bar, 1)
-    name = font.render(ENEMY_DEFS[boss.kind].name, True, pal.TEXT)
+    name = font.render(fight.spec.label, True, pal.TEXT)
     screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))

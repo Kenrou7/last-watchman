@@ -63,16 +63,15 @@ def spawn_position(
 
 
 def build_enemy(kind: str, x: float, y: float, scaling: EnemyScaling = NO_SCALING) -> Enemy:
-    """Enemigo de tipo `kind` en (x, y), escalado según el nivel de juego (el jefe no escala)."""
+    """Enemigo de tipo `kind` en (x, y), escalado según el nivel de juego."""
     d = ENEMY_DEFS[kind]
-    s = NO_SCALING if d.is_boss else scaling
     enemy = Enemy(
         x,
         y,
-        s.speed(d.speed),
+        scaling.speed(d.speed),
         d.radius,
-        s.damage(d.damage),
-        hp=d.hp * s.hp_mult,
+        scaling.damage(d.damage),
+        hp=d.hp * scaling.hp_mult,
         flash_time=config.HIT_FLASH_TIME,
         kind=kind,
         xp=d.xp,

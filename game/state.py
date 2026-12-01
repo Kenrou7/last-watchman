@@ -2,7 +2,7 @@
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
-(game_level.py), aparición (spawner.py / waves.py), tienda permanente
+(game_level.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
 (shop.py, guardada con save.py) y menús (menu.py). Acá solo se guarda el
 estado de la partida y se llama a cada uno.
 """
@@ -10,16 +10,18 @@ estado de la partida y se llama a cada uno.
 import random
 from functools import partial
 
-from game import config, wave_defs
+from game import config
+from game.boss_fight import BossFight
+from game.boss_patterns import FightContext
 from game.camera import Camera
-from game.combat import contact_damage, split_dead, update_projectiles
+from game.combat import contact_damage, update_projectiles
 from game.enemy import Enemy, separate
-from game.enemy_attacks import update_attacks, update_enemy_projectiles
-from game.enemy_defs import ENEMY_DEFS
-from game.enemy_movement import MoveContext, approach_direction, move_enemies
+from game.enemy_attacks import update_enemy_projectiles
+from game.enemy_movement import MoveContext
 from game.game_level import GameLevel
+from game.horde import Horde
 from game.level_up import LevelUpChoices
-from game.loot import Coin, drop_gems, roll_coins, scatter_coins
+from game.loot import Coin
 from game.menu import MenuOption, PauseOption, Screen, Selection
 from game.navigation import FlowField, clear_line
 from game.obstacle_gen import generate as generate_obstacles
@@ -29,8 +31,7 @@ from game.player import Player
 from game.save import MemoryStorage, SaveStore
 from game.shop import apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
-from game.spawner import Spawner, build_enemy, spawn_position
-from game.waves import pick_enemy_kind
+from game.spawner import Spawner, spawn_position
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
 
@@ -70,8 +71,6 @@ class GameState:
         self.set_obstacles(
             generate_obstacles(self.map_w, self.map_h, (self.player.x, self.player.y), self.rng)
         )
-        self.enemies: list[Enemy] = []
-        self.spawned = 0  # enemigos aparecidos en la partida: reparte los ángulos de rodeo
         self.weapons: list[Weapon] = [create_weapon(config.STARTING_WEAPON)]
         self.projectiles: list[Projectile] = []
         self.enemy_projectiles: list[Projectile] = []
@@ -85,8 +84,7 @@ class GameState:
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
         self.game_level = GameLevel()
-        self.spawner = Spawner(self.game_level.wave.spawn_interval)
-        self.boss: Enemy | None = None
+        self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
         self.camera.follow(self.player.x, self.player.y)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
@@ -113,11 +111,11 @@ class GameState:
         self.camera.follow(p.x, p.y)
         self.flow.update(p.x, p.y, dt)
 
-        self._update_spawns(dt)
+        self.horde.update_spawns(dt, self.game_level, self._spawn_point)
         for e in self.enemies:
             e.tick(dt)
         ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
-        move_enemies(self.enemies, ctx, dt)
+        self.horde.move(ctx, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
         self.obstacles.push_bodies(self.enemies)
 
@@ -138,6 +136,51 @@ class GameState:
     def _bank_run_coins(self) -> None:
         self.profile.coins += self.run_coins
         self.store.save(self.profile)
+
+    # --- Enemigos (game/horde.py) ----------------------------------------------
+
+    @property
+    def enemies(self) -> list[Enemy]:
+        return self.horde.enemies
+
+    @enemies.setter
+    def enemies(self, enemies: list[Enemy]) -> None:
+        self.horde.enemies = enemies
+
+    @property
+    def spawner(self) -> Spawner:
+        return self.horde.spawner
+
+    @property
+    def boss_fight(self) -> BossFight | None:
+        return self.horde.fight
+
+    @property
+    def boss(self) -> Enemy | None:
+        return self.horde.boss
+
+    def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
+        """Hace aparecer un enemigo fuera de la vista. Sin `kind`, sale de la oleada actual."""
+        return self.horde.spawn(self.game_level, self._spawn_point, kind)
+
+    def start_boss_fight(self) -> BossFight:
+        """Hace aparecer al jefe del nivel actual fuera de la vista."""
+        return self.horde.start_boss_fight(self.game_level.level, self._spawn_point)
+
+    def _spawn_point(self, radius: float) -> tuple[float, float]:
+        cam = self.camera
+        x, y = spawn_position(
+            (cam.x, cam.y, cam.view_w, cam.view_h),
+            config.ENEMY_SPAWN_MARGIN,
+            radius,
+            self.map_w,
+            self.map_h,
+            self.rng,
+        )
+        return self.obstacles.free_spot(x, y, radius)
+
+    def _summon(self, kind: str, x: float, y: float) -> None:
+        self.horde.summon(kind, x, y, self.game_level, self.obstacles)
 
     @property
     def total_coins(self) -> int:
@@ -211,36 +254,28 @@ class GameState:
             dt,
             self.obstacles,
         )
-        self.enemies, dead = split_dead(self.enemies)
+        boss = self.boss
+        dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS)
         for e in dead:
             self.kills += 1
-            self.game_level.on_kill(e is self.boss)
-            self._drop_loot(e)
-        if self.boss is not None and not self.boss.alive:
-            self.boss = None
+            self.game_level.on_kill(e is boss)
+        self.obstacles.settle(gems)
+        self.obstacles.settle(coins)
+        self.gems.extend(gems)
+        self.coins.extend(coins)
 
     def _update_enemy_attacks(self, dt: float) -> None:
         self.enemy_projectiles = update_enemy_projectiles(
             self.enemy_projectiles, self.player, self.obstacles, dt
         )
-        update_attacks(
-            self.enemies,
+        fight = FightContext(
             self.player,
-            self.sees,
+            self.obstacles,
             self.enemy_projectiles,
-            dt,
             config.MAX_ENEMY_PROJECTILES,
+            self._summon,
         )
-
-    def _drop_loot(self, e: Enemy) -> None:
-        d = ENEMY_DEFS[e.kind]
-        gems = drop_gems(e, d, config.GEM_RADIUS)
-        amount = roll_coins(d, self.rng)
-        coins = scatter_coins(e.x, e.y, amount, e.radius, config.COIN_RADIUS) if amount else []
-        self.obstacles.settle(gems)
-        self.obstacles.settle(coins)
-        self.gems.extend(gems)
-        self.coins.extend(coins)
+        self.horde.attack(fight, self.sees, dt)
 
     def _update_pickups(self, dt: float) -> None:
         radius = config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
@@ -255,41 +290,6 @@ class GameState:
         # La atracción no mira muros: si una quedó enterrada, sale al lugar libre más cercano.
         self.obstacles.settle_buried(self.gems)
         self.obstacles.settle_buried(self.coins)
-
-    def _update_spawns(self, dt: float) -> None:
-        self.spawner.interval = self.game_level.wave.spawn_interval
-        for _ in range(self.spawner.due(dt)):
-            self.spawn_enemy()
-        if self.game_level.boss_level and self.boss is None:
-            self.spawn_enemy(wave_defs.BOSS_ID)  # gancho de la carta 22: jefe placeholder
-
-    def spawn_enemy(self, kind: str | None = None) -> Enemy | None:
-        """Hace aparecer un enemigo fuera de la vista. Sin `kind`, sale de la oleada actual."""
-        if kind is None:
-            kind = pick_enemy_kind(self.game_level.wave.weights, self.rng)
-        d = ENEMY_DEFS[kind]
-        if (
-            not d.is_boss
-            and sum(1 for e in self.enemies if e is not self.boss) >= config.MAX_ENEMIES
-        ):
-            return None
-        cam = self.camera
-        x, y = spawn_position(
-            (cam.x, cam.y, cam.view_w, cam.view_h),
-            config.ENEMY_SPAWN_MARGIN,
-            d.radius,
-            self.map_w,
-            self.map_h,
-            self.rng,
-        )
-        x, y = self.obstacles.free_spot(x, y, d.radius)
-        enemy = build_enemy(kind, x, y, self.game_level.scaling)
-        enemy.approach_x, enemy.approach_y = approach_direction(self.spawned)
-        self.spawned += 1
-        self.enemies.append(enemy)
-        if d.is_boss:
-            self.boss = enemy
-        return enemy
 
     def quit(self) -> None:
         self.running = False

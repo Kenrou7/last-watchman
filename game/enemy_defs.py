@@ -1,9 +1,9 @@
 """Tipos de enemigo (datos de balance).
 
-hp: vida base (se multiplica por `hp_mult` de la oleada; el jefe no).
+hp: vida base (se multiplica por `hp_mult` del nivel). Los jefes no están acá: game/boss_defs.py.
 xp: valor de la gema que suelta al morir.
 coin_chance / coins: probabilidad de soltar monedas al morir y cuántas.
-death_gems / death_gem_value: lluvia de gemas en anillo al morir (jefe) en vez
+death_gems / death_gem_value: lluvia de gemas en anillo al morir en vez
 de la gema única de `xp`.
 ranged: ataque a distancia opcional (game/attack_defs.py); si lo tiene, se
 mueve según el ataque y no según `movement`.
@@ -43,7 +43,6 @@ class EnemyDef:
     coins: int = 0
     death_gems: int = 0
     death_gem_value: int = 0
-    is_boss: bool = False
     ranged: RangedAttackDef | None = None
     movement: MovementDef = ChaseDef()
 
@@ -153,33 +152,6 @@ ENEMY_DEFS: dict[str, EnemyDef] = {
             trigger_range=520,
             preferred_distance=340,
             distance_slack=50,
-        ),
-    ),
-    "boss": EnemyDef(
-        name="Lich",
-        hp=2500,
-        speed=85.0,
-        radius=56,
-        damage=30,
-        xp=0,
-        color=palette.LICH_ROBE,
-        sprite="lich",
-        coin_chance=1.0,
-        coins=25,
-        death_gems=30,
-        death_gem_value=5,
-        is_boss=True,
-        ranged=RangedAttackDef(
-            pattern="ring",
-            cooldown=6.0,
-            windup=0.9,
-            speed=210.0,
-            damage=15,
-            radius=8,
-            max_distance=900,
-            trigger_range=800,
-            needs_sight=False,
-            count=14,
         ),
     ),
 }

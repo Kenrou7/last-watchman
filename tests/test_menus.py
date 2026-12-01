@@ -273,3 +273,5 @@ def test_hud_shows_game_level_apart_from_player_level():
     assert texts["level"] == "Nivel de jugador 1"
     s.game_level = GameLevel(10)
     assert hud_texts(s)["game_level"] == "Nivel de juego 10 · Jefe"
+    s.game_level = GameLevel(100)
+    assert hud_texts(s)["game_level"] == "Nivel de juego 100 · Mega jefe"

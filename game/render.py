@@ -17,8 +17,10 @@ from game import palette as pal
 from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, light_map
+from game.boss_defs import BOSS_KIND
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
+from game.render_boss import draw_boss_intro, hazard_sprites
 from game.render_hud import draw_hud
 from game.render_menus import (
     Fonts,
@@ -105,6 +107,8 @@ class Renderer:
             return
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
+        if state.boss_fight is not None:
+            draw_boss_intro(screen, state.boss_fight, self.mid_font)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
@@ -165,6 +169,9 @@ class Renderer:
     def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
         cx, cy = state.camera.x, state.camera.y
         sprites = self.sprites.enemies
+        fight = state.boss_fight
+        if fight is not None:
+            sprites = {**sprites, BOSS_KIND: self.sprites.boss(fight.spec)}
         placed = ((sprites[e.kind], e.x - cx, e.y - cy, e.flash > 0) for e in state.enemies)
         screen.fblits(sprite_blits(placed, *screen.get_size()))
 
@@ -195,8 +202,11 @@ class Renderer:
             (bank.enemy_projectile(p.radius), p.x - cx, p.y - cy, False)
             for p in state.enemy_projectiles
         )
+        fight = state.boss_fight
+        hazards = hazard_sprites(fight.hazards if fight else (), bank, cx, cy)
         size = screen.get_size()
-        screen.fblits(sprite_blits(warnings, *size) + sprite_blits(bolts, *size))
+        blits = sprite_blits(hazards, *size) + sprite_blits(warnings, *size)
+        screen.fblits(blits + sprite_blits(bolts, *size))
 
     def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
         p = state.player

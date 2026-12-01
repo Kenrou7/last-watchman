@@ -11,9 +11,11 @@ from dataclasses import dataclass
 import pygame
 
 from game import config
+from game.art_bosses import boss_art, hazard_area, hazard_dot
 from game.art_common import silhouette
 from game.art_enemies import ENEMY_ART
 from game.art_items import attack_warning, curse_bolt, old_coin, sereno, soul_shard, spark
+from game.boss_gen import BossSpec
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.palette import HIT_FLASH
 from game.validation import require_known
@@ -52,6 +54,7 @@ class SpriteBank:
         self.enemies = {kind: enemy_sprite(d) for kind, d in enemy_defs.items()}
         self.player = make_sprite(sereno(config.PLAYER_RADIUS))
         self._by_size: dict[tuple[str, float], Sprite] = {}
+        self._bosses: dict[int, Sprite] = {}  # por nivel: el mismo nivel, el mismo jefe
 
     def _cached(
         self, kind: str, radius: float, draw: Callable[..., pygame.Surface], *args: object
@@ -71,6 +74,17 @@ class SpriteBank:
     def attack_warning(self, radius: float) -> Sprite:
         """Anillo de aviso para un enemigo de este radio."""
         return self._cached("warning", radius, attack_warning)
+
+    def boss(self, spec: BossSpec) -> Sprite:
+        sprite = self._bosses.get(spec.level)
+        if sprite is None:
+            sprite = self._bosses[spec.level] = make_sprite(boss_art(spec))
+        return sprite
+
+    def hazard(self, radius: float, area: bool, warning: bool) -> Sprite:
+        """Peligro de un patrón de jefe: círculo entero (`area`) o tramo de línea."""
+        kind = ("area" if area else "dot") + ("_warn" if warning else "")
+        return self._cached(kind, radius, hazard_area if area else hazard_dot, warning)
 
     def gem(self, radius: float, big: bool) -> Sprite:
         """Gema de XP; las fusionadas (big) se dibujan más grandes y de otro color."""

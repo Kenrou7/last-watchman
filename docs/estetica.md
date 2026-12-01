@@ -15,7 +15,9 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Rápido | murciélago | `art_enemies.bat` |
 | Lobo espectral (interceptor) | lobo gris azulado, bajo y alargado | `art_enemies.wolf` |
 | Tanque | gólem de lápidas | `art_enemies.golem` |
-| Jefe | Lich (corona y túnica, aura espectral) | `art_enemies.lich` |
+| Jefes (cada 10 niveles) | lich con aura espectral; túnica de un color de su categoría y tamaño ±10 %. Jefe: encapuchado. Super jefe: corona y un par de alas óseas. Mega jefe: además halo verde espectral. Divinidad: dos pares de alas | `art_bosses.boss_art` |
+| Peligros del jefe | todo en magenta maldito: zonas y círculos de invocación (aviso = borde, activo = relleno), líneas de embestida y ráfaga punteadas, rayo como fila de destellos | `art_bosses.hazard_area`, `hazard_dot` |
+| Aviso de entrada | "Nivel 50 · Super jefe: …" en magenta, al centro, unos segundos | `render_boss.draw_boss_intro` |
 | Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
 | Aviso de disparo / embestida | anillo magenta alrededor del enemigo (el gólem lo usa antes de embestir) | `art_items.attack_warning` |
 | Gema de XP | fragmento de alma cian; fusionada: azul y más grande | `art_items.soul_shard` |

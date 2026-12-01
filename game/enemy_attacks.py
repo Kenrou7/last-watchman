@@ -55,19 +55,31 @@ def _can_shoot(e: Enemy, attack: RangedAttackDef, player: Player, sees: LineOfSi
 def _shoot(e: Enemy, attack: RangedAttackDef, player: Player) -> list[Projectile]:
     """Proyectiles del disparo, saliendo del borde del enemigo hacia la posición del jugador."""
     base = math.atan2(player.y - e.y, player.x - e.x)
+    angles = [base + 2 * math.pi * k / attack.count for k in range(attack.count)]
+    return shots_from(e, angles, attack.speed, attack.damage, attack.radius, attack.max_distance)
+
+
+def shots_from(  # noqa: PLR0913, PLR0917 - lo que define a un proyectil enemigo
+    e: Enemy,
+    angles: Iterable[float],
+    speed: float,
+    damage: float,
+    radius: float,
+    max_distance: float,
+) -> list[Projectile]:
+    """Un proyectil por ángulo, saliendo del borde del enemigo (también los usa el jefe)."""
     shots = []
-    for k in range(attack.count):
-        angle = base + 2 * math.pi * k / attack.count
+    for angle in angles:
         ux, uy = math.cos(angle), math.sin(angle)
         shots.append(
             Projectile(
                 e.x + ux * e.radius,
                 e.y + uy * e.radius,
-                ux * attack.speed,
-                uy * attack.speed,
-                attack.damage,
-                attack.radius,
-                attack.max_distance,
+                ux * speed,
+                uy * speed,
+                damage,
+                radius,
+                max_distance,
             )
         )
     return shots

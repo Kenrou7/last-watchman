@@ -1,0 +1,276 @@
+"""Jefes por nivel: categorías, patrones de ataque y escalado (datos de balance).
+
+Cada nivel múltiplo de `wave_defs.BOSS_EVERY` tiene un jefe propio, generado en
+game/boss_gen.py con una semilla que sale solo del número de nivel. La
+categoría es la de mayor `every` que divide al nivel (el 100 es mega jefe, no jefe).
+
+Cada categoría suma complejidad:
+  slots:    patrones corriendo a la vez;
+  set_size: patrones distintos por fase (siempre más que `slots`);
+  phases:   umbrales de vida (fracción de la vida máxima) donde cambia el set;
+  tempo:    > 1 acorta los cooldowns y acelera proyectiles y rayos. El aviso
+            (`windup`) no cambia: siempre se llega a leer.
+
+Patrones (lógica en game/boss_patterns.py, por nombre):
+  ring:   `count` proyectiles en anillo; el primero va al jugador.
+  burst:  ráfaga dirigida: `count` proyectiles en abanico de `spread` rad.
+  charge: embestida en línea recta a `speed` px/s hasta `distance` px; el daño
+          es el de contacto del jefe.
+  summon: `count` súbditos a `distance` px del jefe (círculos de aviso de `radius`).
+  zone:   `count` zonas de `radius` px (una sobre el jugador, el resto a
+          `distance` px de él); dañan durante `duration` s después del aviso.
+  beam:   rayo de `length` px y medio ancho `radius` que gira `turn` rad/s
+          durante `duration` s.
+"""
+
+from dataclasses import dataclass
+
+from game import palette, wave_defs
+from game.palette import Color
+from game.validation import require, require_known, require_non_negative, require_positive
+
+BOSS_KIND = "boss"  # `Enemy.kind` del jefe: sus datos están en su BossSpec, no en ENEMY_DEFS
+PATTERN_NAMES = ("ring", "burst", "charge", "summon", "zone", "beam")
+
+
+@dataclass(frozen=True)
+class PatternDef:
+    windup: float  # s de aviso antes del efecto
+    cooldown: float  # s entre el fin del patrón y el próximo de ese slot
+    damage: int = 0
+    count: int = 1
+    speed: float = 0.0  # px/s del proyectil o de la embestida
+    radius: float = 0.0  # px: proyectil, zona, círculo de invocación o medio ancho del rayo
+    distance: float = 0.0  # px: alcance del proyectil, embestida, separación de zonas/súbditos
+    spread: float = 0.0  # rad: abanico de la ráfaga
+    duration: float = 0.0  # s activo después del aviso (zona, rayo)
+    length: float = 0.0  # px del rayo
+    turn: float = 0.0  # rad/s del rayo
+
+    def check(self, name: str) -> None:
+        owner = f"patrón de jefe {name!r}"
+        require_positive(owner, windup=self.windup, cooldown=self.cooldown, count=self.count)
+        require_non_negative(owner, damage=self.damage, spread=self.spread)
+        needs = {
+            "ring": ("speed", "radius", "distance"),
+            "burst": ("speed", "radius", "distance"),
+            "charge": ("speed", "distance"),
+            "summon": ("radius", "distance"),
+            "zone": ("radius", "distance", "duration"),
+            "beam": ("radius", "duration", "length", "turn"),
+        }[name]
+        require_positive(owner, **{field: getattr(self, field) for field in needs})
+
+
+@dataclass(frozen=True)
+class BossTierDef:
+    label: str  # "Jefe", "Super jefe"…
+    every: int  # niveles múltiplos de esto son de esta categoría (gana el mayor)
+    hp: float  # vida en el nivel `BOSS_EVERY`; después escala con BOSS_SCALING
+    damage: int  # daño de contacto base
+    speed: float
+    radius: float
+    slots: int
+    set_size: int
+    phases: tuple[float, ...]
+    tempo: float
+    patterns: tuple[str, ...]
+    titles: tuple[str, ...]  # nombre = título + lugar
+    places: tuple[str, ...]  # "" = solo el título ("Archilich")
+    robes: tuple[Color, ...]  # color de túnica: uno por jefe
+    crown: bool = False
+    wings: int = 0  # pares de alas
+    halo: bool = False
+    coins: int = 0
+    death_gems: int = 0
+    death_gem_value: int = 1
+
+    def __post_init__(self) -> None:
+        owner = f"categoría de jefe {self.label!r}"
+        require_positive(
+            owner,
+            every=self.every,
+            hp=self.hp,
+            speed=self.speed,
+            radius=self.radius,
+            slots=self.slots,
+            tempo=self.tempo,
+            death_gem_value=self.death_gem_value,
+        )
+        require_non_negative(
+            owner, damage=self.damage, wings=self.wings, coins=self.coins, gems=self.death_gems
+        )
+        for name in self.patterns:
+            require_known(owner, "patrón", name, PATTERN_NAMES)
+        require(
+            self.slots < self.set_size <= len(set(self.patterns)),
+            owner,
+            "hace falta slots < set_size <= patrones distintos",
+        )
+        require(
+            all(0 < t < 1 for t in self.phases) and list(self.phases) == sorted(self.phases)[::-1],
+            owner,
+            "phases: umbrales en (0, 1), de mayor a menor",
+        )
+        require(bool(self.titles) and bool(self.places) and bool(self.robes), owner, "sin nombres")
+
+
+@dataclass(frozen=True)
+class BossScalingDef:
+    """Multiplicador de vida y daño del jefe: 1 + per_level * (nivel - BOSS_EVERY)."""
+
+    hp_per_level: float
+    damage_per_level: float
+
+    def __post_init__(self) -> None:
+        require_non_negative(
+            "escalado de jefes",
+            hp_per_level=self.hp_per_level,
+            damage_per_level=self.damage_per_level,
+        )
+
+
+PATTERNS: dict[str, PatternDef] = {
+    "ring": PatternDef(
+        windup=0.9, cooldown=4.0, damage=15, count=14, speed=210.0, radius=8, distance=900
+    ),
+    "burst": PatternDef(
+        windup=0.6,
+        cooldown=3.0,
+        damage=12,
+        count=5,
+        speed=260.0,
+        radius=7,
+        distance=900,
+        spread=0.6,
+    ),
+    "charge": PatternDef(windup=0.8, cooldown=4.5, speed=620.0, distance=520),
+    "summon": PatternDef(windup=1.0, cooldown=7.0, count=4, radius=24, distance=150),
+    "zone": PatternDef(
+        windup=1.1, cooldown=5.0, damage=20, count=3, radius=70, distance=170, duration=0.4
+    ),
+    "beam": PatternDef(
+        windup=1.2, cooldown=8.0, damage=18, radius=14, duration=3.0, length=520, turn=1.1
+    ),
+}
+
+_BASIC_PATTERNS = ("ring", "burst", "charge", "summon", "zone")
+
+# De mayor a menor `every`: la primera que divide al nivel es su categoría.
+TIERS: tuple[BossTierDef, ...] = (
+    BossTierDef(
+        label="Divinidad",
+        every=500,
+        hp=30000,
+        damage=50,
+        speed=115.0,
+        radius=76,
+        slots=3,
+        set_size=4,
+        phases=(0.66, 0.33),
+        tempo=1.5,
+        patterns=(*_BASIC_PATTERNS, "beam"),
+        titles=("Dios", "Diosa", "Deidad"),
+        places=("de la última noche", "del eterno velorio", "de la niebla sin alba"),
+        robes=palette.BOSS_ROBES_DIVINE,
+        crown=True,
+        wings=2,
+        halo=True,
+        coins=400,
+        death_gems=60,
+        death_gem_value=50,
+    ),
+    BossTierDef(
+        label="Mega jefe",
+        every=100,
+        hp=12000,
+        damage=42,
+        speed=105.0,
+        radius=68,
+        slots=2,
+        set_size=3,
+        phases=(0.66, 0.33),
+        tempo=1.3,
+        patterns=(*_BASIC_PATTERNS, "beam"),
+        titles=("Archilich", "Rey lich", "Nigromante supremo"),
+        places=("", "de la necrópolis", "del sepulcro negro"),
+        robes=palette.BOSS_ROBES_MEGA,
+        crown=True,
+        wings=1,
+        halo=True,
+        coins=120,
+        death_gems=50,
+        death_gem_value=20,
+    ),
+    BossTierDef(
+        label="Super jefe",
+        every=50,
+        hp=6000,
+        damage=36,
+        speed=95.0,
+        radius=62,
+        slots=1,
+        set_size=3,
+        phases=(0.5,),
+        tempo=1.15,
+        patterns=_BASIC_PATTERNS,
+        titles=("Señor", "Barón", "Conde"),
+        places=("de los osarios", "de las criptas hondas", "del camposanto"),
+        robes=palette.BOSS_ROBES_SUPER,
+        crown=True,
+        wings=1,
+        coins=60,
+        death_gems=40,
+        death_gem_value=10,
+    ),
+    BossTierDef(
+        label="Jefe",
+        every=10,
+        hp=2500,
+        damage=30,
+        speed=85.0,
+        radius=56,
+        slots=1,
+        set_size=2,
+        phases=(),
+        tempo=1.0,
+        patterns=_BASIC_PATTERNS,
+        titles=("Guardián", "Carcelero", "Centinela", "Custodio"),
+        places=("de la cripta", "del osario", "de las lápidas", "del mausoleo"),
+        robes=palette.BOSS_ROBES,
+        coins=25,
+        death_gems=30,
+        death_gem_value=5,
+    ),
+)
+
+BOSS_SCALING = BossScalingDef(hp_per_level=0.1, damage_per_level=0.03)
+# Semilla del jefe = nivel * esto. Cambiarla cambia los jefes de todos los niveles.
+BOSS_SEED_SALT = 22_000_003
+SIZE_JITTER = 0.1  # ± fracción del radio: jefes de la misma categoría no miden igual
+SPAWN_RATE_DURING_FIGHT = 0.35  # frecuencia de los enemigos comunes durante la pelea
+INTRO_TIME = 3.0  # s del aviso de entrada en pantalla
+FIRST_ATTACK = 1.5  # s hasta el primer patrón; cada slot siguiente espera `SLOT_STAGGER` más
+SLOT_STAGGER = 0.8
+MAX_SPEED = 290.0  # px/s: los jefes nunca alcanzan al jugador (300)
+
+
+def _validate() -> None:
+    for name in PATTERN_NAMES:
+        require_known("patrones de jefe", "patrón", name, PATTERNS)
+        PATTERNS[name].check(name)
+    everys = [t.every for t in TIERS]
+    require(everys == sorted(everys, reverse=True), "jefes", "TIERS de mayor a menor every")
+    require(everys[-1] == wave_defs.BOSS_EVERY, "jefes", "la última categoría va cada BOSS_EVERY")
+    require(all(t.speed <= MAX_SPEED for t in TIERS), "jefes", "un jefe más rápido que MAX_SPEED")
+    require_positive(
+        "jefes",
+        SPAWN_RATE_DURING_FIGHT=SPAWN_RATE_DURING_FIGHT,
+        INTRO_TIME=INTRO_TIME,
+        FIRST_ATTACK=FIRST_ATTACK,
+    )
+    require(SPAWN_RATE_DURING_FIGHT <= 1, "jefes", "SPAWN_RATE_DURING_FIGHT debe ser <= 1")
+    require(0 <= SIZE_JITTER < 1, "jefes", "SIZE_JITTER fuera de [0, 1)")
+
+
+_validate()

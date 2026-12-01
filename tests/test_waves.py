@@ -4,6 +4,7 @@ from collections import Counter
 import pytest
 
 from game import config, wave_defs
+from game.boss_defs import BOSS_KIND
 from game.enemy import Enemy, separate
 from game.enemy_defs import ENEMY_DEFS
 from game.game_level import GameLevel
@@ -131,12 +132,6 @@ def test_cap_keeps_scaled_enemies_dodgeable():
     assert wave_defs.SCALING.speed_cap < config.PLAYER_SPEED
 
 
-def test_boss_does_not_scale():
-    boss = build_enemy("boss", 0, 0, scaling_for_level(50))
-    d = ENEMY_DEFS["boss"]
-    assert (boss.max_hp, boss.damage, boss.speed) == (d.hp, d.damage, d.speed)
-
-
 def test_state_spawns_enemies_with_its_level_scaling():
     s = invincible_pacifist()
     s.game_level = GameLevel(9)
@@ -251,9 +246,9 @@ def test_boss_spawns_on_entering_a_boss_level():
     e.hp = 0
     run(s, 2 / 60)  # un frame para la muerte y otro para la aparición
     assert s.game_level.boss_level
-    assert s.boss is not None and s.boss.kind == wave_defs.BOSS_ID
+    assert s.boss is not None and s.boss.kind == BOSS_KIND
     run(s, 2)
-    assert sum(1 for e in s.enemies if e.kind == "boss") == 1
+    assert sum(1 for e in s.enemies if e.kind == BOSS_KIND) == 1
 
 
 def test_state_boss_level_advances_only_with_the_boss_kill():
@@ -273,7 +268,7 @@ def test_state_boss_level_advances_only_with_the_boss_kill():
     assert s.game_level.level == wave_defs.BOSS_EVERY + 1
     assert s.boss is None
     run(s, 2)
-    assert all(e.kind != "boss" for e in s.enemies)  # no vuelve a salir fuera de su nivel
+    assert all(e.kind != BOSS_KIND for e in s.enemies)  # no vuelve a salir fuera de su nivel
 
 
 def test_boss_ignores_enemy_cap():
@@ -281,19 +276,21 @@ def test_boss_ignores_enemy_cap():
     while s.spawn_enemy("basic"):
         pass
     assert len(s.enemies) == config.MAX_ENEMIES
-    assert s.spawn_enemy("boss") is not None
+    s.game_level = GameLevel(wave_defs.BOSS_EVERY)
+    s.start_boss_fight()
+    assert s.boss in s.enemies and len(s.enemies) == config.MAX_ENEMIES + 1
 
 
 def test_boss_death_drops_many_gems_and_clears_bar():
     s = GameState(seed=0)
-    boss = s.spawn_enemy("boss")
-    assert boss is not None
-    boss.hp = 0
+    s.game_level = GameLevel(wave_defs.BOSS_EVERY)
+    fight = s.start_boss_fight()
+    fight.boss.hp = 0
     s._update_combat(0)
-    d = ENEMY_DEFS["boss"]
-    assert len(s.gems) == d.death_gems
-    assert sum(g.value for g in s.gems) == d.death_gems * d.death_gem_value
-    assert s.boss is None
+    tier = fight.spec.tier
+    assert len(s.gems) == tier.death_gems
+    assert sum(g.value for g in s.gems) == tier.death_gems * tier.death_gem_value
+    assert s.boss is None and s.boss_fight is None
 
 
 def test_game_continues_after_boss():
@@ -305,7 +302,7 @@ def test_game_continues_after_boss():
 
 
 def test_boss_pushes_small_enemies_out():
-    boss = Enemy(500, 500, 0, 56, 30, kind="boss")
+    boss = Enemy(500, 500, 0, 56, 30, kind=BOSS_KIND)
     small = [Enemy(500 + i, 500, 0, 14, 10) for i in range(5)]
     for _ in range(40):
         separate([boss] + small, 1.0)
