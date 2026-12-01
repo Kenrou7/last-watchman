@@ -3,7 +3,9 @@
 import urllib.request
 from pathlib import Path
 
-from scripts.web_smoke import PageSnapshot, evaluate, find_traceback, serve
+import pytest
+
+from scripts.web_smoke import PageSnapshot, evaluate, find_traceback, game_url, serve
 
 K_A_TRACEBACK = (
     "default.tmpl: done# 862: evalTraceback (most recent call last):"
@@ -39,6 +41,36 @@ def test_find_traceback_returns_text_from_first_traceback():
     assert found is not None
     assert found.startswith("Traceback")
     assert find_traceback("todo bien") is None
+
+
+def _fail_build() -> None:
+    raise AssertionError("no debería buildear")
+
+
+def test_game_url_with_published_url_skips_build_and_server(tmp_path: Path):
+    published = "https://rpg-survival-game.pages.dev"
+    with game_url(published, tmp_path / "no-existe", _fail_build) as url:
+        assert url == published
+
+
+def test_game_url_without_url_builds_and_serves_local(tmp_path: Path):
+    built: list[bool] = []
+
+    def fake_build() -> None:
+        (tmp_path / "index.html").write_text("ok", encoding="utf-8")
+        built.append(True)
+
+    with game_url(None, tmp_path, fake_build) as url:
+        assert built == [True]
+        assert url.startswith("http://127.0.0.1:")
+
+
+def test_game_url_without_build_output_fails(tmp_path: Path):
+    with (
+        pytest.raises(FileNotFoundError, match="index.html"),
+        game_url(None, tmp_path, lambda: None),
+    ):
+        pass
 
 
 def test_serve_exposes_build_dir(tmp_path: Path):

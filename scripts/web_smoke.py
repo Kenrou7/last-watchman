@@ -10,6 +10,7 @@ Uso local (ver README):
 
     python scripts/web_smoke.py            # buildea con pygbag y prueba
     python scripts/web_smoke.py --no-build # prueba el build/web existente
+    python scripts/web_smoke.py --url https://rpg-survival-game.pages.dev  # el publicado
 
 Necesita `playwright` (requirements-dev.txt), `python -m playwright install chromium`
 e internet: el index.html de pygbag baja el runtime de su CDN.
@@ -165,8 +166,26 @@ def build_web() -> None:
     subprocess.run([sys.executable, "-m", "pygbag", "--build", str(ROOT)], check=True)
 
 
+@contextmanager
+def game_url(
+    url: str | None, build_dir: Path, build: Callable[[], None] = build_web
+) -> Iterator[str]:
+    """URL a probar: la publicada si se pasa `url`; si no, el build local servido por HTTP."""
+    if url is not None:
+        yield url
+        return
+    build()
+    if not (build_dir / "index.html").is_file():
+        raise FileNotFoundError(f"no existe {build_dir / 'index.html'}: corré sin --no-build")
+    with serve(build_dir) as local_url:
+        yield local_url
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--url", help="probar el juego ya publicado en esta URL (no buildea ni sirve local)"
+    )
     parser.add_argument("--no-build", action="store_true", help="no correr pygbag --build")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build" / "web")
     parser.add_argument("--screenshot", type=Path, help="guardar captura del juego acá")
@@ -178,11 +197,9 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(levelname)s %(name)s: %(message)s",
     )
-    if not args.no_build:
-        build_web()
-    if not (args.build_dir / "index.html").is_file():
-        parser.error(f"no existe {args.build_dir / 'index.html'}: corré sin --no-build")
-    with serve(args.build_dir) as url:
+    build = (lambda: None) if args.no_build else build_web
+    with game_url(args.url, args.build_dir, build) as url:
+        log.info("Probando %s", url)
         verdict = check_game(url, args.screenshot)
     (log.info if verdict.ok else log.error)("%s", verdict.reason)
     return 0 if verdict.ok else 1
