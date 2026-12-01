@@ -8,7 +8,7 @@ game/enemy_attacks.py.
 import random
 from collections.abc import Callable, Iterator
 
-from game import boss_defs, config
+from game import config
 from game.boss_fight import BossFight, build_boss
 from game.boss_gen import generate_boss
 from game.boss_patterns import FightContext
@@ -52,12 +52,11 @@ class Horde:
     # --- Aparición --------------------------------------------------------------
 
     def update_spawns(self, dt: float, level: GameLevel, place: Placer) -> None:
-        interval = level.wave.spawn_interval
-        if self.fight is not None:  # durante la pelea, menos enemigos comunes
-            interval /= boss_defs.SPAWN_RATE_DURING_FIGHT
-        self.spawner.interval = interval
-        for _ in range(self.spawner.due(dt)):
-            self.spawn(level, place)
+        rate = 1.0 if self.fight is None else self.fight.spec.tier.spawn_rate
+        if rate > 0:  # durante la pelea, menos (o ningún) enemigo común
+            self.spawner.interval = level.wave.spawn_interval / rate
+            for _ in range(self.spawner.due(dt)):
+                self.spawn(level, place)
         if level.boss_level and self.fight is None:
             self.start_boss_fight(level.level, place)
 
@@ -86,6 +85,11 @@ class Horde:
         self.fight = BossFight(spec, boss)
         return self.fight
 
+    def end_boss_fight(self) -> None:
+        """Vuelve al ritmo normal sin arrastrar el timer de la pelea (si no, salen de a varios)."""
+        self.fight = None
+        self.spawner.timer = 0.0
+
     def _add(self, enemy: Enemy) -> Enemy:
         enemy.approach_x, enemy.approach_y = approach_direction(self.spawned)
         self.spawned += 1
@@ -105,7 +109,7 @@ class Horde:
         for e in dead:
             if self.fight is not None and e is self.fight.boss:
                 g, c = boss_loot(e, self.fight.spec.tier, gem_r, coin_r)
-                self.fight = None
+                self.end_boss_fight()
             else:
                 g, c = enemy_loot(e, ENEMY_DEFS[e.kind], self.rng, gem_r, coin_r)
             gems.extend(g)

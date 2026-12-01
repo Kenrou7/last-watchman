@@ -12,6 +12,7 @@ from game.boss_patterns import FightContext
 from game.game_level import GameLevel
 from game.obstacles import ObstacleMap
 from game.player import Player
+from game.progress import Checkpoint
 from game.state import GameState
 from game.validation import DefinitionError
 from game.weapons import Projectile
@@ -190,14 +191,73 @@ def test_summon_marks_the_spot_before_minions_appear():
 # --- En la partida ---------------------------------------------------------------
 
 
-def test_fewer_common_spawns_during_the_fight():
-    s = boss_state(10)
-    s.update(DT)  # aparece el jefe
+def with_spawn_rate(level: int, rate: float, monkeypatch: pytest.MonkeyPatch) -> GameState:
+    """Estado en el nivel de jefe `level`, con el ritmo de spawn de su categoría en `rate`."""
+    tier = tier_for_level(level)
+    tiers = tuple(dataclasses.replace(t, spawn_rate=rate) if t is tier else t for t in TIERS)
+    monkeypatch.setattr(boss_defs, "TIERS", tiers)
+    s = boss_state(level)
+    s.set_obstacles(ObstacleMap([], s.map_w, s.map_h, 40))
+    s.player.max_hp = s.player.hp = 10**7
+    s._summon = lambda *_: None  # type: ignore[method-assign]  # súbditos: otro camino
+    s.update(DT)  # aparece el jefe; el ritmo de la pelea corre desde el frame siguiente
     s.update(DT)
     assert s.boss_fight is not None
+    return s
+
+
+def commons_spawned_in(s: GameState, seconds: float) -> int:
+    before = s.horde.spawned
+    for _ in range(int(seconds / DT)):
+        if s.choosing:  # subir de nivel congela la partida hasta elegir
+            s.choose(0)
+        s.update(DT)
+    return s.horde.spawned - before
+
+
+def test_no_common_spawns_with_a_live_boss_at_rate_zero(monkeypatch):
+    s = with_spawn_rate(10, 0.0, monkeypatch)
+    assert commons_spawned_in(s, 20 * s.game_level.wave.spawn_interval) == 0
+
+
+def test_common_spawns_slow_down_to_the_tier_rate(monkeypatch):
+    s = with_spawn_rate(10, 0.25, monkeypatch)
     interval = s.game_level.wave.spawn_interval
-    assert s.spawner.interval == pytest.approx(interval / boss_defs.SPAWN_RATE_DURING_FIGHT)
-    assert s.spawner.interval > interval
+    assert s.spawner.interval == pytest.approx(interval / 0.25)
+    assert commons_spawned_in(s, 40 * interval) == pytest.approx(10, abs=1)
+
+
+def test_spawns_return_to_the_normal_rate_when_the_boss_dies(monkeypatch):
+    s = with_spawn_rate(10, 0.25, monkeypatch)
+    commons_spawned_in(s, 3.9 * s.spawner.interval)  # timer de la pelea casi lleno
+    fight = s.boss_fight
+    assert fight is not None
+    fight.boss.hp = 0
+    s.update(DT)
+    assert s.boss_fight is None and s.game_level.level == 11
+    assert s.spawner.timer < s.game_level.wave.spawn_interval  # no arrastra el de la pelea
+    interval = s.game_level.wave.spawn_interval
+    assert commons_spawned_in(s, 10 * interval) == pytest.approx(10, abs=1)
+    assert s.spawner.interval == pytest.approx(interval)
+
+
+def test_continuing_from_the_checkpoint_starts_with_normal_spawns(monkeypatch):
+    s = with_spawn_rate(20, 0.0, monkeypatch)
+    s.profile.checkpoint = Checkpoint(10)
+    s._end_run()  # muere en plena pelea
+    s.continue_run()
+    assert s.game_level.level == 11 and s.boss_fight is None
+    assert commons_spawned_in(s, 5 * s.game_level.wave.spawn_interval) > 0
+
+
+def test_each_tier_cuts_common_spawns_during_the_fight():
+    assert all(0 <= t.spawn_rate < 1 for t in TIERS)
+
+
+def test_tier_with_spawn_rate_out_of_range_fails():
+    for rate in (-0.1, 1.5):
+        with pytest.raises(DefinitionError, match="spawn_rate"):
+            dataclasses.replace(TIERS[-1], spawn_rate=rate)
 
 
 def test_summons_respect_the_enemy_cap():

@@ -84,6 +84,9 @@ class BossTierDef:
     coins: int = 0
     death_gems: int = 0
     death_gem_value: int = 1
+    # Ritmo de los enemigos comunes durante la pelea: 1 = el del nivel, 0 = no aparece
+    # nadie. Los súbditos del jefe (patrón summon) no cuentan.
+    spawn_rate: float = 0.0
 
     def __post_init__(self) -> None:
         owner = f"categoría de jefe {self.label!r}"
@@ -113,6 +116,7 @@ class BossTierDef:
             "phases: umbrales en (0, 1), de mayor a menor",
         )
         require(bool(self.titles) and bool(self.places) and bool(self.robes), owner, "sin nombres")
+        require(0 <= self.spawn_rate <= 1, owner, "spawn_rate fuera de [0, 1]")
 
 
 @dataclass(frozen=True)
@@ -160,6 +164,7 @@ _BASIC_PATTERNS = ("ring", "burst", "charge", "summon", "zone")
 TIERS: tuple[BossTierDef, ...] = (
     BossTierDef(
         label="Divinidad",
+        spawn_rate=0.0,
         every=500,
         hp=30000,
         damage=50,
@@ -182,6 +187,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Mega jefe",
+        spawn_rate=0.0,
         every=100,
         hp=12000,
         damage=42,
@@ -204,6 +210,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Super jefe",
+        spawn_rate=0.05,
         every=50,
         hp=6000,
         damage=36,
@@ -225,6 +232,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Jefe",
+        spawn_rate=0.1,
         every=10,
         hp=2500,
         damage=30,
@@ -248,7 +256,6 @@ BOSS_SCALING = BossScalingDef(hp_per_level=0.1, damage_per_level=0.03)
 # Semilla del jefe = nivel * esto. Cambiarla cambia los jefes de todos los niveles.
 BOSS_SEED_SALT = 22_000_003
 SIZE_JITTER = 0.1  # ± fracción del radio: jefes de la misma categoría no miden igual
-SPAWN_RATE_DURING_FIGHT = 0.35  # frecuencia de los enemigos comunes durante la pelea
 INTRO_TIME = 3.0  # s del aviso de entrada en pantalla
 FIRST_ATTACK = 1.5  # s hasta el primer patrón; cada slot siguiente espera `SLOT_STAGGER` más
 SLOT_STAGGER = 0.8
@@ -265,11 +272,9 @@ def _validate() -> None:
     require(all(t.speed <= MAX_SPEED for t in TIERS), "jefes", "un jefe más rápido que MAX_SPEED")
     require_positive(
         "jefes",
-        SPAWN_RATE_DURING_FIGHT=SPAWN_RATE_DURING_FIGHT,
         INTRO_TIME=INTRO_TIME,
         FIRST_ATTACK=FIRST_ATTACK,
     )
-    require(SPAWN_RATE_DURING_FIGHT <= 1, "jefes", "SPAWN_RATE_DURING_FIGHT debe ser <= 1")
     require(0 <= SIZE_JITTER < 1, "jefes", "SIZE_JITTER fuera de [0, 1)")
 
 
