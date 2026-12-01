@@ -46,3 +46,29 @@ def test_render_enemy_attacks_does_not_crash():
         Renderer().draw(screen, state)
     finally:
         pygame.quit()
+
+
+def test_render_elites_and_blasts_does_not_crash():
+    import pygame
+
+    from game.affix_defs import AFFIX_DEFS
+    from game.elites import Blast, make_elite
+    from game.render import Renderer
+    from game.spawner import build_enemy
+    from game.state import GameState
+
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((1280, 720))
+        state = GameState(seed=0)
+        p = state.player
+        elite = build_enemy("tank", p.x - 200, p.y)
+        make_elite(elite, tuple(AFFIX_DEFS)[:3], float("inf"))
+        state.enemies = [elite]
+        state.horde.blasts = [
+            Blast(p.x + 100, p.y, 90, 10, fuse=0.5, flash=0.2),
+            Blast(p.x - 100, p.y, 90, 10, fuse=0.0, flash=0.2),
+        ]
+        Renderer().draw(screen, state)
+    finally:
+        pygame.quit()

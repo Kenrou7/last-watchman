@@ -2,26 +2,37 @@
 
 El jefe es un enemigo más de la lista, pero lo mueve y lo hace atacar su
 `BossFight` (game/boss_fight.py); el resto usa game/enemy_movement.py y
-game/enemy_attacks.py.
+game/enemy_attacks.py. Los élites (game/elites.py) salen solo entre los
+enemigos de la oleada: ni el jefe ni sus súbditos reciben afijos.
 """
 
 import random
 from collections.abc import Callable, Iterator
 
 from game import config
+from game.affix_defs import ELITE_LOOT, MAX_ELITES
 from game.boss_fight import BossFight, build_boss
 from game.boss_gen import generate_boss
 from game.boss_patterns import FightContext
 from game.combat import split_dead
+from game.elites import (
+    Blast,
+    blasts_from,
+    make_elite,
+    regenerate,
+    roll_affixes,
+    split,
+    update_blasts,
+)
 from game.enemy import Enemy
 from game.enemy_attacks import update_attacks
 from game.enemy_defs import ENEMY_DEFS
 from game.enemy_movement import MoveContext, approach_direction, move_enemies
 from game.game_level import GameLevel
-from game.loot import Coin, boss_loot, enemy_loot
+from game.loot import Coin, boss_loot, elite_bonus, enemy_loot
 from game.obstacles import ObstacleMap
 from game.spawner import Spawner, build_enemy
-from game.waves import pick_enemy_kind
+from game.waves import EnemyScaling, pick_enemy_kind
 from game.weapons import LineOfSight
 from game.xp import Gem
 
@@ -35,6 +46,7 @@ class Horde:
         self.spawned = 0  # enemigos aparecidos en la partida: reparte los ángulos de rodeo
         self.spawner = Spawner(interval)
         self.fight: BossFight | None = None
+        self.blasts: list[Blast] = []  # explosiones de élites: aviso y después daño
 
     @property
     def boss(self) -> Enemy | None:
@@ -44,6 +56,9 @@ class Horde:
         """Los enemigos sin el jefe."""
         boss = self.boss
         return (e for e in self.enemies if e is not boss)
+
+    def elite_count(self) -> int:
+        return sum(1 for e in self.enemies if e.affixes)
 
     def has_room(self) -> bool:
         """El jefe no cuenta para el tope de enemigos."""
@@ -67,7 +82,10 @@ class Horde:
         if not self.has_room():
             return None
         x, y = place(ENEMY_DEFS[kind].radius)
-        return self._add(build_enemy(kind, x, y, level.scaling))
+        enemy = build_enemy(kind, x, y, level.scaling)
+        if self.elite_count() < MAX_ELITES:
+            make_elite(enemy, roll_affixes(level.level, self.rng), level.scaling.speed_cap)
+        return self._add(enemy)
 
     def summon(
         self, kind: str, x: float, y: float, level: GameLevel, obstacles: ObstacleMap
@@ -98,10 +116,13 @@ class Horde:
 
     # --- Muertes --------------------------------------------------------------------
 
-    def reap(self, gem_r: float, coin_r: float) -> tuple[list[Enemy], list[Gem], list[Coin]]:
+    def reap(
+        self, gem_r: float, coin_r: float, scaling: EnemyScaling
+    ) -> tuple[list[Enemy], list[Gem], list[Coin]]:
         """Saca a los muertos y devuelve (muertos, gemas, monedas) que sueltan.
 
         Si murió el jefe, termina la pelea y suelta el botín de su categoría.
+        Los élites sueltan botín extra y aplican sus efectos de muerte.
         """
         self.enemies, dead = split_dead(self.enemies)
         gems: list[Gem] = []
@@ -112,11 +133,28 @@ class Horde:
                 self.end_boss_fight()
             else:
                 g, c = enemy_loot(e, ENEMY_DEFS[e.kind], self.rng, gem_r, coin_r)
+                if e.affixes:
+                    bonus_g, bonus_c = elite_bonus(e, ELITE_LOOT, gem_r, coin_r)
+                    g, c = g + bonus_g, c + bonus_c
+                    self._on_elite_death(e, scaling)
             gems.extend(g)
             coins.extend(c)
         return dead, gems, coins
 
+    def _on_elite_death(self, elite: Enemy, scaling: EnemyScaling) -> None:
+        self.blasts.extend(blasts_from(elite))
+        for child in split(elite, scaling):
+            if child.affixes and self.elite_count() >= MAX_ELITES:
+                continue  # los hijos con afijos cuentan para el tope de élites
+            if self.has_room():
+                self._add(child)
+
     # --- Movimiento y ataques ------------------------------------------------------
+
+    def tick(self, dt: float) -> None:
+        for e in self.enemies:
+            e.tick(dt)
+        regenerate(self.common(), dt)
 
     def move(self, ctx: MoveContext, dt: float) -> None:
         move_enemies(self.common(), ctx, dt)
@@ -127,3 +165,4 @@ class Horde:
         if self.fight is not None:
             self.fight.update(fight, dt)
         update_attacks(self.common(), fight.player, sees, fight.projectiles, dt, fight.cap)
+        self.blasts = update_blasts(self.blasts, fight.player, dt)
