@@ -1,17 +1,20 @@
-"""Habilidades activas y sus mejoras (datos de balance).
+"""Habilidades activas y cómo crecen con su nivel (datos de balance).
 
 Cada habilidad tiene una recarga y un `effect` que elige la función que la
 ejecuta (game/skill_effects.py → SKILL_EFFECTS, que valida que exista). Sus
 números van en `params`, una dataclass propia de cada efecto. Para agregar una
-habilidad: una entrada en SKILL_DEFS (y sus mejoras en SKILL_UPGRADE_DEFS); si
-el efecto es nuevo, sus params y una función más en SKILL_EFFECTS.
+habilidad: una entrada en SKILL_DEFS; si el efecto es nuevo, sus params y una
+función más en SKILL_EFFECTS. Cada una ocupa su propio espacio, con su tecla
+(Q, W, E, R), en el orden de SKILL_DEFS.
 
-Una mejora de habilidad suma `value` por nivel a un número de la habilidad
-(`stat`: "cooldown" o un campo de sus params). Entra al pool de mejoras al subir
-de nivel solo si el jugador tiene esa habilidad, y no pasa de `max_level`.
+Nivel de habilidad: arranca en 1 y sube cada SKILL_LEVEL_EVERY niveles de
+jugador (el jugador elige cuál) o como recompensa de un jefe. Sin tope. Cada
+nivel por encima del 1 suma SKILL_LEVEL_DAMAGE (fracción del valor base) a los
+números de daño (`damage_stats`) y lo de `per_level` a los demás.
 """
 
-from dataclasses import dataclass, fields
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields, replace
 
 from game.validation import require, require_known, require_positive
 
@@ -98,26 +101,27 @@ class SkillDef:
     effect: str
     cooldown: float  # s
     params: SkillParams
+    damage_stats: tuple[str, ...]  # campos de params que crecen con SKILL_LEVEL_DAMAGE
+    per_level: Mapping[str, float] = field(default_factory=dict)  # campo → suma por nivel
+    level_text: str = ""  # qué gana por nivel además del daño, con {campo} de per_level
 
     def __post_init__(self) -> None:
-        require_positive(f"habilidad {self.name!r}", cooldown=self.cooldown)
+        owner = f"habilidad {self.name!r}"
+        require_positive(owner, cooldown=self.cooldown)
+        types = {f.name: f.type for f in fields(self.params)}
+        require(bool(self.damage_stats), owner, "damage_stats no puede estar vacío")
+        for stat in (*self.damage_stats, *self.per_level):
+            require_known(owner, "stat", stat, types)
+        for stat, value in self.per_level.items():
+            require(value > 0, owner, f"per_level.{stat} debe ser > 0")
+            if types[stat] is int:
+                require(float(value).is_integer(), owner, f"{stat} es entero: per_level también")
+        self.level_text.format(**self.per_level)  # falla al cargar si nombra otro campo
 
 
-@dataclass(frozen=True)
-class SkillUpgradeDef:
-    skill: str
-    name: str
-    description: str  # formato con {value}
-    stat: str  # "cooldown" o un campo de los params de la habilidad
-    value: float  # lo que suma cada nivel (negativo para bajar la recarga)
-    max_level: int
-
-    def __post_init__(self) -> None:
-        owner = f"mejora de habilidad {self.name!r}"
-        require(self.value != 0, owner, "value no puede ser 0")
-        require(self.max_level >= 1, owner, f"max_level debe ser >= 1 (es {self.max_level})")
-        self.description.format(value=self.value)
-
+SKILL_LEVEL_EVERY = 5  # niveles de jugador entre subidas de habilidad (5, 10, 15…)
+SKILL_LEVEL_DAMAGE = 0.25  # +25 % del daño base por nivel de habilidad sobre el 1
+STARTING_SKILL = "coil"  # con la que arranca toda partida
 
 SKILL_DEFS: dict[str, SkillDef] = {
     "coil": SkillDef(
@@ -126,6 +130,9 @@ SKILL_DEFS: dict[str, SkillDef] = {
         effect="chain_lightning",
         cooldown=8.0,
         params=CoilParams(damage=25, range=420.0, jump_radius=180.0, targets=4, stun=1.5),
+        damage_stats=("damage",),
+        per_level={"targets": 1},
+        level_text="salta a {targets:.0f} enemigo más",
     ),
     "mortar": SkillDef(
         name="Mortero de aceite",
@@ -144,6 +151,9 @@ SKILL_DEFS: dict[str, SkillDef] = {
             fire_time=4.0,
             fire_tick=0.5,
         ),
+        damage_stats=("damage", "fire_dps"),
+        per_level={"blast_radius": 10.0, "fire_radius": 8.0},
+        level_text="+{blast_radius:.0f} px explosión, +{fire_radius:.0f} fuego",
     ),
     "bell": SkillDef(
         name="Campana del sereno",
@@ -151,57 +161,34 @@ SKILL_DEFS: dict[str, SkillDef] = {
         effect="bell",
         cooldown=10.0,
         params=BellParams(damage=8, radius=220.0, knockback=220.0, knock_time=0.3),
-    ),
-}
-
-SKILL_UPGRADE_DEFS: dict[str, SkillUpgradeDef] = {
-    "coil_cooldown": SkillUpgradeDef(
-        "coil", "Bobina: recarga", "Recarga {value:+.1f} s", "cooldown", -1.0, 4
-    ),
-    "coil_damage": SkillUpgradeDef(
-        "coil", "Bobina: daño", "+{value:.0f} daño por salto", "damage", 8, 5
-    ),
-    "coil_targets": SkillUpgradeDef(
-        "coil", "Bobina: saltos", "Salta a +{value:.0f} enemigo", "targets", 1, 4
-    ),
-    "mortar_cooldown": SkillUpgradeDef(
-        "mortar", "Mortero: recarga", "Recarga {value:+.1f} s", "cooldown", -1.5, 4
-    ),
-    "mortar_damage": SkillUpgradeDef(
-        "mortar", "Mortero: daño", "+{value:.0f} daño de la explosión", "damage", 12, 5
-    ),
-    "mortar_radius": SkillUpgradeDef(
-        "mortar", "Mortero: radio", "+{value:.0f} px de explosión", "blast_radius", 20, 4
-    ),
-    "bell_cooldown": SkillUpgradeDef(
-        "bell", "Campana: recarga", "Recarga {value:+.1f} s", "cooldown", -1.2, 4
-    ),
-    "bell_damage": SkillUpgradeDef("bell", "Campana: daño", "+{value:.0f} daño", "damage", 5, 5),
-    "bell_radius": SkillUpgradeDef(
-        "bell", "Campana: radio", "+{value:.0f} px de onda", "radius", 30, 4
+        damage_stats=("damage",),
+        per_level={"knockback": 20.0, "radius": 12.0},
+        level_text="+{knockback:.0f} empuje, +{radius:.0f} px onda",
     ),
 }
 
 
-def stat_value(d: SkillDef, stat: str) -> float:
-    """El valor base de `stat` en la habilidad ("cooldown" o un campo de sus params)."""
-    return d.cooldown if stat == "cooldown" else float(getattr(d.params, stat))
+def params_at(d: SkillDef, level: int, damage_step: float = SKILL_LEVEL_DAMAGE) -> SkillParams:
+    """Los params de la habilidad en `level` (1 = los de la definición)."""
+    require(level >= 1, f"habilidad {d.name!r}", f"nivel {level} (debe ser >= 1)")
+    extra = level - 1
+    types = {f.name: f.type for f in fields(d.params)}
+    values: dict[str, float] = {}
+    for stat in d.damage_stats:
+        values[stat] = float(getattr(d.params, stat)) * (1 + damage_step * extra)
+    for stat, step in d.per_level.items():
+        values[stat] = float(getattr(d.params, stat)) + step * extra
+    for stat, v in values.items():
+        if types[stat] is int:
+            values[stat] = round(v)
+    return replace(d.params, **values)  # type: ignore[arg-type]  # campos validados en SkillDef
 
 
-def validate_skill_upgrades(
-    skills: dict[str, SkillDef], upgrades: dict[str, SkillUpgradeDef]
-) -> None:
-    """Cada mejora apunta a una habilidad y un número que existen, y al tope sigue siendo > 0."""
-    for uid, u in upgrades.items():
-        owner = f"mejora de habilidad {uid!r}"
-        require_known(owner, "skill", u.skill, skills)
-        d = skills[u.skill]
-        types: dict[str, object] = {"cooldown": float} | {f.name: f.type for f in fields(d.params)}
-        require_known(owner, "stat", u.stat, types)
-        if types[u.stat] is int:
-            require(float(u.value).is_integer(), owner, f"{u.stat} es entero: value también")
-        final = stat_value(d, u.stat) + u.value * u.max_level
-        require(final > 0, owner, f"en su tope {u.stat} queda en {final} (debe ser > 0)")
+def level_damage_gain(level: int, damage_step: float = SKILL_LEVEL_DAMAGE) -> float:
+    """Cuánto sube el daño (fracción del actual) al pasar de `level` a `level + 1`."""
+    return damage_step / (1 + damage_step * (level - 1))
 
 
-validate_skill_upgrades(SKILL_DEFS, SKILL_UPGRADE_DEFS)
+require(SKILL_LEVEL_EVERY >= 1, "habilidades", "SKILL_LEVEL_EVERY debe ser >= 1")
+require(SKILL_LEVEL_DAMAGE >= 0, "habilidades", "SKILL_LEVEL_DAMAGE debe ser >= 0")
+require_known("habilidades", "STARTING_SKILL", STARTING_SKILL, SKILL_DEFS)

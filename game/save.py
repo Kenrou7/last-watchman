@@ -24,7 +24,8 @@ from typing import Any, Protocol
 
 from game import config
 from game.audio_settings import AudioSettings
-from game.progress import Checkpoint, RunProgress
+from game.progress import Checkpoint, RunProgress, bosses_defeated
+from game.skills import recalled_skills
 
 log = logging.getLogger(__name__)
 
@@ -112,11 +113,30 @@ def _migrate_v2(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _migrate_v3(raw: dict[str, Any]) -> dict[str, Any]:
-    """v3 → v4: el progreso suma habilidades y recompensas de jefe pendientes, vacías."""
+    """v3 → v4: el progreso suma habilidades, con su nivel.
+
+    Un progreso sin habilidades viene de antes de que existieran: recibe las que
+    le tocan por los jefes vencidos y su nivel (game/skills.py → recalled_skills)
+    y queda pendiente la pantalla de bienvenida.
+    """
     progress = raw.get("progress")
     if isinstance(progress, dict):
-        progress = {**progress, "skills": [], "skill_rewards": 0}
+        progress = {**progress, **_skills_v4(progress, raw.get("checkpoint"))}
     return {**raw, "version": 4, "progress": progress}
+
+
+def _skills_v4(progress: dict[str, Any], checkpoint: object) -> dict[str, Any]:
+    """Habilidades recordadas: los jefes salen del punto de guardado, sin datos nuevos."""
+    boss_level = checkpoint.get("boss_level") if isinstance(checkpoint, dict) else None
+    bosses = bosses_defeated(boss_level if isinstance(boss_level, int) else 0)
+    level = progress.get("player_level", 1)
+    level = level if isinstance(level, int) else 1
+    return {
+        "skills": recalled_skills(bosses, level),
+        "skill_rewards": 0,
+        "skill_level_ups": 0,
+        "welcome_bosses": bosses,
+    }
 
 
 # versión de origen → función que la lleva a la siguiente
@@ -154,33 +174,12 @@ def _progress(raw: dict[str, Any]) -> RunProgress:
     upgrades, weapons = raw.get("upgrades", {}), raw.get("weapons")
     if not isinstance(upgrades, dict) or not isinstance(weapons, list):
         raise TypeError("upgrades tiene que ser un objeto y weapons una lista")
-    skills = _skills(raw.get("skills", []))
+    skills = raw.get("skills")
+    if not isinstance(skills, dict):
+        raise TypeError("skills tiene que ser un objeto")
     return RunProgress(
-        **{
-            **raw,
-            "upgrades": dict(upgrades),
-            "weapons": tuple(weapons),
-            "skills": skills,
-        }
+        **{**raw, "upgrades": dict(upgrades), "weapons": tuple(weapons), "skills": dict(skills)}
     )
-
-
-def _skills(raw: object) -> dict[str, dict[str, int]]:
-    """Lista de {"id", "upgrades"} en el orden de los espacios (Q, E).
-
-    Es una lista y no un objeto porque el JSON se guarda con claves ordenadas.
-    """
-    if not isinstance(raw, list):
-        raise TypeError("skills tiene que ser una lista")
-    skills: dict[str, dict[str, int]] = {}
-    for item in raw:
-        if not isinstance(item, dict) or set(item) != {"id", "upgrades"}:
-            raise TypeError(f"habilidad guardada inválida: {item!r}")
-        sid, upgrades = item["id"], item["upgrades"]
-        if not isinstance(upgrades, dict) or sid in skills:
-            raise ValueError(f"habilidad guardada inválida: {item!r}")
-        skills[sid] = dict(upgrades)
-    return skills
 
 
 def parse(text: str) -> SaveData:
@@ -222,10 +221,10 @@ def dump(data: SaveData) -> str:
                 "upgrades": dict(pr.upgrades),
                 "weapons": list(pr.weapons),
                 "pending_choices": pr.pending_choices,
-                "skills": [
-                    {"id": sid, "upgrades": dict(levels)} for sid, levels in pr.skills.items()
-                ],
+                "skills": dict(pr.skills),
                 "skill_rewards": pr.skill_rewards,
+                "skill_level_ups": pr.skill_level_ups,
+                "welcome_bosses": pr.welcome_bosses,
             },
         },
         sort_keys=True,

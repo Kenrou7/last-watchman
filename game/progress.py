@@ -13,10 +13,10 @@ de números viejos guardados.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from game import config
+from game import config, wave_defs
 from game.level_up import LevelUpChoices
 from game.player import Player
-from game.skill_defs import SKILL_DEFS, SKILL_UPGRADE_DEFS, SkillDef, SkillUpgradeDef
+from game.skill_defs import SKILL_DEFS, STARTING_SKILL, SkillDef
 from game.skill_reward import SkillReward
 from game.skills import SkillSlots
 from game.upgrade_defs import UPGRADE_DEFS, UpgradeDef
@@ -41,14 +41,21 @@ class Checkpoint:
         return self.boss_level + 1
 
 
+def bosses_defeated(boss_level: int, every: int = wave_defs.BOSS_EVERY) -> int:
+    """Jefes vencidos hasta el del nivel `boss_level` (0: ninguno): hay uno cada `every`."""
+    return boss_level // every
+
+
 @dataclass(frozen=True)
 class RunProgress:
     """Lo que el jugador conserva: nivel, XP, mejoras elegidas, armas y habilidades.
 
-    `pending_choices` son subidas de nivel que todavía no eligieron mejora y
-    `skill_rewards`, jefes vencidos que todavía no eligieron recompensa (se
-    ofrecen al continuar). `skills` va en el orden de los espacios (Q, E), cada
-    una con los niveles de sus mejoras. Los consumibles se suman cuando existan.
+    `pending_choices` son subidas de nivel que todavía no eligieron mejora,
+    `skill_rewards` jefes vencidos que todavía no eligieron recompensa y
+    `skill_level_ups` subidas de habilidad sin elegir (se ofrecen al continuar).
+    `skills` es habilidad → nivel. `welcome_bosses` no es None si el guardado
+    viene de antes de las habilidades y falta mostrar la bienvenida (jefes que
+    había vencido). Los consumibles se suman cuando existan.
     """
 
     player_level: int = 1
@@ -56,8 +63,10 @@ class RunProgress:
     upgrades: Mapping[str, int] = field(default_factory=dict)
     weapons: tuple[str, ...] = (config.STARTING_WEAPON,)
     pending_choices: int = 0
-    skills: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
+    skills: Mapping[str, int] = field(default_factory=lambda: {STARTING_SKILL: 1})
     skill_rewards: int = 0
+    skill_level_ups: int = 0
+    welcome_bosses: int | None = None
 
     def validate(
         self,
@@ -83,6 +92,9 @@ class RunProgress:
         for wid in self.weapons:
             require_known(owner, "arma", wid, weapon_defs)
         _require_int(owner, "skill_rewards", self.skill_rewards, minimum=0)
+        _require_int(owner, "skill_level_ups", self.skill_level_ups, minimum=0)
+        if self.welcome_bosses is not None:
+            _require_int(owner, "welcome_bosses", self.welcome_bosses, minimum=0)
         validate_skills(owner, self.skills)
 
     def __post_init__(self) -> None:
@@ -90,21 +102,11 @@ class RunProgress:
 
 
 def validate_skills(
-    owner: str,
-    skills: Mapping[str, Mapping[str, int]],
-    skill_defs: Mapping[str, SkillDef] = SKILL_DEFS,
-    upgrade_defs: Mapping[str, SkillUpgradeDef] = SKILL_UPGRADE_DEFS,
+    owner: str, skills: Mapping[str, int], skill_defs: Mapping[str, SkillDef] = SKILL_DEFS
 ) -> None:
-    n = len(skills)
-    require(n <= config.SKILL_SLOTS, owner, f"{n} habilidades (hay {config.SKILL_SLOTS} espacios)")
-    for sid, levels in skills.items():
+    for sid, level in skills.items():
         require_known(owner, "habilidad", sid, skill_defs)
-        for uid, level in levels.items():
-            require_known(owner, "mejora de habilidad", uid, upgrade_defs)
-            u = upgrade_defs[uid]
-            require(u.skill == sid, owner, f"la mejora {uid!r} no es de {sid!r}")
-            _require_int(owner, f"skills.{sid}.{uid}", level, minimum=1)
-            require(level <= u.max_level, owner, f"mejora {uid!r} pasa su tope ({level})")
+        _require_int(owner, f"skills.{sid}", level, minimum=1)
 
 
 def _require_int(owner: str, name: str, value: object, minimum: int) -> None:
@@ -133,6 +135,7 @@ def snapshot(
     weapons: list[Weapon],
     skills: SkillSlots,
     reward: SkillReward,
+    welcome_bosses: int | None = None,
 ) -> RunProgress:
     """El progreso del jugador en este momento de la partida."""
     return RunProgress(
@@ -141,8 +144,10 @@ def snapshot(
         upgrades=dict(choices.levels),
         weapons=tuple(w.id for w in weapons),
         pending_choices=choices.pending,
-        skills={s.id: dict(s.levels) for s in skills.slots if s is not None},
+        skills=skills.levels,
         skill_rewards=reward.pending,
+        skill_level_ups=reward.level_ups,
+        welcome_bosses=welcome_bosses,
     )
 
 
@@ -162,8 +167,8 @@ def restore(  # noqa: PLR0913, PLR0917 - cada parte de la partida que guarda el 
     experience.level, experience.xp = progress.player_level, progress.xp
     apply_upgrade_levels(progress.upgrades, player, choices.mods, choices.levels, choices.defs)
     choices.pending = progress.pending_choices
-    for slot, (sid, levels) in enumerate(progress.skills.items()):
-        skills.equip(sid, slot).levels = dict(levels)
+    skills.reset(progress.skills)
     reward.pending = progress.skill_rewards
+    reward.level_ups = progress.skill_level_ups
     player.hp = player.max_hp
     return [create_weapon(wid) for wid in progress.weapons]

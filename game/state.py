@@ -37,7 +37,7 @@ from game.shop import apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
 from game.skill_effects import SkillContext, SkillField
 from game.skill_reward import SkillReward
-from game.skills import SkillSlots
+from game.skills import starting_slots
 from game.spawner import Spawner, spawn_position
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
@@ -94,14 +94,16 @@ class GameState:
         self.gems: list[Gem] = []
         self.coins: list[Coin] = []
         self.run_coins = 0
-        self.skills = SkillSlots()
+        self.skills = starting_slots()
         self.skill_field = SkillField()
         self.skill_reward = SkillReward(self.rng, self.skills)
-        self.upgrades = LevelUpChoices(self.rng, extra=self.skills)
+        self.welcome_bosses: int | None = None  # bienvenida a las habilidades pendiente
+        self.upgrades = LevelUpChoices(self.rng)
         apply_permanent(self.profile, self.player, self.upgrades.mods)
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
+        self.experience.on_level_up.append(self.skill_reward.on_player_level)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
         self.game_level = GameLevel(game_level)
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
@@ -119,7 +121,7 @@ class GameState:
         # El tope va antes de la velocidad del modo debug: así x4 es x4 de verdad.
         dt = min(dt, config.MAX_DT) * self.debug.time_scale
         self.frames += 1
-        if self.screen is not Screen.PLAYING or self.paused or self.choosing:
+        if not self.in_play:
             return
         self.elapsed += dt
         self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
@@ -151,10 +153,19 @@ class GameState:
 
         if not p.alive:
             self._end_run()
-        elif not self.choosing:
-            self.skill_reward.next_offer()  # la recompensa del jefe va antes que las mejoras
-            if not self.choosing:
-                self.upgrades.next_offer()
+        else:
+            self._next_offer()
+
+    def _next_offer(self) -> None:
+        """De a una: recompensa del jefe, mejora de nivel y después subida de habilidad."""
+        for offer in (
+            self.skill_reward.next_offer,
+            self.upgrades.next_offer,
+            self.skill_reward.next_level_offer,
+        ):
+            if self.choosing:
+                return
+            offer()
 
     def _end_run(self) -> None:
         self.screen = Screen.GAME_OVER
@@ -169,7 +180,12 @@ class GameState:
 
     def _save_progress(self) -> None:
         self.profile.progress = snapshot(
-            self.experience, self.upgrades, self.weapons, self.skills, self.skill_reward
+            self.experience,
+            self.upgrades,
+            self.weapons,
+            self.skills,
+            self.skill_reward,
+            self.welcome_bosses,
         )
         self.store.save(self.profile)
 
@@ -202,6 +218,18 @@ class GameState:
                 self.skills,
                 self.skill_reward,
             )
+            self.welcome_bosses = self.profile.progress.welcome_bosses
+
+    @property
+    def welcoming(self) -> bool:
+        """Pantalla de bienvenida a las habilidades (guardado de antes de que existieran)."""
+        return self.welcome_bosses is not None
+
+    def dismiss_welcome(self) -> None:
+        """Cierra la bienvenida y guarda: no vuelve a aparecer."""
+        if self.welcoming:
+            self.welcome_bosses = None
+            self._save_progress()
 
     def play(self) -> None:
         """Botón "Jugar" / "Partida nueva": con progreso guardado pide confirmación."""
@@ -302,8 +330,8 @@ class GameState:
         self.shop.reset()
 
     def toggle_pause(self) -> None:
-        """Solo se pausa jugando y fuera de la elección de mejoras (que ya congela)."""
-        if self.screen is Screen.PLAYING and not self.choosing:
+        """Solo se pausa jugando, fuera de la elección de mejoras y de la bienvenida."""
+        if self.screen is Screen.PLAYING and not self.choosing and not self.welcoming:
             self.paused = not self.paused
             self.pause_menu.reset()
 
@@ -327,6 +355,16 @@ class GameState:
     # --- Mejoras al subir de nivel -------------------------------------------
 
     @property
+    def in_play(self) -> bool:
+        """Jugando de verdad: sin pausa, sin elegir y sin la bienvenida en pantalla."""
+        return (
+            self.screen is Screen.PLAYING
+            and not self.paused
+            and not self.choosing
+            and not self.welcoming
+        )
+
+    @property
     def choosing(self) -> bool:
         return self.skill_reward.choosing or self.upgrades.choosing
 
@@ -347,8 +385,8 @@ class GameState:
     # --- Habilidades (game/skills.py) ------------------------------------------
 
     def use_skill(self, slot: int) -> bool:
-        """Q / E: usa la habilidad del espacio. False si está vacío, en recarga o sin objetivo."""
-        if self.screen is not Screen.PLAYING or self.paused or self.choosing:
+        """Q, W, E: usa la habilidad del espacio. False si está vacío, en recarga o sin objetivo."""
+        if not self.in_play:
             return False
         p = self.player
         ctx = SkillContext((p.x, p.y), self.enemies, self.boss, self.sees, self.skill_field)

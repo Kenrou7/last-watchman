@@ -13,13 +13,16 @@ import pygame
 from game import config
 from game import palette as pal
 from game.input import SKILL_KEYS
+from game.render_menus import Fonts
 from game.skill_defs import SKILL_DEFS
 from game.skill_effects import Flash, Shell, SkillField
 from game.skills import SkillSlots
+from game.state import GameState
 from game.validation import require
 
-SKILL_ICON_GAP = 16  # px entre íconos
-SKILL_ICON_MARGIN = 14  # px desde el borde de abajo
+SKILL_ICON_GAP = 10  # px entre íconos
+SKILL_ICON_LEFT = 12  # px desde el borde izquierdo, alineados con la barra de vida
+SKILL_ICON_TOP = 84  # px desde arriba: debajo de la vida y las monedas
 ARC_JITTER = 10  # px que se aparta del recorrido el zigzag del rayo
 FLASK_RADIUS = 7
 SHADOW_SIZE = (22, 10)
@@ -33,38 +36,45 @@ require(not _missing, "render_skills.SKILL_ICONS", f"faltan colores para {sorted
 class SlotView:
     """Lo que muestra el HUD de un espacio de habilidad (testeable sin píxeles)."""
 
-    key: str  # "Q" o "E"
-    skill: str | None  # id de la habilidad, o None si el espacio está vacío
+    key: str  # "Q", "W", "E"…
+    skill: str | None  # id de la habilidad, o None si todavía no se aprendió
     name: str
+    level: str  # "Nv 3" ("" si no se tiene)
     charge: float  # 0 recién usada, 1 lista
     seconds: str  # recarga que falta ("" si está lista)
 
 
+def skill_key_names() -> dict[int, str]:
+    """Espacio → nombre de su tecla ("Q")."""
+    return {slot: pygame.key.name(k).upper() for k, slot in SKILL_KEYS.items()}
+
+
 def slot_views(skills: SkillSlots) -> list[SlotView]:
-    keys = {slot: pygame.key.name(k).upper() for k, slot in SKILL_KEYS.items()}
+    keys = skill_key_names()
     views = []
     for i, s in enumerate(skills.slots):
         if s is None:
-            views.append(SlotView(keys[i], None, "", 0.0, ""))
+            views.append(SlotView(keys[i], None, "", "", 0.0, ""))
             continue
         seconds = "" if s.ready else f"{math.ceil(s.cooldown_left)}"
-        views.append(SlotView(keys[i], s.id, s.d.name, s.charge, seconds))
+        views.append(SlotView(keys[i], s.id, s.d.name, f"Nv {s.level}", s.charge, seconds))
     return views
 
 
-def skill_icon_rects(w: int, h: int, n: int) -> list[pygame.Rect]:
-    """Íconos centrados abajo, uno al lado del otro."""
+def skill_icon_rects(n: int) -> list[pygame.Rect]:
+    """Íconos arriba a la izquierda, debajo de la vida y las monedas, en fila."""
     size = config.SKILL_ICON
-    total = n * size + (n - 1) * SKILL_ICON_GAP
-    x0 = (w - total) // 2
-    y = h - SKILL_ICON_MARGIN - size
-    return [pygame.Rect(x0 + i * (size + SKILL_ICON_GAP), y, size, size) for i in range(n)]
+    return [
+        pygame.Rect(SKILL_ICON_LEFT + i * (size + SKILL_ICON_GAP), SKILL_ICON_TOP, size, size)
+        for i in range(n)
+    ]
 
 
 def draw_skill_hud(screen: pygame.Surface, skills: SkillSlots, font: pygame.font.Font) -> None:
-    """Un ícono por espacio con su tecla; mientras recarga, tapado de abajo hacia arriba."""
+    """Un ícono por espacio con su tecla arriba y su nivel abajo; mientras recarga,
+    tapado de abajo hacia arriba. Los espacios sin aprender quedan apagados."""
     views = slot_views(skills)
-    for view, rect in zip(views, skill_icon_rects(*screen.get_size(), len(views)), strict=True):
+    for view, rect in zip(views, skill_icon_rects(len(views)), strict=True):
         pygame.draw.rect(screen, pal.PANEL, rect, border_radius=8)
         if view.skill is not None:
             color = SKILL_ICONS[view.skill]
@@ -78,10 +88,66 @@ def draw_skill_hud(screen: pygame.Surface, skills: SkillSlots, font: pygame.font
                 screen.blit(cover, (rect.x, rect.y))
                 secs = font.render(view.seconds, True, pal.TEXT)
                 screen.blit(secs, secs.get_rect(center=rect.center))
+            level = font.render(view.level, True, pal.TEXT)
+            screen.blit(level, level.get_rect(midtop=(rect.centerx, rect.bottom + 2)))
         edge = pal.ACCENT if view.skill is not None and view.charge >= 1 else pal.PANEL_EDGE
         pygame.draw.rect(screen, edge, rect, 2, border_radius=8)
-        key = font.render(view.key, True, pal.TEXT)
+        key_color = pal.TEXT if view.skill is not None else pal.TEXT_DIM
+        key = font.render(view.key, True, key_color)
         screen.blit(key, key.get_rect(midbottom=(rect.centerx, rect.top - 2)))
+
+
+WELCOME_TITLE = "El sereno recuerda sus batallas"
+WELCOME_HINT = "Enter o clic para seguir"
+WELCOME_ROW_H = 64  # px por habilidad en la bienvenida
+
+
+@dataclass(frozen=True)
+class WelcomeView:
+    """Textos de la bienvenida a las habilidades (testeables sin píxeles)."""
+
+    title: str
+    bosses: str
+    skills: list[SlotView]  # solo las que recupera
+    keys: str  # recordatorio de teclas
+
+
+def welcome_view(bosses: int, skills: SkillSlots) -> WelcomeView:
+    if bosses == 0:
+        beaten = "Todavía no venciste jefes: arrancás con una habilidad"
+    else:
+        beaten = f"Venciste a {bosses} jefe{'s' if bosses != 1 else ''}: recuperás tus habilidades"
+    owned = [v for v in slot_views(skills) if v.skill is not None]
+    names = [v.key for v in owned]
+    keys = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} y {names[-1]}"
+    hint = f"Usalas con {keys} cuando estén cargadas · las flechas mueven"
+    return WelcomeView(WELCOME_TITLE, beaten, owned, hint)
+
+
+def draw_welcome(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
+    """Una sola pantalla al continuar un guardado de antes de las habilidades."""
+    view = welcome_view(state.welcome_bosses or 0, state.skills)
+    w, h = screen.get_size()
+    cx = w // 2
+    rows_h = WELCOME_ROW_H * len(view.skills)
+    y = (h - rows_h) // 2
+    _center(screen, fonts.mid.render(view.title, True, pal.ACCENT), (cx, y - 90))
+    _center(screen, fonts.small.render(view.bosses, True, pal.TEXT), (cx, y - 45))
+    size = config.SKILL_ICON
+    for i, s in enumerate(view.skills):
+        icon = pygame.Rect(cx - 220, y + i * WELCOME_ROW_H, size, size)
+        pygame.draw.rect(screen, pal.PANEL, icon, border_radius=8)
+        pygame.draw.circle(screen, SKILL_ICONS[s.skill or ""], icon.center, size // 3)
+        pygame.draw.rect(screen, pal.ACCENT, icon, 2, border_radius=8)
+        text = fonts.small.render(f"[{s.key}]  {s.name} · {s.level}", True, pal.TEXT)
+        screen.blit(text, text.get_rect(midleft=(icon.right + 16, icon.centery)))
+    bottom = y + rows_h + 30
+    _center(screen, fonts.small.render(view.keys, True, pal.TEXT), (cx, bottom))
+    _center(screen, fonts.small.render(WELCOME_HINT, True, pal.TEXT_DIM), (cx, bottom + 40))
+
+
+def _center(screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]) -> None:
+    screen.blit(surf, surf.get_rect(center=center))
 
 
 class SkillFxRenderer:

@@ -1,61 +1,88 @@
-"""Recompensa al vencer un jefe: elegir 1 de 2 entre una habilidad nueva o una mejora
-de una que se tiene. Sin dibujado.
+"""Elecciones de habilidad: la recompensa de un jefe y la subida cada N niveles. Sin dibujado.
 
-Si se elige una habilidad nueva sin espacio libre, sigue una segunda oferta:
-reemplazar una de las equipadas (se pierden sus mejoras) o descartar la nueva.
-Mientras haya oferta el juego está pausado, como al subir de nivel.
+- Al vencer un jefe se elige 1 de SKILL_REWARD_CHOICES entre aprender una
+  habilidad nueva o subir de nivel una que se tiene.
+- Cada SKILL_LEVEL_EVERY niveles de jugador, "Subí una habilidad": se elige cuál
+  de las que se tienen sube un nivel (con una sola, igual se muestra).
 
-Las opciones son textos con prefijo: "learn:coil", "up:coil_damage",
-"replace:0", "discard".
+Mientras hay oferta el juego está pausado, como al subir de nivel. Las opciones
+son textos con prefijo: "learn:coil", "up:coil".
 """
 
 import random
+from enum import Enum
 
 from game import config
+from game.skill_defs import SKILL_LEVEL_EVERY, level_damage_gain
 from game.skills import SkillSlots
 from game.upgrades import CardText
 
-LEARN, UPGRADE, REPLACE, DISCARD = "learn:", "up:", "replace:", "discard"
+LEARN, UPGRADE = "learn:", "up:"
+
+
+class OfferKind(Enum):
+    BOSS = "boss"  # recompensa de un jefe
+    LEVEL = "level"  # subida cada SKILL_LEVEL_EVERY niveles
 
 
 class SkillReward:
     def __init__(
-        self, rng: random.Random, skills: SkillSlots, choices: int = config.SKILL_REWARD_CHOICES
+        self,
+        rng: random.Random,
+        skills: SkillSlots,
+        choices: int = config.SKILL_REWARD_CHOICES,
+        every: int = SKILL_LEVEL_EVERY,
     ) -> None:
         self.rng = rng
         self.skills = skills
         self.choices = choices
+        self.every = every
         self.pending = 0  # jefes vencidos que todavía no eligieron recompensa
+        self.level_ups = 0  # subidas de habilidad que todavía no se eligieron
         self.offer: list[str] | None = None
+        self.kind = OfferKind.BOSS
         self.selected = 0
-        self.learning: str | None = None  # habilidad nueva esperando lugar
 
     @property
     def choosing(self) -> bool:
         return self.offer is not None
 
-    @property
-    def replacing(self) -> bool:
-        return self.learning is not None
-
     def queue(self) -> None:
+        """Un jefe vencido."""
         self.pending += 1
 
-    def pool(self) -> list[str]:
+    def on_player_level(self, level: int) -> None:
+        """Listener de Experience.on_level_up: cada `every` niveles, una subida."""
+        if level % self.every == 0:
+            self.level_ups += 1
+
+    def boss_pool(self) -> list[str]:
         owned = self.skills.owned
         new = [LEARN + sid for sid in self.skills.defs if sid not in owned]
-        return new + [UPGRADE + uid for uid in self.skills.upgrade_options()]
+        return new + [UPGRADE + sid for sid in owned]
 
     def next_offer(self) -> None:
-        """Si hay recompensas pendientes, sortea la próxima. Sin opciones se pierden."""
+        """Si hay recompensas de jefe pendientes, sortea la próxima."""
         if self.offer is not None or self.pending == 0:
             return
-        pool = self.pool()
-        if pool:
-            self.offer = self.rng.sample(pool, min(self.choices, len(pool)))
-            self.selected = 0
-        else:
+        pool = self.boss_pool()
+        if not pool:  # sin habilidades definidas no hay nada que dar
             self.pending = 0
+            return
+        self._show(OfferKind.BOSS, self.rng.sample(pool, min(self.choices, len(pool))))
+
+    def next_level_offer(self) -> None:
+        """Si hay subidas pendientes, ofrece subir cualquiera de las que se tienen."""
+        if self.offer is not None or self.level_ups == 0:
+            return
+        owned = self.skills.owned
+        if not owned:
+            self.level_ups = 0
+            return
+        self._show(OfferKind.LEVEL, [UPGRADE + sid for sid in owned])
+
+    def _show(self, kind: OfferKind, offer: list[str]) -> None:
+        self.kind, self.offer, self.selected = kind, offer, 0
 
     def select(self, index: int) -> None:
         self.selected = index
@@ -72,38 +99,21 @@ class SkillReward:
         option = self.offer[index]
         self.offer = None
         if option.startswith(LEARN):
-            self._learn(option.removeprefix(LEARN))
-            return
-        if option.startswith(UPGRADE):
-            self.skills.apply_upgrade(option.removeprefix(UPGRADE))
-        elif option.startswith(REPLACE) and self.learning is not None:
-            self.skills.equip(self.learning, int(option.removeprefix(REPLACE)))
-        self.learning = None
-        self.pending -= 1
-        self.next_offer()
-
-    def _learn(self, skill_id: str) -> None:
-        slot = self.skills.free_slot()
-        if slot is None:  # sin lugar: reemplazar una o descartarla
-            self.learning = skill_id
-            self.offer = [REPLACE + str(i) for i in range(len(self.skills.slots))] + [DISCARD]
-            self.selected = 0
-            return
-        self.skills.equip(skill_id, slot)
-        self.pending -= 1
-        self.next_offer()
+            self.skills.learn(option.removeprefix(LEARN))
+        else:
+            self.skills.level_up(option.removeprefix(UPGRADE))
+        if self.kind is OfferKind.BOSS:
+            self.pending -= 1
+            self.next_offer()
+        else:
+            self.level_ups -= 1
+            self.next_level_offer()
 
     def card(self, option: str) -> CardText:
-        defs = self.skills.defs
         if option.startswith(LEARN):
-            d = defs[option.removeprefix(LEARN)]
+            d = self.skills.defs[option.removeprefix(LEARN)]
             return CardText(d.name, d.description, "Habilidad nueva")
-        if option.startswith(UPGRADE):
-            return self.skills.card(option.removeprefix(UPGRADE))
-        if option.startswith(REPLACE):
-            slot = int(option.removeprefix(REPLACE))
-            old = self.skills.slots[slot]
-            name = "-" if old is None else old.d.name
-            new = "" if self.learning is None else defs[self.learning].name
-            return CardText(f"Reemplazar {name}", f"por {new}", "Se pierden sus mejoras")
-        return CardText("Descartar", "Quedarse con las que tenés", "")
+        s = self.skills.skill(option.removeprefix(UPGRADE))
+        gain = round(100 * level_damage_gain(s.level))
+        extra = s.d.level_text.format(**s.d.per_level)
+        return CardText(s.d.name, f"Nv {s.level} → {s.level + 1} · +{gain} % daño", extra)

@@ -33,8 +33,9 @@ from game.render_menus import (
     draw_pause,
 )
 from game.render_shop import draw_shop
-from game.render_skills import SkillFxRenderer, draw_skill_hud
+from game.render_skills import SkillFxRenderer, draw_skill_hud, draw_welcome
 from game.scene import light_layout, visible_tiles
+from game.skill_reward import OfferKind
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
 from game.ui import upgrade_card_rects
@@ -133,6 +134,9 @@ class Renderer:
         elif state.paused:
             screen.blit(self.overlay, (0, 0))
             draw_pause(screen, state, self.fonts)
+        elif state.welcoming:
+            screen.blit(self.choice_overlay, (0, 0))
+            draw_welcome(screen, state, self.fonts)
         elif state.choosing:
             self._draw_upgrade_choice(screen, state)
 
@@ -283,11 +287,11 @@ class Renderer:
 
 
 def offer_texts(state: GameState) -> tuple[str, str]:
-    """Título y ayuda de la oferta en pantalla (recompensa del jefe o mejoras de nivel)."""
+    """Título y ayuda de la oferta en pantalla (jefe, mejora de nivel o subida de habilidad)."""
     keys = "clic, 1/2/3 o flechas + Enter"
     reward = state.skill_reward
     if reward.choosing:
-        if reward.replacing:
-            return "Sin espacio", f"¿Qué habilidad reemplazás? {keys}"
+        if reward.kind is OfferKind.LEVEL:
+            return "Subí una habilidad", f"Elegí cuál sube de nivel: {keys}"
         return "¡Jefe vencido!", f"Elegí una recompensa: {keys}"
     return f"¡Nivel {state.experience.level}!", f"Elegí una mejora: {keys}"

@@ -74,15 +74,10 @@ def _handle_debug(state: GameState, event: pygame.event.Event) -> bool:
         step = config.DEBUG_START_LEVEL_BIG_STEP if shift else 1
         debug.change_start_level(START_LEVEL_KEYS[event.key] * step)
         return True
-    if _is_key(event, CHEAT_KEYS) and _in_play(state):
+    if _is_key(event, CHEAT_KEYS) and state.in_play:
         apply_cheat(state, CHEAT_KEYS[event.key])
         return True
     return False
-
-
-def _in_play(state: GameState) -> bool:
-    """Los trucos van jugando, fuera de la pausa y de la elección de mejora."""
-    return state.screen is Screen.PLAYING and not state.paused and not state.choosing
 
 
 def _navigate(
@@ -161,6 +156,11 @@ def _handle_confirm_new(state: GameState, event: pygame.event.Event) -> None:
 def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
     if state.paused:
         _handle_pause(state, event)
+    elif state.welcoming:
+        if _is_key(event, CONFIRM_KEYS) or (
+            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+        ):
+            state.dismiss_welcome()
     elif state.choosing:
         _handle_choice(state, event)
     elif _is_key(event, PAUSE_KEYS):

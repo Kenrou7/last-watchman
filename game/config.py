@@ -83,7 +83,7 @@ SHOP_ROW_GAP = 12
 MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
-CONTROLS_TEXT = "WASD o flechas: moverse · Q y E: habilidades · Esc o P: pausa"
+CONTROLS_TEXT = "Flechas: moverse · Q, W, E: habilidades · Esc o P: pausa"
 
 # Modo debug (game/debug.py): F1 lo prende fuera de producción
 DEBUG_PRODUCTION_HOSTS = ("rpg-survival-game.pages.dev",)
@@ -92,8 +92,7 @@ DEBUG_TIME_SCALES = (1.0, 2.0, 4.0)  # velocidades que recorre el truco T
 DEBUG_MAX_START_LEVEL = 100  # nivel de juego de inicio elegible en el menú
 DEBUG_START_LEVEL_BIG_STEP = 10  # salto con Shift + flechas
 
-# Habilidades activas (definiciones en game/skill_defs.py)
-SKILL_SLOTS = 2  # una por tecla: Q y E
+# Habilidades activas (definiciones y balance en game/skill_defs.py)
 SKILL_REWARD_CHOICES = 2  # opciones al vencer un jefe: habilidad nueva o mejora de una
 SKILL_FLASH_TIME = 0.3  # s que se ven el rayo, la onda de la campana y la explosión
-SKILL_ICON = 56  # px del ícono de cada habilidad en el HUD
+SKILL_ICON = 44  # px del ícono de cada habilidad en el HUD
