@@ -30,6 +30,7 @@ class ConfirmOption(Enum):
 
 class PauseOption(Enum):
     RESUME = auto()
+    VOLUME = auto()  # pasa al siguiente volumen de la música
     MENU = auto()
 
 

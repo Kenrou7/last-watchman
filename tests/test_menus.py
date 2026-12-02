@@ -131,7 +131,7 @@ def test_pause_ignored_while_choosing_upgrade():
 def test_pause_menu_resume_by_click():
     s = GameState(seed=0)
     handle_event(s, key(pygame.K_p))
-    handle_event(s, click(button_center(0)))
+    handle_event(s, click(button_center(0, n=len(PauseOption))))
     assert not s.paused and s.screen is Screen.PLAYING
 
 
@@ -140,7 +140,7 @@ def test_pause_menu_back_to_menu_banks_run_coins():
     s = GameState(seed=0, store=SaveStore(storage))
     s.run_coins = 12
     handle_event(s, key(pygame.K_ESCAPE))
-    handle_event(s, key(pygame.K_DOWN))
+    handle_event(s, key(pygame.K_UP))  # da la vuelta: la última opción
     assert s.pause_menu.current is PauseOption.MENU
     handle_event(s, key(pygame.K_RETURN))
     assert s.screen is Screen.MENU and not s.paused
@@ -175,12 +175,18 @@ def test_restart_unpauses():
 # --- Game over y flujo completo --------------------------------------------------
 
 
-@pytest.mark.parametrize("menu_key", [pygame.K_m, pygame.K_ESCAPE])
-def test_game_over_menu_key_goes_to_menu(menu_key: int):
+def test_game_over_escape_goes_to_menu():
     s = GameState(seed=0)
     die(s)
-    handle_event(s, key(menu_key))
+    handle_event(s, key(pygame.K_ESCAPE))
     assert s.screen is Screen.MENU
+
+
+def test_game_over_m_mutes_instead_of_going_to_menu():
+    s = GameState(seed=0)
+    die(s)
+    handle_event(s, key(pygame.K_m))
+    assert s.screen is Screen.GAME_OVER and s.profile.audio.muted
 
 
 def test_full_flow_menu_run_game_over_shop_menu():

@@ -17,6 +17,7 @@ from game.input import (
     DEBUG_HELP_KEYS,
     DEBUG_TOGGLE_KEYS,
     MENU_KEYS,
+    MUTE_KEYS,
     NEXT_KEYS,
     PAUSE_KEYS,
     PREV_KEYS,
@@ -47,6 +48,9 @@ class Navigable(Protocol):
 def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if event.type == pygame.QUIT:
         state.quit()
+        return
+    if _is_key(event, MUTE_KEYS):
+        state.toggle_mute()
         return
     if _handle_debug(state, event):
         return
@@ -212,6 +216,7 @@ _CONFIRM_ACTIONS: dict[ConfirmOption, Callable[[GameState], None]] = {
 }
 _PAUSE_ACTIONS: dict[PauseOption, Callable[[GameState], None]] = {
     PauseOption.RESUME: GameState.toggle_pause,
+    PauseOption.VOLUME: GameState.cycle_volume,
     PauseOption.MENU: GameState.abandon_run,
 }
 

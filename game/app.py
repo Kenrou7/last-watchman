@@ -5,6 +5,7 @@ import asyncio
 import pygame
 
 from game import config
+from game.audio import configure_mixer, create_director, music_input
 from game.controls import handle_event
 from game.debug import DebugState, current_host, debug_allowed
 from game.input import direction_from_keys
@@ -15,6 +16,7 @@ from game.state import GameState
 
 async def run(max_frames: int | None = None) -> GameState:
     """Corre el juego. Con max_frames corta después de esa cantidad (tests)."""
+    configure_mixer()
     pygame.init()
     try:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
@@ -25,6 +27,7 @@ async def run(max_frames: int | None = None) -> GameState:
         # El menú es además la pantalla de "clic para empezar" (pygbag la necesita para el foco)
         state.show_menu()
         renderer = Renderer()
+        music = create_director()
 
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
@@ -32,6 +35,7 @@ async def run(max_frames: int | None = None) -> GameState:
                 handle_event(state, event)
             move = direction_from_keys(pygame.key.get_pressed(), arrows_only=debug.active)
             state.update(dt, move)
+            music.update(dt, music_input(state))
             renderer.draw(screen, state)
             pygame.display.flip()
             await asyncio.sleep(0)

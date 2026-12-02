@@ -6,7 +6,8 @@ desktop y uno en memoria para los tests. El JSON lleva `version`; los formatos
 viejos se migran al cargar (`MIGRATIONS`).
 
 Además del perfil (monedas y tienda) lleva, opcionales, el punto de guardado y
-el progreso del jugador (game/progress.py).
+el progreso del jugador (game/progress.py), y el volumen de la música
+(game/audio_settings.py).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
 se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
@@ -22,11 +23,12 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from game import config
+from game.audio_settings import AudioSettings
 from game.progress import Checkpoint, RunProgress
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 
 
 @dataclass
@@ -35,6 +37,7 @@ class SaveData:
     shop_levels: dict[str, int] = field(default_factory=dict)
     checkpoint: Checkpoint | None = None  # último jefe vencido
     progress: RunProgress | None = None  # nivel, XP, mejoras y armas del jugador
+    audio: AudioSettings = field(default_factory=AudioSettings)
     version: int = SAVE_VERSION
 
     def clear_run(self) -> None:
@@ -103,8 +106,16 @@ def _migrate_v1(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "version": 2, "checkpoint": None, "progress": None}
 
 
+def _migrate_v2(raw: dict[str, Any]) -> dict[str, Any]:
+    """v2 → v3: suma el volumen de la música, con los valores por defecto."""
+    return {**raw, "version": 3, "audio": None}
+
+
 # versión de origen → función que la lleva a la siguiente
-MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: _migrate_v1}
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    1: _migrate_v1,
+    2: _migrate_v2,
+}
 
 
 def migrate(raw: dict[str, Any]) -> dict[str, Any]:
@@ -154,17 +165,20 @@ def parse(text: str) -> SaveData:
         shop_levels={str(k): _non_negative_int(v, f"shop_levels.{k}") for k, v in levels.items()},
         checkpoint=_optional(raw.get("checkpoint"), lambda d: Checkpoint(**d), "Punto de guardado"),
         progress=_optional(raw.get("progress"), _progress, "Progreso del jugador"),
+        audio=_optional(raw.get("audio"), lambda d: AudioSettings(**d), "Volumen")
+        or AudioSettings(),
     )
 
 
 def dump(data: SaveData) -> str:
-    cp, pr = data.checkpoint, data.progress
+    cp, pr, audio = data.checkpoint, data.progress, data.audio
     return json.dumps(
         {
             "version": data.version,
             "coins": data.coins,
             "shop_levels": data.shop_levels,
             "checkpoint": None if cp is None else {"boss_level": cp.boss_level},
+            "audio": {"volume": audio.volume, "muted": audio.muted},
             "progress": None
             if pr is None
             else {
