@@ -1,33 +1,27 @@
-"""Habilidades activas: bobina, mortero, campana, recarga, mejoras, recompensa del jefe,
-guardado, teclas Q/E y uso por el bot."""
+"""Habilidades activas: bobina, mortero, campana, recarga, espacios, teclas Q/W/E y uso
+por el bot. Los niveles, la recompensa del jefe y el guardado: tests/test_skill_levels.py."""
 
-import json
-import random
 from dataclasses import replace
 from typing import TypeVar
 
 import pygame
 import pytest
 
-from game import config
 from game.bot import IdleBot, SkilledBot
 from game.controls import handle_event
 from game.enemy import Enemy
 from game.enemy_attacks import update_attacks
 from game.enemy_movement import hold_by_status
-from game.level_up import LevelUpChoices
+from game.input import SKILL_KEYS
 from game.obstacles import empty_map
 from game.player import Player
-from game.progress import RunProgress
-from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.save import MemoryStorage, SaveStore
 from game.sim_defs import BOT
-from game.skill_defs import SKILL_DEFS, BellParams, CoilParams, MortarParams
+from game.skill_defs import SKILL_DEFS, STARTING_SKILL, BellParams, CoilParams, MortarParams
 from game.skill_effects import SkillContext, SkillField, chain_targets, densest_point
-from game.skill_reward import DISCARD, LEARN, REPLACE, UPGRADE, SkillReward
 from game.skills import Skill, SkillSlots
 from game.spawner import build_enemy
 from game.state import GameState
-from game.validation import DefinitionError
 from game.weapons import Projectile
 
 P = TypeVar("P", CoilParams, MortarParams, BellParams)
@@ -222,8 +216,8 @@ def test_bell_pushes_enemies_in_radius_outward():
     right, left = foe(p.x + 100, p.y), foe(p.x - 100, p.y)
     far = foe(p.x, p.y + BELL.radius + 100)  # fuera del radio y del camino de los empujados
     s.enemies.extend([right, left, far])
-    s.skills.equip("bell", 0)
-    assert s.use_skill(0)
+    s.skills.reset({"bell": 1})
+    assert s.use_skill(s.skills.slot_of("bell"))
     assert right.hp == left.hp == 1000 - BELL.damage and far.hp == 1000
     assert far.knock_left == 0
     for _ in range(int(BELL.knock_time * 60)):
@@ -259,249 +253,61 @@ def test_skill_on_cooldown_cannot_be_used():
     assert s.use(ctx([]))
 
 
-def test_cooldown_upgrade_shortens_recharge():
-    slots = SkillSlots()
-    slots.equip("bell", 0)
-    slots.apply_upgrade("bell_cooldown")
-    assert slots.skill("bell").cooldown == pytest.approx(SKILL_DEFS["bell"].cooldown - 1.2)
-
-
 def test_empty_slot_does_nothing():
-    assert not SkillSlots().use(0, ctx([foe(100, 0)]))
-    assert not SkillSlots().use(5, ctx([foe(100, 0)]))
-
-
-# --- Mejoras de habilidad --------------------------------------------------------
-
-
-def test_skill_upgrades_are_offered_only_for_owned_skills():
     slots = SkillSlots()
-    assert slots.upgrade_options() == []
-    slots.equip("coil", 0)
-    options = slots.upgrade_options()
-    assert options and all(uid.startswith("coil_") for uid in options)
+    assert not slots.use(0, ctx([foe(100, 0)]))
+    assert not slots.use(5, ctx([foe(100, 0)]))
 
 
-def test_level_up_pool_includes_skill_upgrades_only_when_owned():
-    def offered(slots: SkillSlots) -> set[str]:
-        choices = LevelUpChoices(random.Random(0), extra=slots)
-        seen: set[str] = set()
-        for _ in range(200):
-            choices.pending = 1
-            choices.offer = None
-            choices.next_offer()
-            seen.update(choices.offer or [])
-        return seen
-
+def test_each_skill_has_its_own_fixed_slot():
     slots = SkillSlots()
-    assert not any(slots.handles(uid) for uid in offered(slots))
-    slots.equip("mortar", 0)
-    skill_ups = {uid for uid in offered(slots) if slots.handles(uid)}
-    assert skill_ups and all(uid.startswith("mortar_") for uid in skill_ups)
-
-
-def test_choosing_skill_upgrade_on_level_up_applies_it():
-    slots = SkillSlots()
-    slots.equip("coil", 0)
-    choices = LevelUpChoices(random.Random(0), extra=slots)
-    choices.pending, choices.offer = 1, ["coil_targets"]
-    choices.choose(0, Player(0, 0, 100, 100))
-    params = slots.skill("coil").params
-    assert isinstance(params, CoilParams) and params.targets == COIL.targets + 1
-    assert choices.levels == {}
-
-
-def test_skill_upgrade_stops_at_max_level():
-    slots = SkillSlots()
-    slots.equip("coil", 0)
-    for _ in range(4):
-        slots.apply_upgrade("coil_targets")
-    assert "coil_targets" not in slots.upgrade_options()
+    slots.learn("bell")
+    slots.learn("coil")
+    assert slots.owned == ["coil", "bell"]  # el orden de SKILL_DEFS, no el de aprendizaje
+    assert slots.slots[list(SKILL_DEFS).index("bell")] is slots.skill("bell")
+    assert len(slots.slots) == len(SKILL_DEFS)
     with pytest.raises(ValueError):
-        slots.apply_upgrade("coil_targets")
+        slots.learn("coil")
 
 
-def test_upgrade_definitions_are_validated():
-    from game.skill_defs import SkillUpgradeDef, validate_skill_upgrades
-
-    bad_stat = {"x": SkillUpgradeDef("coil", "X", "{value}", "speed", 1, 1)}
-    with pytest.raises(DefinitionError):
-        validate_skill_upgrades(SKILL_DEFS, bad_stat)
-    too_low = {"x": SkillUpgradeDef("bell", "X", "{value}", "cooldown", -5, 2)}
-    with pytest.raises(DefinitionError):
-        validate_skill_upgrades(SKILL_DEFS, too_low)
-
-
-# --- Recompensa del jefe ---------------------------------------------------------
-
-
-def reward(*owned: str) -> SkillReward:
-    slots = SkillSlots()
-    for i, sid in enumerate(owned):
-        slots.equip(sid, i)
-    r = SkillReward(random.Random(0), slots)
-    r.queue()
-    r.next_offer()
-    return r
-
-
-def test_reward_offers_two_options_of_new_skills_or_owned_upgrades():
-    r = reward("coil")
-    assert r.offer is not None and len(r.offer) == config.SKILL_REWARD_CHOICES
-    for option in r.offer:
-        if option.startswith(LEARN):
-            assert option != LEARN + "coil"
-        else:
-            assert option.startswith(UPGRADE + "coil_")
-
-
-def test_reward_learn_goes_to_free_slot():
-    r = reward()
-    assert r.offer is not None
-    r.offer = [LEARN + "bell", LEARN + "coil"]
-    r.choose(0)
-    assert r.skills.owned == ["bell"] and not r.choosing and r.pending == 0
-
-
-def test_reward_upgrade_applies_it():
-    r = reward("bell")
-    r.offer = [UPGRADE + "bell_radius", LEARN + "coil"]
-    r.choose(0)
-    assert r.skills.skill("bell").levels == {"bell_radius": 1}
-
-
-def test_reward_without_free_slot_asks_to_replace_or_discard():
-    r = reward("coil", "bell")
-    r.skills.apply_upgrade("bell_damage")
-    r.offer = [LEARN + "mortar", UPGRADE + "coil_damage"]
-    r.choose(0)
-    assert r.replacing and r.offer == [REPLACE + "0", REPLACE + "1", DISCARD]
-    assert r.card(REPLACE + "1").title == "Reemplazar Campana del sereno"
-    r.choose(1)
-    assert r.skills.owned == ["coil", "mortar"]
-    assert r.skills.skill("mortar").levels == {}
-    assert not r.choosing and r.pending == 0
-
-
-def test_reward_discard_keeps_skills():
-    r = reward("coil", "bell")
-    r.offer = [LEARN + "mortar"]
-    r.choose(0)
-    r.choose(2)
-    assert r.skills.owned == ["coil", "bell"] and not r.choosing and r.pending == 0
-
-
-def test_boss_defeat_queues_reward_before_level_up_offer():
-    s = quiet_state()
-    s._on_boss_defeated(1)
-    s.experience.add(s.experience.needed - s.experience.xp)
-    s.update(1 / 60)
-    assert s.skill_reward.choosing and s.active_offer is s.skill_reward
-    s.choose(0)
-    assert len(s.skills.owned) == 1
-    s.update(1 / 60)
-    assert s.upgrades.choosing
-
-
-# --- Guardado ------------------------------------------------------------------
-
-
-def test_save_roundtrip_keeps_skills_in_slot_order():
-    progress = RunProgress(skills={"bell": {"bell_radius": 2}, "coil": {}}, skill_rewards=1)
-    data = SaveData(progress=progress)
-    loaded = parse(dump(data)).progress
-    assert loaded == progress
-    assert loaded is not None and list(loaded.skills) == ["bell", "coil"]
-    progress = RunProgress(skills={"mortar": {}, "coil": {"coil_damage": 1}})
-    loaded = parse(dump(SaveData(progress=progress))).progress
-    assert loaded is not None and list(loaded.skills) == ["mortar", "coil"]
-
-
-def test_continue_restores_skills_and_pending_rewards():
-    store = SaveStore(MemoryStorage())
-    s = GameState(seed=0, store=store)
-    s.skills.equip("mortar", 0)
-    s.skills.equip("coil", 1)
-    s.skills.apply_upgrade("coil_damage")
-    s.skill_reward.pending = 1
-    s._save_progress()
-    s2 = GameState(seed=0, store=store)
-    s2.continue_run()
-    assert s2.skills.owned == ["mortar", "coil"]
-    assert s2.skills.skill("coil").levels == {"coil_damage": 1}
-    assert s2.skill_reward.pending == 1
-
-
-def test_v2_save_migrates_to_no_skills():
-    v2 = {
-        "version": 2,
-        "coins": 5,
-        "shop_levels": {},
-        "checkpoint": {"boss_level": 1},
-        "progress": {
-            "player_level": 3,
-            "xp": 0,
-            "upgrades": {},
-            "weapons": [config.STARTING_WEAPON],
-            "pending_choices": 0,
-        },
-    }
-    data = parse(json.dumps(v2))
-    assert data.progress is not None
-    assert data.progress.skills == {} and data.progress.skill_rewards == 0
-    assert json.loads(dump(data))["version"] == SAVE_VERSION == 4
-
-
-@pytest.mark.parametrize(
-    "skills",
-    [
-        {"laser": {}},
-        {"coil": {"bell_radius": 1}},
-        {"coil": {"coil_damage": 99}},
-        {"coil": {}, "bell": {}, "mortar": {}},
-    ],
-)
-def test_invalid_saved_skills_are_rejected(skills):
-    with pytest.raises(DefinitionError):
-        RunProgress(skills=skills)
-
-
-@pytest.mark.parametrize(
-    "skills",
-    [{"coil": {}}, [{"id": "coil"}], [{"id": "laser", "upgrades": {}}], ["coil"]],
-)
-def test_corrupt_saved_skills_drop_progress_but_keep_profile(skills):
-    raw = json.loads(dump(SaveData(coins=7, progress=RunProgress())))
-    raw["progress"]["skills"] = skills
-    data = parse(json.dumps(raw))
-    assert data.coins == 7 and data.progress is None
+def test_new_run_starts_with_the_starting_skill():
+    s = GameState(seed=0)
+    assert s.skills.levels == {STARTING_SKILL: 1}
 
 
 # --- Teclas y bot ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("k", "slot"), [(pygame.K_q, 0), (pygame.K_e, 1)])
-def test_q_and_e_use_their_slot(k: int, slot: int):
+@pytest.mark.parametrize(
+    ("k", "sid"), [(pygame.K_q, "coil"), (pygame.K_w, "mortar"), (pygame.K_e, "bell")]
+)
+def test_q_w_e_use_their_skill(k: int, sid: str):
     s = quiet_state()
-    s.skills.equip("bell", slot)
+    s.skills.reset({"coil": 1, "mortar": 1, "bell": 1})
+    s.enemies.append(foe(s.player.x + 300, s.player.y))  # objetivo para bobina y mortero
     handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=k))
-    assert not s.skills.slots[slot].ready  # type: ignore[union-attr]
+    assert [sk.id for sk in s.skills.slots if sk is not None and not sk.ready] == [sid]
+
+
+def test_skill_keys_cover_every_skill_in_order():
+    assert sorted(SKILL_KEYS.values())[: len(SKILL_DEFS)] == list(range(len(SKILL_DEFS)))
+    assert pygame.K_r in SKILL_KEYS  # una cuarta habilidad usaría la R
 
 
 def test_skills_cannot_be_used_while_paused():
     s = quiet_state()
-    s.skills.equip("bell", 0)
+    s.skills.reset({"bell": 1})
+    slot = s.skills.slot_of("bell")
     s.toggle_pause()
-    assert not s.use_skill(0)
-    assert s.skills.slots[0] is not None and s.skills.slots[0].ready
+    assert not s.use_skill(slot)
+    assert s.skills.skill("bell").ready
 
 
 def crowded_state(n: int) -> GameState:
     s = quiet_state()
     p = s.player
     s.enemies.extend(foe(p.x + 50 + i * 10, p.y) for i in range(n))
-    s.skills.equip("bell", 0)
-    s.skills.equip("coil", 1)
+    s.skills.reset({"coil": 1, "bell": 1})
     return s
 
 
@@ -514,13 +320,13 @@ def test_skilled_bot_uses_skills_when_surrounded():
 def test_skilled_bot_saves_skills_with_few_enemies():
     s = crowded_state(BOT.skill_crowd - 1)
     SkilledBot(BOT).use_skills(s)
-    assert all(sk is not None and sk.ready for sk in s.skills.slots)
+    assert all(sk is None or sk.ready for sk in s.skills.slots)
 
 
 def test_idle_bot_never_uses_skills():
     s = crowded_state(BOT.skill_crowd + 5)
     IdleBot(replace(BOT)).use_skills(s)
-    assert all(sk is not None and sk.ready for sk in s.skills.slots)
+    assert all(sk is None or sk.ready for sk in s.skills.slots)
 
 
 def test_hold_by_status_slides_knocked_enemy():
