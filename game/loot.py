@@ -3,6 +3,7 @@
 import math
 import random
 
+from game.affix_defs import EliteLootDef
 from game.boss_defs import BossTierDef
 from game.enemy import Enemy
 from game.enemy_defs import EnemyDef
@@ -49,6 +50,17 @@ def enemy_loot(
     """Gemas y monedas que suelta un enemigo común al morir."""
     coins = scatter_coins(enemy.x, enemy.y, roll_coins(enemy_def, rng), enemy.radius, coin_r)
     return drop_gems(enemy, enemy_def, gem_r), coins
+
+
+def elite_bonus(
+    enemy: Enemy, loot: EliteLootDef, gem_r: float, coin_r: float
+) -> tuple[list[Gem], list[Coin]]:
+    """Botín extra de un élite, además del de su tipo: crece con la cantidad de afijos."""
+    n = len(enemy.affixes)
+    if n == 0:
+        return [], []
+    gems = gem_rain(enemy, n * loot.gems_per_affix, max(1, enemy.xp), gem_r)
+    return gems, scatter_coins(enemy.x, enemy.y, n * loot.coins_per_affix, enemy.radius, coin_r)
 
 
 def boss_loot(

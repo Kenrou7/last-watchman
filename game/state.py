@@ -16,6 +16,7 @@ from game.boss_fight import BossFight
 from game.boss_patterns import FightContext
 from game.camera import Camera
 from game.combat import contact_damage, update_projectiles
+from game.elites import drain
 from game.enemy import Enemy, separate
 from game.enemy_attacks import update_enemy_projectiles
 from game.enemy_movement import MoveContext
@@ -124,8 +125,7 @@ class GameState:
         self.flow.update(p.x, p.y, dt)
 
         self.horde.update_spawns(dt, self.game_level, self._spawn_point)
-        for e in self.enemies:
-            e.tick(dt)
+        self.horde.tick(dt)
         ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
         self.horde.move(ctx, dt)
         separate(self.enemies, config.SEPARATION_STRENGTH)
@@ -134,7 +134,9 @@ class GameState:
         self._update_combat(dt)
         self._update_enemy_attacks(dt)
         self._update_pickups(dt)
-        contact_damage(self.enemies, p)
+        hitter = contact_damage(self.enemies, p)
+        if hitter is not None:
+            drain(hitter)
 
         if not p.alive:
             self._end_run()
@@ -344,7 +346,9 @@ class GameState:
         )
         self.skill_field.update(self.enemies, dt)
         boss = self.boss
-        dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS)
+        dead, gems, coins = self.horde.reap(
+            config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
+        )
         for e in dead:
             self.kills += 1
             if self.game_level.on_kill(e is boss) and e is boss:

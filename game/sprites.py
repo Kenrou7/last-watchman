@@ -14,7 +14,15 @@ from game import config
 from game.art_bosses import boss_art, hazard_area, hazard_dot
 from game.art_common import silhouette
 from game.art_enemies import ENEMY_ART
-from game.art_items import attack_warning, curse_bolt, old_coin, sereno, soul_shard, spark
+from game.art_items import (
+    affix_ring,
+    attack_warning,
+    curse_bolt,
+    old_coin,
+    sereno,
+    soul_shard,
+    spark,
+)
 from game.boss_gen import BossSpec
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.palette import HIT_FLASH
@@ -74,6 +82,10 @@ class SpriteBank:
     def attack_warning(self, radius: float) -> Sprite:
         """Anillo de aviso para un enemigo de este radio."""
         return self._cached("warning", radius, attack_warning)
+
+    def affix_ring(self, radius: float, color: tuple[int, int, int]) -> Sprite:
+        """Anillo de color de un afijo alrededor de un élite."""
+        return self._cached(f"ring{color}", radius, affix_ring, color)
 
     def boss(self, spec: BossSpec) -> Sprite:
         sprite = self._bosses.get(spec.level)

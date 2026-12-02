@@ -74,6 +74,15 @@ def attack_warning(radius: float) -> pygame.Surface:
     return surf
 
 
+def affix_ring(radius: float, color: tuple[int, int, int]) -> pygame.Surface:
+    """Anillo de un afijo de élite: contorno oscuro y el color del afijo encima."""
+    surf, c = canvas(radius + 3)
+    center = (round(c), round(c))
+    pygame.draw.circle(surf, (*pal.OUTLINE, 160), center, round(radius) + 1, 4)
+    pygame.draw.circle(surf, (*color, 230), center, round(radius), 2)
+    return surf
+
+
 def soul_shard(radius: float, big: bool) -> pygame.Surface:
     """Gema de XP: fragmento de alma facetado con un resplandor tenue."""
     color, light = (pal.SOUL_BIG, pal.SOUL_BIG_LIGHT) if big else (pal.SOUL, pal.SOUL_LIGHT)

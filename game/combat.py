@@ -50,8 +50,12 @@ def split_dead(enemies: Iterable[Enemy]) -> tuple[list[Enemy], list[Enemy]]:
     return alive, dead
 
 
-def contact_damage(enemies: Iterable[Enemy], player: Player) -> None:
-    """El primer enemigo que toca al jugador le pega (uno por ventana de invulnerabilidad)."""
+def contact_damage(enemies: Iterable[Enemy], player: Player) -> Enemy | None:
+    """El primer enemigo que toca al jugador le pega (uno por ventana de invulnerabilidad).
+
+    Devuelve el enemigo que le pegó (None si ninguno).
+    """
     for e in enemies:
         if e.touches(player.x, player.y, player.radius) and player.take_damage(e.damage):
-            return
+            return e
+    return None

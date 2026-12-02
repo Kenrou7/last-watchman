@@ -31,6 +31,9 @@ class Enemy:
         "knock_x",
         "knock_y",
         "knock_left",
+        "affixes",
+        "damage_taken",
+        "since_hit",
     )
 
     def __init__(  # noqa: PLR0913, PLR0917 - stats completas del enemigo; las arma spawner.py
@@ -73,6 +76,11 @@ class Enemy:
         self.knock_x = 0.0
         self.knock_y = 0.0
         self.knock_left = 0.0
+        # Élite (game/elites.py): ids de sus afijos, fracción del daño que recibe
+        # (Blindado) y s desde el último daño (Regenerante).
+        self.affixes: tuple[str, ...] = ()
+        self.damage_taken = 1.0
+        self.since_hit = 0.0
 
     @property
     def alive(self) -> bool:
@@ -92,10 +100,12 @@ class Enemy:
         self.knock_x, self.knock_y, self.knock_left = vx, vy, seconds
 
     def take_damage(self, amount: float) -> None:
-        self.hp = max(0, self.hp - amount)
+        self.hp = max(0, self.hp - amount * self.damage_taken)
         self.flash = self.flash_time
+        self.since_hit = 0.0
 
     def tick(self, dt: float) -> None:
+        self.since_hit += dt
         if self.flash > 0:
             self.flash = max(0.0, self.flash - dt)
 
