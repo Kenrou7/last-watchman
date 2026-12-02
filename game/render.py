@@ -8,12 +8,13 @@ luz para verse siempre (ver docs/estetica.md).
 """
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 import pygame
 
 from game import config
 from game import palette as pal
+from game.affix_defs import AFFIX_DEFS
 from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, light_map
@@ -38,6 +39,8 @@ from game.ui import upgrade_card_rects
 from game.upgrades import card_text
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
+AFFIX_RING_START = 1.3  # radio del primer anillo de élite, en radios del enemigo
+AFFIX_RING_GAP = 5  # px entre anillos de un élite con varios afijos
 
 Blits = list[tuple[pygame.Surface, tuple[int, int]]]
 
@@ -180,7 +183,17 @@ class Renderer:
         if fight is not None:
             sprites = {**sprites, BOSS_KIND: self.sprites.boss(fight.spec)}
         placed = ((sprites[e.kind], e.x - cx, e.y - cy, e.flash > 0) for e in state.enemies)
-        screen.fblits(sprite_blits(placed, *screen.get_size()))
+        size = screen.get_size()
+        screen.fblits(sprite_blits(placed, *size) + sprite_blits(self._affix_rings(state), *size))
+
+    def _affix_rings(self, state: GameState) -> Iterator[tuple[Sprite, float, float, bool]]:
+        """Un anillo del color de cada afijo alrededor de cada élite: se ven de un vistazo."""
+        cx, cy = state.camera.x, state.camera.y
+        bank = self.sprites
+        for e in state.enemies:
+            for i, affix in enumerate(e.affixes):
+                radius = round(e.radius * AFFIX_RING_START) + i * AFFIX_RING_GAP
+                yield bank.affix_ring(radius, AFFIX_DEFS[affix].color), e.x - cx, e.y - cy, False
 
     def _draw_loot(self, screen: pygame.Surface, state: GameState) -> None:
         cx, cy = state.camera.x, state.camera.y
@@ -211,8 +224,13 @@ class Renderer:
         )
         fight = state.boss_fight
         hazards = hazard_sprites(fight.hazards if fight else (), bank, cx, cy)
+        blasts = (
+            (bank.hazard(b.radius, True, b.warning), b.x - cx, b.y - cy, False)
+            for b in state.horde.blasts
+        )
         size = screen.get_size()
-        blits = sprite_blits(hazards, *size) + sprite_blits(warnings, *size)
+        blits = sprite_blits(hazards, *size) + sprite_blits(blasts, *size)
+        blits += sprite_blits(warnings, *size)
         screen.fblits(blits + sprite_blits(bolts, *size))
 
     def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
