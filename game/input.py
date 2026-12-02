@@ -46,7 +46,10 @@ CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 
 # Pausa (durante la partida) y vuelta al menú (desde el Game over)
 PAUSE_KEYS = (pygame.K_ESCAPE, pygame.K_p)
-MENU_KEYS = (pygame.K_m, pygame.K_ESCAPE)
+MENU_KEYS = (pygame.K_ESCAPE,)
+
+# Silenciar la música: en cualquier pantalla
+MUTE_KEYS = (pygame.K_m,)
 
 # Tienda (desde el menú o el Game over)
 SHOP_KEYS = (pygame.K_t,)

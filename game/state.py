@@ -55,6 +55,7 @@ class GameState:
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(list(ConfirmOption))
         self.pause_menu = Selection(list(PauseOption))
+        self.bosses_defeated = 0  # en toda la sesión: la música lo usa para la victoria
         self.restart()
 
     def restart(self, game_level: int = 1) -> None:
@@ -151,6 +152,7 @@ class GameState:
         self.store.save(self.profile)
 
     def _on_boss_defeated(self, boss_level: int) -> None:
+        self.bosses_defeated += 1
         self.profile.checkpoint = Checkpoint(boss_level)
         self.checkpoint_notice = config.CHECKPOINT_NOTICE_TIME
         self._save_progress()
@@ -276,6 +278,16 @@ class GameState:
         if self.screen is Screen.PLAYING and not self.choosing:
             self.paused = not self.paused
             self.pause_menu.reset()
+
+    # --- Música (volumen y silencio, guardados en el perfil) ---------------------
+
+    def toggle_mute(self) -> None:
+        self.profile.audio.toggle_mute()
+        self.store.save(self.profile)
+
+    def cycle_volume(self) -> None:
+        self.profile.audio.next_volume()
+        self.store.save(self.profile)
 
     def abandon_run(self) -> None:
         """Volver al menú a mitad de partida: las monedas juntadas se guardan igual."""

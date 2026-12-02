@@ -37,7 +37,8 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -r requirements.txt
+      # dev: los tests del generador de música (scripts/make_music.py) usan numpy.
+      - run: pip install -r requirements-dev.txt
       - name: pytest
         env:
           SDL_VIDEODRIVER: dummy

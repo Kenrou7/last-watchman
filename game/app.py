@@ -5,6 +5,7 @@ import asyncio
 import pygame
 
 from game import config
+from game.audio import create_director, music_input
 from game.controls import handle_event
 from game.input import direction_from_keys
 from game.render import Renderer
@@ -23,12 +24,14 @@ async def run(max_frames: int | None = None) -> GameState:
         # El menú es además la pantalla de "clic para empezar" (pygbag la necesita para el foco)
         state.show_menu()
         renderer = Renderer()
+        music = create_director()
 
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
             for event in pygame.event.get():
                 handle_event(state, event)
             state.update(dt, direction_from_keys(pygame.key.get_pressed()))
+            music.update(dt, music_input(state))
             renderer.draw(screen, state)
             pygame.display.flip()
             await asyncio.sleep(0)
