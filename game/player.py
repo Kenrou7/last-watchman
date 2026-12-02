@@ -25,6 +25,7 @@ class Player:
         self.regen = 0.0  # vida por segundo (mejora Regeneración)
         self._regen_carry = 0.0  # fracción de vida acumulada: hp es entero
         self.armor = 0.0  # fracción del daño que se descarta (mejora Armadura)
+        self.god = False  # modo debug (game/debug.py): no recibe daño de nada
 
     @property
     def alive(self) -> bool:
@@ -62,7 +63,7 @@ class Player:
 
         Devuelve True si lo recibió.
         """
-        if self.invulnerable_for > 0 or not self.alive:
+        if self.god or self.invulnerable_for > 0 or not self.alive:
             return False
         reduced = max(1, round(amount * (1 - self.armor)))
         self.hp = max(0, self.hp - reduced)
