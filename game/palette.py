@@ -61,6 +61,14 @@ CURSE_WARN: ColorA = (255, 64, 170, 150)  # aviso antes del disparo
 CURSE_GLOW_FAINT: ColorA = (255, 64, 170, 40)  # relleno del aviso de zona del jefe
 HIT_FLASH: Color = (255, 252, 240)  # parpadeo de impacto (enemigos y jugador)
 
+# Afijos de élite (game/affix_defs.py): un anillo de este color por afijo
+AFFIX_ARMORED: Color = (176, 190, 214)  # acero
+AFFIX_SWIFT: Color = (250, 226, 80)  # amarillo
+AFFIX_EXPLOSIVE: Color = (255, 116, 36)  # naranja fuego
+AFFIX_REGEN: Color = (96, 226, 112)  # verde
+AFFIX_SPLITTER: Color = (186, 120, 255)  # lila
+AFFIX_VAMPIRIC: Color = (220, 28, 56)  # carmesí
+
 # Botín y disparos
 SPARK_CORE: Color = (255, 250, 214)
 SPARK_GLOW: ColorA = (255, 170, 60, 150)
