@@ -38,7 +38,7 @@ def menu_labels(state: GameState) -> dict[MenuOption, str]:
         MenuOption.CONTINUE: (
             f"Continuar (nivel de juego {state.continue_level} · jugador {player_level})"
         ),
-        MenuOption.PLAY: "Partida nueva" if state.has_progress else "Jugar",
+        MenuOption.PLAY: _play_label(state),
         MenuOption.SHOP: "Tienda",
     }
 
@@ -54,6 +54,13 @@ def pause_labels(state: GameState) -> dict[PauseOption, str]:
         PauseOption.VOLUME: volume_label(state.profile.audio),
         PauseOption.MENU: "Volver al menú",
     }
+
+
+def _play_label(state: GameState) -> str:
+    label = "Partida nueva" if state.has_progress else "Jugar"
+    if state.debug.active:  # nivel de inicio elegido con las flechas
+        label += f" < nivel {state.debug.start_level} >"
+    return label
 
 
 def summary_lines(state: GameState) -> list[str]:

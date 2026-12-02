@@ -3,15 +3,19 @@
 Separado del loop para poder testear teclado y mouse con eventos sintéticos.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from typing import Protocol
 
 import pygame
 
 from game import config
+from game.cheats import apply_cheat
 from game.input import (
+    CHEAT_KEYS,
     CHOICE_KEYS,
     CONFIRM_KEYS,
+    DEBUG_HELP_KEYS,
+    DEBUG_TOGGLE_KEYS,
     MENU_KEYS,
     MUTE_KEYS,
     NEXT_KEYS,
@@ -20,6 +24,7 @@ from game.input import (
     SHOP_BACK_KEYS,
     SHOP_BUY_KEYS,
     SHOP_KEYS,
+    START_LEVEL_KEYS,
     is_restart_key,
 )
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen
@@ -47,7 +52,36 @@ def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if _is_key(event, MUTE_KEYS):
         state.toggle_mute()
         return
+    if _handle_debug(state, event):
+        return
     _HANDLERS[state.screen](state, event)
+
+
+def _handle_debug(state: GameState, event: pygame.event.Event) -> bool:
+    """F1 y F2 en cualquier pantalla; con debug activo, letras = trucos. True si lo usó."""
+    debug = state.debug
+    if _is_key(event, DEBUG_TOGGLE_KEYS):
+        debug.toggle()
+        return True
+    if not debug.active:
+        return False
+    if _is_key(event, DEBUG_HELP_KEYS):
+        debug.toggle_help()
+        return True
+    if state.screen is Screen.MENU and _is_key(event, START_LEVEL_KEYS):
+        shift = getattr(event, "mod", 0) & pygame.KMOD_SHIFT
+        step = config.DEBUG_START_LEVEL_BIG_STEP if shift else 1
+        debug.change_start_level(START_LEVEL_KEYS[event.key] * step)
+        return True
+    if _is_key(event, CHEAT_KEYS) and _in_play(state):
+        apply_cheat(state, CHEAT_KEYS[event.key])
+        return True
+    return False
+
+
+def _in_play(state: GameState) -> bool:
+    """Los trucos van jugando, fuera de la pausa y de la elección de mejora."""
+    return state.screen is Screen.PLAYING and not state.paused and not state.choosing
 
 
 def _navigate(
@@ -73,7 +107,7 @@ def _navigate(
             activate(menu.selected)
 
 
-def _is_key(event: pygame.event.Event, keys: tuple[int, ...] | dict[int, int]) -> bool:
+def _is_key(event: pygame.event.Event, keys: Container[int]) -> bool:
     return event.type == pygame.KEYDOWN and event.key in keys
 
 

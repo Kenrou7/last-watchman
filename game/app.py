@@ -7,6 +7,7 @@ import pygame
 from game import config
 from game.audio import create_director, music_input
 from game.controls import handle_event
+from game.debug import DebugState, current_host, debug_allowed
 from game.input import direction_from_keys
 from game.render import Renderer
 from game.save import default_store
@@ -20,7 +21,8 @@ async def run(max_frames: int | None = None) -> GameState:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
         pygame.display.set_caption(config.TITLE)
         clock = pygame.time.Clock()
-        state = GameState(store=default_store())
+        debug = DebugState(allowed=debug_allowed(current_host()))
+        state = GameState(store=default_store(), debug=debug)
         # El menú es además la pantalla de "clic para empezar" (pygbag la necesita para el foco)
         state.show_menu()
         renderer = Renderer()
@@ -30,7 +32,8 @@ async def run(max_frames: int | None = None) -> GameState:
             dt = clock.tick(config.FPS) / 1000.0
             for event in pygame.event.get():
                 handle_event(state, event)
-            state.update(dt, direction_from_keys(pygame.key.get_pressed()))
+            move = direction_from_keys(pygame.key.get_pressed(), arrows_only=debug.active)
+            state.update(dt, move)
             music.update(dt, music_input(state))
             renderer.draw(screen, state)
             pygame.display.flip()
