@@ -239,7 +239,7 @@ def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
     assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 3
+    assert data.version == SAVE_VERSION == 4
     assert data.checkpoint is None and data.progress is None
 
 

@@ -35,5 +35,10 @@ files = ["game", "main.py", "scripts", "tests"]
 module = "game.*"
 disallow_untyped_defs = true
 
+[[tool.mypy.overrides]]
+# soundfile (solo scripts/make_music.py) no publica tipos.
+module = "soundfile"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

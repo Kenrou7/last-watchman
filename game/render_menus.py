@@ -6,6 +6,7 @@ import pygame
 
 from game import config
 from game import palette as pal
+from game.audio_settings import AudioSettings
 from game.menu import ConfirmOption, MenuOption, PauseOption, Selection
 from game.render_hud import format_time
 from game.state import GameState
@@ -17,10 +18,9 @@ CONFIRM_TEXT = (
     "Se borran el punto de guardado y el progreso del jugador.",
     "Las monedas y las mejoras de la tienda se conservan.",
 )
-PAUSE_LABELS = {PauseOption.RESUME: "Continuar", PauseOption.MENU: "Volver al menú"}
-MENU_HINT = "Clic o Enter para elegir · T: tienda"
+MENU_HINT = "Clic o Enter para elegir · T: tienda · M: silenciar música"
 PAUSE_HINT = "Esc o P para continuar · volver al menú guarda las monedas juntadas"
-GAME_OVER_HINT = "R o Enter: continuar · T: tienda · M o Esc: menú"
+GAME_OVER_HINT = "R o Enter: continuar · T: tienda · Esc: menú"
 
 
 @dataclass(frozen=True)
@@ -38,9 +38,29 @@ def menu_labels(state: GameState) -> dict[MenuOption, str]:
         MenuOption.CONTINUE: (
             f"Continuar (nivel de juego {state.continue_level} · jugador {player_level})"
         ),
-        MenuOption.PLAY: "Partida nueva" if state.has_progress else "Jugar",
+        MenuOption.PLAY: _play_label(state),
         MenuOption.SHOP: "Tienda",
     }
+
+
+def volume_label(audio: AudioSettings) -> str:
+    """ "Música: 60 %", o "Música: silencio (M)" si está silenciada."""
+    return "Música: silencio (M)" if audio.muted else f"Música: {round(audio.volume * 100)} %"
+
+
+def pause_labels(state: GameState) -> dict[PauseOption, str]:
+    return {
+        PauseOption.RESUME: "Continuar",
+        PauseOption.VOLUME: volume_label(state.profile.audio),
+        PauseOption.MENU: "Volver al menú",
+    }
+
+
+def _play_label(state: GameState) -> str:
+    label = "Partida nueva" if state.has_progress else "Jugar"
+    if state.debug.active:  # nivel de inicio elegido con las flechas
+        label += f" < nivel {state.debug.start_level} >"
+    return label
 
 
 def summary_lines(state: GameState) -> list[str]:
@@ -110,7 +130,7 @@ def draw_main_menu(
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.pause_menu, PAUSE_LABELS, fonts)
+    buttons = _draw_buttons(screen, state.pause_menu, pause_labels(state), fonts)
     _blit_center(screen, fonts.big.render("PAUSA", True, pal.ACCENT), (cx, buttons.top - 80))
     _blit_center(screen, _text(fonts.small, PAUSE_HINT), (cx, buttons.bottom + 40))
     _blit_center(screen, _text(fonts.small, config.CONTROLS_TEXT), (cx, buttons.bottom + 80))

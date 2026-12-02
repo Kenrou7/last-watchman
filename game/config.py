@@ -85,6 +85,13 @@ MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
 CONTROLS_TEXT = "WASD o flechas: moverse · Q y E: habilidades · Esc o P: pausa"
 
+# Modo debug (game/debug.py): F1 lo prende fuera de producción
+DEBUG_PRODUCTION_HOSTS = ("rpg-survival-game.pages.dev",)
+DEBUG_COINS = 500  # monedas que suma el truco G
+DEBUG_TIME_SCALES = (1.0, 2.0, 4.0)  # velocidades que recorre el truco T
+DEBUG_MAX_START_LEVEL = 100  # nivel de juego de inicio elegible en el menú
+DEBUG_START_LEVEL_BIG_STEP = 10  # salto con Shift + flechas
+
 # Habilidades activas (definiciones en game/skill_defs.py)
 SKILL_SLOTS = 2  # una por tecla: Q y E
 SKILL_REWARD_CHOICES = 2  # opciones al vencer un jefe: habilidad nueva o mejora de una

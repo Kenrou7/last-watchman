@@ -449,7 +449,7 @@ def test_v2_save_migrates_to_no_skills():
     data = parse(json.dumps(v2))
     assert data.progress is not None
     assert data.progress.skills == {} and data.progress.skill_rewards == 0
-    assert json.loads(dump(data))["version"] == SAVE_VERSION == 3
+    assert json.loads(dump(data))["version"] == SAVE_VERSION == 4
 
 
 @pytest.mark.parametrize(
