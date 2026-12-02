@@ -6,7 +6,7 @@ import random
 import pygame
 
 from game.music import AudioAdapter, MusicDirector, MusicInput
-from game.music_defs import MusicTrack, require_files
+from game.music_defs import MUSIC_SETTINGS, MusicSettings, MusicTrack, require_files
 from game.state import GameState
 
 log = logging.getLogger(__name__)
@@ -37,6 +37,13 @@ class SilentAudio:
 
     def set_volume(self, volume: float) -> None:
         pass
+
+
+def configure_mixer(settings: MusicSettings = MUSIC_SETTINGS) -> None:
+    """Fija frecuencia y buffer del mixer. Va antes de `pygame.init()`, que lo abre."""
+    pygame.mixer.pre_init(
+        frequency=settings.mixer_frequency, channels=2, buffer=settings.mixer_buffer
+    )
 
 
 def create_director() -> MusicDirector:

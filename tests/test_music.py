@@ -1,9 +1,12 @@
 """Director de música con un adaptador de audio falso y tiempo simulado."""
 
+import dataclasses
 import random
 
+import pygame
 import pytest
 
+from game.audio import configure_mixer
 from game.menu import Screen
 from game.music import MusicDirector, MusicInput, active_situations, choose_situation
 from game.music_defs import (
@@ -187,3 +190,22 @@ def test_track_validation():
         MusicTrack("x", Situation.MENU, duration=10, volume=1.5)
     with pytest.raises(DefinitionError, match="falta el archivo"):
         require_files((MusicTrack("no_existe", Situation.MENU, duration=10),))
+
+
+def test_mixer_settings_validation():
+    with pytest.raises(DefinitionError, match="potencia de 2"):
+        dataclasses.replace(MUSIC_SETTINGS, mixer_buffer=3000)
+    with pytest.raises(DefinitionError):
+        dataclasses.replace(MUSIC_SETTINGS, mixer_frequency=0)
+
+
+def test_mixer_uses_a_big_buffer_before_init(monkeypatch: pytest.MonkeyPatch):
+    """El buffer por defecto (512) corta la música en el navegador ante un frame lento."""
+    calls: list[dict[str, int]] = []
+    monkeypatch.setattr(pygame.mixer, "pre_init", lambda **kw: calls.append(kw))
+    configure_mixer()
+    expected = dict(
+        frequency=MUSIC_SETTINGS.mixer_frequency, channels=2, buffer=MUSIC_SETTINGS.mixer_buffer
+    )
+    assert calls == [expected]
+    assert MUSIC_SETTINGS.mixer_buffer >= 2048

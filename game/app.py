@@ -5,7 +5,7 @@ import asyncio
 import pygame
 
 from game import config
-from game.audio import create_director, music_input
+from game.audio import configure_mixer, create_director, music_input
 from game.controls import handle_event
 from game.debug import DebugState, current_host, debug_allowed
 from game.input import direction_from_keys
@@ -16,6 +16,7 @@ from game.state import GameState
 
 async def run(max_frames: int | None = None) -> GameState:
     """Corre el juego. Con max_frames corta después de esa cantidad (tests)."""
+    configure_mixer()
     pygame.init()
     try:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))

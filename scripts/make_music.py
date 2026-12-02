@@ -24,14 +24,16 @@ import soundfile as sf
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from game.music_defs import MUSIC_DIR, MUSIC_TRACKS, MusicTrack  # noqa: E402
+from game.music_defs import MUSIC_DIR, MUSIC_SETTINGS, MUSIC_TRACKS, MusicTrack  # noqa: E402
 from scripts.music_compose import Layer, Theme, compose  # noqa: E402
 from scripts.music_synth import Wave, finish, render_notes, reverb  # noqa: E402
 
 log = logging.getLogger("make_music")
 
 SEED = 1888  # cambiarla cambia todas las melodías
-SAMPLE_RATE = 22050  # alcanza para estos timbres y la mitad de peso que 44.1 kHz
+# 22,05 kHz alcanza para estos timbres y pesa la mitad que 44,1; el juego abre el
+# mixer a la misma frecuencia (game/music_defs.py) para no remuestrear.
+SAMPLE_RATE = MUSIC_SETTINGS.mixer_frequency
 VORBIS_COMPRESSION = 0.75  # 0 = mejor calidad, 1 = más chico (libsndfile)
 FADE_OUT = {"victory": 1.0, "game_over": 3.0}  # s; el resto de las pistas sin bucle: 2 s
 

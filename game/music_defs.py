@@ -53,10 +53,18 @@ class MusicSettings:
     fade_in: float  # s que tarda en subir la que entra
     volume_steps: tuple[float, ...]  # opciones del menú de pausa, de menor a mayor
     default_volume: float
+    # Mixer: la misma frecuencia que los .ogg (sin remuestrear) y un buffer grande.
+    # En el navegador el audio se llena desde el hilo principal: con el buffer por
+    # defecto (512 muestras) cualquier frame lento corta el sonido.
+    mixer_frequency: int
+    mixer_buffer: int  # muestras; potencia de 2
 
     def __post_init__(self) -> None:
         owner = "MusicSettings"
         require_positive(owner, fade_out=self.fade_out, fade_in=self.fade_in)
+        buf = self.mixer_buffer
+        require_positive(owner, mixer_frequency=self.mixer_frequency, mixer_buffer=buf)
+        require(buf & (buf - 1) == 0, owner, f"mixer_buffer debe ser potencia de 2 (es {buf})")
         steps = self.volume_steps
         require(bool(steps), owner, "volume_steps vacío")
         require(list(steps) == sorted(set(steps)), owner, "volume_steps debe ser creciente")
@@ -69,6 +77,8 @@ MUSIC_SETTINGS = MusicSettings(
     fade_in=2.0,
     volume_steps=(0.2, 0.4, 0.6, 0.8, 1.0),
     default_volume=0.6,
+    mixer_frequency=22050,
+    mixer_buffer=4096,  # ~0,19 s: aguanta tirones del frame sin cortes
 )
 
 MUSIC_TRACKS: tuple[MusicTrack, ...] = (
