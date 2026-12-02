@@ -2,9 +2,9 @@
 
 Todo lo que se ve está pre-renderizado al crear el `Renderer` (sprites, tiles de
 suelo, luz del farol; los obstáculos, la primera vez que entran en pantalla);
-por frame solo se blitea. Orden de capas: suelo → obstáculos → enemigos → luz
-(oscurece lo lejano) → botín, chispas y jugador, que se dibujan después de la
-luz para verse siempre (ver docs/estetica.md).
+por frame solo se blitea. Orden de capas: suelo → obstáculos → charcos de fuego → enemigos → luz
+(oscurece lo lejano) → botín, chispas, jugador y efectos de habilidades, que se
+dibujan después de la luz para verse siempre (ver docs/estetica.md).
 """
 
 import math
@@ -32,6 +32,7 @@ from game.render_menus import (
     draw_pause,
 )
 from game.render_shop import draw_shop
+from game.render_skills import SkillFxRenderer, draw_skill_hud
 from game.scene import light_layout, visible_tiles
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
@@ -88,6 +89,7 @@ class Renderer:
         self._obstacle_map: ObstacleMap | None = None
         self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
+        self.skill_fx = SkillFxRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -114,6 +116,7 @@ class Renderer:
             return
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
+        draw_skill_hud(screen, state.skills, self.font)
         if state.boss_fight is not None:
             draw_boss_intro(screen, state.boss_fight, self.mid_font)
         if state.checkpoint_notice > 0:
@@ -130,11 +133,13 @@ class Renderer:
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_ground(screen, state)
         self._draw_obstacles(screen, state)
+        self.skill_fx.draw_ground(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemies(screen, state)
         self._draw_light(screen, state)
         self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
+        self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemy_attacks(screen, state)
 
     def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
