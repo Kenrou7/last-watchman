@@ -22,6 +22,7 @@ from game.boss_defs import BOSS_KIND
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
+from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
 from game.render_menus import (
     Fonts,
@@ -101,6 +102,11 @@ class Renderer:
         return surf
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
+        self._draw_screen(screen, state)
+        if state.debug.active:
+            draw_debug(screen, state.debug, self.font)
+
+    def _draw_screen(self, screen: pygame.Surface, state: GameState) -> None:
         if state.screen is Screen.MENU:
             screen.blit(self.backdrop, (0, 0))
             draw_main_menu(screen, state, self.fonts, self.hero)

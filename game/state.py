@@ -15,6 +15,7 @@ from game.boss_fight import BossFight
 from game.boss_patterns import FightContext
 from game.camera import Camera
 from game.combat import contact_damage, update_projectiles
+from game.debug import DebugState
 from game.elites import drain
 from game.enemy import Enemy, separate
 from game.enemy_attacks import update_enemy_projectiles
@@ -39,12 +40,19 @@ from game.xp import Experience, Gem, log_level_up
 
 
 class GameState:
-    def __init__(self, seed: int | None = None, store: SaveStore | None = None):
+    def __init__(
+        self,
+        seed: int | None = None,
+        store: SaveStore | None = None,
+        debug: DebugState | None = None,
+    ):
         """Arranca jugando (tests); el juego llama a `show_menu()` al abrir.
 
-        Sin `store`, el guardado vive solo en memoria (tests).
+        Sin `store`, el guardado vive solo en memoria (tests). Sin `debug`, el modo
+        debug no se puede prender.
         """
         self.running = True
+        self.debug = debug if debug is not None else DebugState()
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT
@@ -100,7 +108,8 @@ class GameState:
     def update(self, dt: float, move: tuple[float, float] = (0, 0)) -> None:
         if dt < 0:
             raise ValueError(f"dt no puede ser negativo: {dt}")
-        dt = min(dt, config.MAX_DT)
+        # El tope va antes de la velocidad del modo debug: así x4 es x4 de verdad.
+        dt = min(dt, config.MAX_DT) * self.debug.time_scale
         self.frames += 1
         if self.screen is not Screen.PLAYING or self.paused or self.choosing:
             return
@@ -108,6 +117,7 @@ class GameState:
         self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
 
         p = self.player
+        p.god = self.debug.invulnerable
         p.tick(dt)
         start = p.x, p.y
         p.move(move, dt, self.map_w, self.map_h)
@@ -179,13 +189,13 @@ class GameState:
             self.screen = Screen.CONFIRM_NEW
             self.confirm_menu.reset()
         else:
-            self.restart()
+            self.restart(self.debug.play_level)
 
     def new_game(self) -> None:
         """Borra punto de guardado y progreso (no monedas ni tienda) y empieza de cero."""
         self.profile.clear_run()
         self.store.save(self.profile)
-        self.restart()
+        self.restart(self.debug.play_level)
 
     def _menu_options(self) -> list[MenuOption]:
         options = [MenuOption.PLAY, MenuOption.SHOP]
@@ -308,6 +318,10 @@ class GameState:
             dt,
             self.obstacles,
         )
+        self.reap_dead()
+
+    def reap_dead(self) -> None:
+        """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda."""
         boss = self.boss
         dead, gems, coins = self.horde.reap(
             config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
