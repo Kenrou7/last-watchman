@@ -147,7 +147,30 @@ def test_skill_level_up_card_tells_what_it_gains():
     card = r.card(UPGRADE + "coil")
     assert card.title == SKILL_DEFS["coil"].name
     assert f"+{round(100 * SKILL_LEVEL_DAMAGE)} % daño" in card.description
-    assert "1 → 2" in card.description and "enemigo" in card.level
+    assert "Nv 1 a 2" in card.description and "enemigo" in card.level
+
+
+def missing_glyphs(font: pygame.font.Font, text: str) -> set[str]:
+    """Caracteres que la fuente dibuja como el cuadrado de glifo faltante."""
+    missing = pygame.image.tobytes(font.render("\ue000", True, (255, 255, 255)), "RGBA")
+    return {
+        c
+        for c in set(text) - {" "}
+        if pygame.image.tobytes(font.render(c, True, (255, 255, 255)), "RGBA") == missing
+    }
+
+
+def test_skill_cards_only_use_glyphs_of_the_default_font():
+    # La fuente por defecto de pygame no trae "→": en el navegador salía un cuadrado.
+    pygame.font.init()
+    font = pygame.font.Font(None, config.FONT_SIZE)
+    r = SkillReward(random.Random(0), SkillSlots())
+    for sid in SKILL_DEFS:
+        r.skills.learn(sid, level=1)
+    for option in [LEARN + sid for sid in SKILL_DEFS] + [UPGRADE + sid for sid in SKILL_DEFS]:
+        card = r.card(option)
+        text = card.title + card.description + card.level
+        assert not missing_glyphs(font, text), option
 
 
 def test_old_skill_upgrades_are_not_in_the_level_up_pool():

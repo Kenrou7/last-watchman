@@ -116,4 +116,4 @@ class SkillReward:
         s = self.skills.skill(option.removeprefix(UPGRADE))
         gain = round(100 * level_damage_gain(s.level))
         extra = s.d.level_text.format(**s.d.per_level)
-        return CardText(s.d.name, f"Nv {s.level} → {s.level + 1} · +{gain} % daño", extra)
+        return CardText(s.d.name, f"Nv {s.level} a {s.level + 1} · +{gain} % daño", extra)
