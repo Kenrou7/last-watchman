@@ -19,6 +19,7 @@ from game.input import (
     SHOP_BACK_KEYS,
     SHOP_BUY_KEYS,
     SHOP_KEYS,
+    SKILL_KEYS,
     is_restart_key,
 )
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen
@@ -126,6 +127,8 @@ def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
         _handle_choice(state, event)
     elif _is_key(event, PAUSE_KEYS):
         state.toggle_pause()
+    elif _is_key(event, SKILL_KEYS):
+        state.use_skill(SKILL_KEYS[event.key])
 
 
 def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
@@ -142,14 +145,15 @@ def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
 
 
 def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
-    offer = state.upgrades.offer
+    menu = state.active_offer
+    offer = menu.offer
     if offer is None:
         return
     if _is_key(event, CHOICE_KEYS):
         state.choose(CHOICE_KEYS[event.key])
         return
     rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(offer))
-    _navigate(event, state.upgrades, rects, state.choose)
+    _navigate(event, menu, rects, state.choose)
 
 
 # --- Tienda ------------------------------------------------------------------

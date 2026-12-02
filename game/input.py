@@ -44,6 +44,9 @@ PREV_KEYS = (pygame.K_LEFT, pygame.K_UP, pygame.K_a, pygame.K_w)
 NEXT_KEYS = (pygame.K_RIGHT, pygame.K_DOWN, pygame.K_d, pygame.K_s)
 CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 
+# Habilidades (durante la partida): espacio 0 y 1
+SKILL_KEYS = {pygame.K_q: 0, pygame.K_e: 1}
+
 # Pausa (durante la partida) y vuelta al menú (desde el Game over)
 PAUSE_KEYS = (pygame.K_ESCAPE, pygame.K_p)
 MENU_KEYS = (pygame.K_m, pygame.K_ESCAPE)

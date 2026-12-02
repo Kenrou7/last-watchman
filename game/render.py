@@ -35,7 +35,6 @@ from game.scene import light_layout, visible_tiles
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
 from game.ui import upgrade_card_rects
-from game.upgrades import card_text
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 
@@ -224,21 +223,22 @@ class Renderer:
         screen.blit(sprite.flash if hit else sprite.image, sprite.topleft(px, py))
 
     def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
-        choices = state.upgrades
+        choices = state.active_offer
         offer = choices.offer
         if offer is None:
             return
         screen.blit(self.choice_overlay, (0, 0))
         w, h = screen.get_size()
-        title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, pal.ACCENT)
+        title_text, hint_text = offer_texts(state)
+        title = self.big_font.render(title_text, True, pal.ACCENT)
         screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render("Elegí una mejora: clic, 1/2/3 o flechas + Enter", True, pal.TEXT)
+        hint = self.font.render(hint_text, True, pal.TEXT)
         screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
 
         for i, (uid, rect) in enumerate(
             zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
         ):
-            card = card_text(uid, choices.levels)
+            card = choices.card(uid)
             draw_panel(screen, rect, i == choices.selected)
             lines = [
                 (self.font, f"[{i + 1}]"),
@@ -251,3 +251,14 @@ class Renderer:
                 surf = font.render(text, True, pal.TEXT)
                 screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
                 y += surf.get_height() + 14
+
+
+def offer_texts(state: GameState) -> tuple[str, str]:
+    """Título y ayuda de la oferta en pantalla (recompensa del jefe o mejoras de nivel)."""
+    keys = "clic, 1/2/3 o flechas + Enter"
+    reward = state.skill_reward
+    if reward.choosing:
+        if reward.replacing:
+            return "Sin espacio", f"¿Qué habilidad reemplazás? {keys}"
+        return "¡Jefe vencido!", f"Elegí una recompensa: {keys}"
+    return f"¡Nivel {state.experience.level}!", f"Elegí una mejora: {keys}"

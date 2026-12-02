@@ -4,18 +4,33 @@ Mientras haya una oferta (`choosing`) el juego está pausado. Sin dibujado.
 """
 
 import random
+from typing import Protocol
 
 from game import config
 from game.player import Player
 from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
 from game.upgrades import (
+    CardText,
     FillerDefs,
     Modifiers,
     UpgradeDefs,
     apply_filler,
     apply_upgrade,
+    card_text,
     roll_offer,
 )
+
+
+class ExtraUpgrades(Protocol):
+    """Mejoras que se suman al pool según lo que tenga el jugador (las de habilidad)."""
+
+    def upgrade_options(self) -> list[str]: ...
+
+    def handles(self, uid: str) -> bool: ...
+
+    def apply_upgrade(self, uid: str) -> None: ...
+
+    def card(self, uid: str) -> CardText: ...
 
 
 class LevelUpChoices:
@@ -24,10 +39,12 @@ class LevelUpChoices:
         rng: random.Random,
         defs: UpgradeDefs = UPGRADE_DEFS,
         fillers: FillerDefs = FILLER_DEFS,
+        extra: ExtraUpgrades | None = None,
     ) -> None:
         self.rng = rng
         self.defs = defs
         self.fillers = fillers
+        self.extra = extra
         self.mods = Modifiers()
         self.levels: dict[str, int] = {}
         self.pending = 0  # subidas de nivel que todavía no eligieron mejora
@@ -45,8 +62,9 @@ class LevelUpChoices:
     def next_offer(self) -> None:
         """Si hay elecciones pendientes, sortea la próxima oferta."""
         while self.pending > 0:
+            extra = self.extra.upgrade_options() if self.extra is not None else ()
             offer = roll_offer(
-                self.rng, self.levels, config.UPGRADE_CHOICES, self.defs, self.fillers
+                self.rng, self.levels, config.UPGRADE_CHOICES, self.defs, self.fillers, extra
             )
             if offer:
                 self.offer, self.selected = offer, 0
@@ -71,9 +89,16 @@ class LevelUpChoices:
         coins = 0
         if uid in self.fillers:
             coins = apply_filler(uid, player, self.fillers)
+        elif self.extra is not None and self.extra.handles(uid):
+            self.extra.apply_upgrade(uid)
         else:
             apply_upgrade(uid, player, self.mods, self.levels, self.defs)
         self.pending -= 1
         self.offer = None
         self.next_offer()
         return coins
+
+    def card(self, uid: str) -> CardText:
+        if self.extra is not None and self.extra.handles(uid):
+            return self.extra.card(uid)
+        return card_text(uid, self.levels, self.defs, self.fillers)

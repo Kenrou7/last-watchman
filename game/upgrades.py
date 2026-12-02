@@ -1,7 +1,7 @@
 """Mejoras: modificadores del jugador, efectos y tiradas. Sin dibujado."""
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -117,11 +117,13 @@ def roll_offer(
     n: int,
     defs: UpgradeDefs = UPGRADE_DEFS,
     fillers: FillerDefs = FILLER_DEFS,
+    extra: Sequence[str] = (),
 ) -> list[str]:
-    """n opciones distintas: mejoras que no estén en su techo duro y, si no
-    alcanzan, rellenos (en el orden de `fillers`). Nunca vacía mientras haya rellenos.
+    """n opciones distintas: mejoras que no estén en su techo duro (más las `extra`,
+    como las de habilidad) y, si no alcanzan, rellenos (en el orden de `fillers`).
+    Nunca vacía mientras haya rellenos.
     """
-    pool = available_upgrades(levels, defs)
+    pool = available_upgrades(levels, defs) + list(extra)
     offer = rng.sample(pool, min(n, len(pool)))
     offer.extend(list(fillers)[: n - len(offer)])
     return offer

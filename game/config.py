@@ -83,4 +83,10 @@ SHOP_ROW_GAP = 12
 MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
-CONTROLS_TEXT = "WASD o flechas: moverse · las armas disparan solas · Esc o P: pausa"
+CONTROLS_TEXT = "WASD o flechas: moverse · Q y E: habilidades · Esc o P: pausa"
+
+# Habilidades activas (definiciones en game/skill_defs.py)
+SKILL_SLOTS = 2  # una por tecla: Q y E
+SKILL_REWARD_CHOICES = 2  # opciones al vencer un jefe: habilidad nueva o mejora de una
+SKILL_FLASH_TIME = 0.3  # s que se ven el rayo, la onda de la campana y la explosión
+SKILL_ICON = 56  # px del ícono de cada habilidad en el HUD

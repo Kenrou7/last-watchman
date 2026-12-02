@@ -3,8 +3,9 @@
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
 (game_level.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
-(shop.py, guardada con save.py), punto de guardado y progreso (progress.py)
-y menús (menu.py). Acá solo se guarda el estado de la partida y se llama a cada uno.
+(shop.py, guardada con save.py), punto de guardado y progreso (progress.py),
+habilidades (skills.py, skill_effects.py, skill_reward.py) y menús (menu.py).
+Acá solo se guarda el estado de la partida y se llama a cada uno.
 """
 
 import random
@@ -32,6 +33,9 @@ from game.progress import Checkpoint, restore, snapshot
 from game.save import MemoryStorage, SaveStore
 from game.shop import apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
+from game.skill_effects import SkillContext, SkillField
+from game.skill_reward import SkillReward
+from game.skills import SkillSlots
 from game.spawner import Spawner, spawn_position
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
@@ -80,7 +84,10 @@ class GameState:
         self.gems: list[Gem] = []
         self.coins: list[Coin] = []
         self.run_coins = 0
-        self.upgrades = LevelUpChoices(self.rng)
+        self.skills = SkillSlots()
+        self.skill_field = SkillField()
+        self.skill_reward = SkillReward(self.rng, self.skills)
+        self.upgrades = LevelUpChoices(self.rng, extra=self.skills)
         apply_permanent(self.profile, self.player, self.upgrades.mods)
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
@@ -108,6 +115,7 @@ class GameState:
 
         p = self.player
         p.tick(dt)
+        self.skills.tick(dt)
         start = p.x, p.y
         p.move(move, dt, self.map_w, self.map_h)
         p.x, p.y = self.obstacles.push_out(p.x, p.y, p.radius)
@@ -131,7 +139,9 @@ class GameState:
         if not p.alive:
             self._end_run()
         elif not self.choosing:
-            self.upgrades.next_offer()
+            self.skill_reward.next_offer()  # la recompensa del jefe va antes que las mejoras
+            if not self.choosing:
+                self.upgrades.next_offer()
 
     def _end_run(self) -> None:
         self.screen = Screen.GAME_OVER
@@ -145,12 +155,15 @@ class GameState:
     # --- Punto de guardado y progreso (game/progress.py) -----------------------
 
     def _save_progress(self) -> None:
-        self.profile.progress = snapshot(self.experience, self.upgrades, self.weapons)
+        self.profile.progress = snapshot(
+            self.experience, self.upgrades, self.weapons, self.skills, self.skill_reward
+        )
         self.store.save(self.profile)
 
     def _on_boss_defeated(self, boss_level: int) -> None:
         self.profile.checkpoint = Checkpoint(boss_level)
         self.checkpoint_notice = config.CHECKPOINT_NOTICE_TIME
+        self.skill_reward.queue()
         self._save_progress()
 
     @property
@@ -168,7 +181,12 @@ class GameState:
         self.restart(self.continue_level)
         if self.profile.progress is not None:
             self.weapons = restore(
-                self.profile.progress, self.player, self.experience, self.upgrades
+                self.profile.progress,
+                self.player,
+                self.experience,
+                self.upgrades,
+                self.skills,
+                self.skill_reward,
             )
 
     def play(self) -> None:
@@ -286,13 +304,31 @@ class GameState:
 
     @property
     def choosing(self) -> bool:
-        return self.upgrades.choosing
+        return self.skill_reward.choosing or self.upgrades.choosing
+
+    @property
+    def active_offer(self) -> SkillReward | LevelUpChoices:
+        """La oferta en pantalla: la recompensa del jefe o las mejoras de nivel."""
+        return self.skill_reward if self.skill_reward.choosing else self.upgrades
 
     def move_selection(self, delta: int) -> None:
-        self.upgrades.move_selection(delta)
+        self.active_offer.move_selection(delta)
 
     def choose(self, index: int) -> None:
-        self.run_coins += self.upgrades.choose(index, self.player)
+        if self.skill_reward.choosing:
+            self.skill_reward.choose(index)
+        else:
+            self.run_coins += self.upgrades.choose(index, self.player)
+
+    # --- Habilidades (game/skills.py) ------------------------------------------
+
+    def use_skill(self, slot: int) -> bool:
+        """Q / E: usa la habilidad del espacio. False si está vacío, en recarga o sin objetivo."""
+        if self.screen is not Screen.PLAYING or self.paused or self.choosing:
+            return False
+        p = self.player
+        ctx = SkillContext((p.x, p.y), self.enemies, self.boss, self.sees, self.skill_field)
+        return self.skills.use(slot, ctx)
 
     # --- Sistemas --------------------------------------------------------------
 
@@ -306,6 +342,7 @@ class GameState:
             dt,
             self.obstacles,
         )
+        self.skill_field.update(self.enemies, dt)
         boss = self.boss
         dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS)
         for e in dead:

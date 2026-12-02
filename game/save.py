@@ -26,7 +26,7 @@ from game.progress import Checkpoint, RunProgress
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 
 
 @dataclass
@@ -103,8 +103,19 @@ def _migrate_v1(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "version": 2, "checkpoint": None, "progress": None}
 
 
+def _migrate_v2(raw: dict[str, Any]) -> dict[str, Any]:
+    """v2 → v3: el progreso suma habilidades y recompensas de jefe pendientes, vacías."""
+    progress = raw.get("progress")
+    if isinstance(progress, dict):
+        progress = {**progress, "skills": {}, "skill_rewards": 0}
+    return {**raw, "version": 3, "progress": progress}
+
+
 # versión de origen → función que la lleva a la siguiente
-MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: _migrate_v1}
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    1: _migrate_v1,
+    2: _migrate_v2,
+}
 
 
 def migrate(raw: dict[str, Any]) -> dict[str, Any]:
@@ -134,7 +145,17 @@ def _progress(raw: dict[str, Any]) -> RunProgress:
     upgrades, weapons = raw.get("upgrades", {}), raw.get("weapons")
     if not isinstance(upgrades, dict) or not isinstance(weapons, list):
         raise TypeError("upgrades tiene que ser un objeto y weapons una lista")
-    return RunProgress(**{**raw, "upgrades": dict(upgrades), "weapons": tuple(weapons)})
+    skills = raw.get("skills", {})
+    if not isinstance(skills, dict) or not all(isinstance(v, dict) for v in skills.values()):
+        raise TypeError("skills tiene que ser un objeto de objetos")
+    return RunProgress(
+        **{
+            **raw,
+            "upgrades": dict(upgrades),
+            "weapons": tuple(weapons),
+            "skills": {sid: dict(levels) for sid, levels in skills.items()},
+        }
+    )
 
 
 def parse(text: str) -> SaveData:
@@ -173,6 +194,8 @@ def dump(data: SaveData) -> str:
                 "upgrades": dict(pr.upgrades),
                 "weapons": list(pr.weapons),
                 "pending_choices": pr.pending_choices,
+                "skills": {sid: dict(levels) for sid, levels in pr.skills.items()},
+                "skill_rewards": pr.skill_rewards,
             },
         },
         sort_keys=True,
