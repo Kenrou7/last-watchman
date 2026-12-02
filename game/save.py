@@ -107,7 +107,7 @@ def _migrate_v2(raw: dict[str, Any]) -> dict[str, Any]:
     """v2 → v3: el progreso suma habilidades y recompensas de jefe pendientes, vacías."""
     progress = raw.get("progress")
     if isinstance(progress, dict):
-        progress = {**progress, "skills": {}, "skill_rewards": 0}
+        progress = {**progress, "skills": [], "skill_rewards": 0}
     return {**raw, "version": 3, "progress": progress}
 
 
@@ -145,17 +145,33 @@ def _progress(raw: dict[str, Any]) -> RunProgress:
     upgrades, weapons = raw.get("upgrades", {}), raw.get("weapons")
     if not isinstance(upgrades, dict) or not isinstance(weapons, list):
         raise TypeError("upgrades tiene que ser un objeto y weapons una lista")
-    skills = raw.get("skills", {})
-    if not isinstance(skills, dict) or not all(isinstance(v, dict) for v in skills.values()):
-        raise TypeError("skills tiene que ser un objeto de objetos")
+    skills = _skills(raw.get("skills", []))
     return RunProgress(
         **{
             **raw,
             "upgrades": dict(upgrades),
             "weapons": tuple(weapons),
-            "skills": {sid: dict(levels) for sid, levels in skills.items()},
+            "skills": skills,
         }
     )
+
+
+def _skills(raw: object) -> dict[str, dict[str, int]]:
+    """Lista de {"id", "upgrades"} en el orden de los espacios (Q, E).
+
+    Es una lista y no un objeto porque el JSON se guarda con claves ordenadas.
+    """
+    if not isinstance(raw, list):
+        raise TypeError("skills tiene que ser una lista")
+    skills: dict[str, dict[str, int]] = {}
+    for item in raw:
+        if not isinstance(item, dict) or set(item) != {"id", "upgrades"}:
+            raise TypeError(f"habilidad guardada inválida: {item!r}")
+        sid, upgrades = item["id"], item["upgrades"]
+        if not isinstance(upgrades, dict) or sid in skills:
+            raise ValueError(f"habilidad guardada inválida: {item!r}")
+        skills[sid] = dict(upgrades)
+    return skills
 
 
 def parse(text: str) -> SaveData:
@@ -194,7 +210,9 @@ def dump(data: SaveData) -> str:
                 "upgrades": dict(pr.upgrades),
                 "weapons": list(pr.weapons),
                 "pending_choices": pr.pending_choices,
-                "skills": {sid: dict(levels) for sid, levels in pr.skills.items()},
+                "skills": [
+                    {"id": sid, "upgrades": dict(levels)} for sid, levels in pr.skills.items()
+                ],
                 "skill_rewards": pr.skill_rewards,
             },
         },
