@@ -113,6 +113,7 @@ def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     buttons = _draw_buttons(screen, state.pause_menu, PAUSE_LABELS, fonts)
     _blit_center(screen, fonts.big.render("PAUSA", True, pal.ACCENT), (cx, buttons.top - 80))
     _blit_center(screen, _text(fonts.small, PAUSE_HINT), (cx, buttons.bottom + 40))
+    _blit_center(screen, _text(fonts.small, config.CONTROLS_TEXT), (cx, buttons.bottom + 80))
 
 
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
