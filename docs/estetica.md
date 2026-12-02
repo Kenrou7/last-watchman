@@ -27,7 +27,8 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Bobina de descarga | rayo azul frío en zigzag que une a los enemigos de la cadena | `render_skills.zigzag` |
 | Mortero de aceite | frasco marrón que sube y baja sobre su sombra en el suelo; al caer, destello ámbar y charco de fuego naranja (debajo de los enemigos) | `render_skills.SkillFxRenderer` |
 | Campana del sereno | anillo de bronce que se abre desde el jugador | `render_skills.SkillFxRenderer` |
-| Íconos de habilidad | abajo al centro, con su tecla (Q/E) encima; mientras recarga se tapa de arriba hacia abajo y muestra los segundos | `render_skills.draw_skill_hud` |
+| Íconos de habilidad | arriba a la izquierda, debajo de la vida y las monedas, uno por habilidad con su tecla (Q/W/E) encima y su nivel ("Nv 2") debajo; los que no se aprendieron, apagados; mientras recarga se tapa de arriba hacia abajo y muestra los segundos | `render_skills.draw_skill_hud` |
+| Bienvenida a las habilidades | "El sereno recuerda sus batallas" en ámbar sobre el velo de elección, cuántos jefes venció y una fila por habilidad recuperada (ícono, tecla, nombre y nivel) | `render_skills.draw_welcome` |
 
 Los enemigos que vengan siguen la misma línea: élites con aura verde espectral.
 
