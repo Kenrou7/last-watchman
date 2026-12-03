@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from game.music_defs import MusicTrack, Situation
-from scripts.make_music import THEMES, pair_themes, render_track
+from game.music_defs import MUSIC_DIR, MUSIC_TRACKS, MusicTrack, Situation
+from scripts.make_music import THEMES, credits_text, pair_themes, render_track
 from scripts.music_compose import Layer, Theme
 from scripts.music_synth import envelope, reverb
 
@@ -81,3 +81,15 @@ def test_bad_theme_data_fails():
         Layer("chords", "theremin")
     with pytest.raises(ValueError, match="compases"):
         SHORT.bars_for(3.3)
+
+
+def test_credits_have_a_line_per_track():
+    text = credits_text()
+    for track in MUSIC_TRACKS:
+        assert f"`{track.id}.ogg`" in text
+    assert "(Divinidad, desde la fase 2)" in text
+
+
+def test_committed_credits_are_up_to_date():
+    """Si falla, correr `python scripts/make_music.py` (o sumar la pista nueva)."""
+    assert (MUSIC_DIR / "CREDITS.md").read_text(encoding="utf-8") == credits_text()

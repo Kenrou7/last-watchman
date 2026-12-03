@@ -89,3 +89,20 @@ def test_music_input_reflects_the_game():
     got = music_input(s)
     assert got.screen is Screen.PLAYING and got.boss_alive and got.volume == 0.0
     assert got.bosses_defeated == 0
+    assert got.boss_tier == "Jefe" and got.boss_phase == 0
+
+
+def test_music_input_carries_boss_tier_and_phase():
+    s = GameState(seed=0)
+    s.restart(50)  # super jefe
+    fight = s.start_boss_fight()
+    fight.phase = 1
+    got = music_input(s)
+    assert got.boss_tier == "Super jefe" and got.boss_phase == 1
+
+
+def test_music_input_without_boss_has_no_tier():
+    s = GameState(seed=0)
+    s.restart(1)
+    got = music_input(s)
+    assert got.boss_tier is None and got.boss_phase == 0
