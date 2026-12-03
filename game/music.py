@@ -1,7 +1,7 @@
 """Director de música: decide qué tema suena según la partida. Lógica pura, sin pygame.
 
-Cada frame recibe un `MusicInput` (pantalla, jefe vivo, jefes vencidos y
-volumen) y le habla a un `AudioAdapter`: el real usa `pygame.mixer.music`
+Cada frame recibe un `MusicInput` (pantalla, jefe vivo con su categoría y fase,
+jefes vencidos y volumen) y le habla a un `AudioAdapter`: el real usa `pygame.mixer.music`
 (game/audio.py) y los tests usan uno falso. Los fundidos los hace el director
 subiendo y bajando el volumen, así se testean con tiempo simulado.
 """
@@ -18,6 +18,7 @@ from game.music_defs import (
     MusicSettings,
     MusicTrack,
     Situation,
+    select_track,
 )
 
 
@@ -37,6 +38,8 @@ class MusicInput:
     boss_alive: bool
     bosses_defeated: int  # contador: si sube, suena la victoria
     volume: float  # general, ya con el silencio aplicado (0 = silencio)
+    boss_tier: str | None = None  # BossTierDef.label del jefe en pelea
+    boss_phase: int = 0  # fase actual del jefe en pelea
 
 
 def active_situations(inp: MusicInput, victory: bool) -> set[Situation]:
@@ -80,14 +83,23 @@ class MusicDirector:
         self.victory_left = 0.0  # s que le quedan a la fanfarria
         self.bosses_defeated: int | None = None
         self.last_explore: MusicTrack | None = None
+        # Categoría y fase del último jefe visto: la victoria elige su fanfarria con
+        # esto, porque el frame en que cae el jefe ya no hay pelea.
+        self.boss_tier: str | None = None
+        self.boss_phase = 0
+        self.victory_track: MusicTrack | None = None
         self._volume_sent: float | None = None
 
     def update(self, dt: float, inp: MusicInput) -> None:
+        if inp.boss_tier is not None:
+            self.boss_tier, self.boss_phase = inp.boss_tier, inp.boss_phase
         self._track_victory(dt, inp)
         situation = choose_situation(active_situations(inp, self.victory_left > 0))
         if situation is not self.situation:
             self.situation = situation
             self._switch_to(self._pick(situation))
+        elif situation is Situation.BOSS:
+            self._follow(self._pick(situation))  # cambio de fase: tema más intenso
         elif self._finished():
             self._on_finished()
         self._advance_fade(dt)
@@ -100,17 +112,22 @@ class MusicDirector:
         known = self.bosses_defeated
         self.bosses_defeated = inp.bosses_defeated
         if known is not None and inp.bosses_defeated > known:
-            self.victory_left = self._pick(Situation.VICTORY).duration
+            self.victory_track = select_track(self.tracks, Situation.VICTORY, self.boss_tier)
+            self.victory_left = self.victory_track.duration
+            self.boss_tier, self.boss_phase = None, 0  # el próximo jefe trae los suyos
 
     def _pick(self, situation: Situation) -> MusicTrack:
-        options = [t for t in self.tracks if t.situation is situation]
         if situation is Situation.EXPLORE:
             # Rota sin repetir el mismo dos veces seguidas (ni al volver del jefe).
-            options = [t for t in options if t is not self.last_explore]
+            options = [
+                t for t in self.tracks if t.situation is situation and t is not self.last_explore
+            ]
             track = self.rng.choice(options)
             self.last_explore = track
             return track
-        return options[0]
+        if situation is Situation.VICTORY and self.victory_track is not None:
+            return self.victory_track
+        return select_track(self.tracks, situation, self.boss_tier, self.boss_phase)
 
     def _finished(self) -> bool:
         c = self.current
@@ -132,6 +149,11 @@ class MusicDirector:
         else:
             self.pending = track
             self.fading_out = True
+
+    def _follow(self, track: MusicTrack) -> None:
+        """Pasa a `track` con fundido si no es la que suena o la que ya está por entrar."""
+        if track is not (self.pending or self.current):
+            self._switch_to(track)
 
     def _start(self, track: MusicTrack) -> None:
         self.current, self.pending = track, None

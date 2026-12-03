@@ -35,7 +35,9 @@ SEED = 1888  # cambiarla cambia todas las melodías
 # mixer a la misma frecuencia (game/music_defs.py) para no remuestrear.
 SAMPLE_RATE = MUSIC_SETTINGS.mixer_frequency
 VORBIS_COMPRESSION = 0.75  # 0 = mejor calidad, 1 = más chico (libsndfile)
-FADE_OUT = {"victory": 1.0, "game_over": 3.0}  # s; el resto de las pistas sin bucle: 2 s
+# s; el resto de las pistas sin bucle: 2 s
+FADE_OUT = {"victory": 1.0, "victory_grand": 2.5, "game_over": 3.0}
+EIGHTHS = (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5)  # percusión en corcheas (4/4)
 
 THEMES: tuple[Theme, ...] = (
     # Menú y tienda: caja de música sobre cuerdas y una campanada lejana.
@@ -108,6 +110,94 @@ THEMES: tuple[Theme, ...] = (
         ),
         reverb=1.8, wet=0.3,
     ),
+    # Super jefe: el del jefe común más pesado; bombo doble y órgano en dos octavas.
+    Theme(
+        "super_boss", root=48, mode="phrygian", tempo=120, beats=4,
+        progression=(0, 1, 0, 6, 0, 1, 5, 6),
+        layers=(
+            Layer("drums", "drum", octave=-1, gain=1.0, beats=(0.0, 0.5, 1.5, 2.0, 2.5, 3.5)),
+            Layer("bass", "organ", octave=-2, gain=0.6),
+            Layer("chords", "organ", gain=0.5, pan=-0.2),
+            Layer("chords", "organ", octave=1, gain=0.25, pan=0.2),
+            Layer("melody", "bell", octave=1, gain=0.5, step=0.5, pan=0.3),
+            Layer("toll", "bell", octave=-1, gain=0.7, every=2, pan=-0.3),
+        ),
+        reverb=1.8, wet=0.3,
+    ),
+    # Super jefe, segunda fase: más rápido, arpegio de campanas sin respiro.
+    Theme(
+        "super_boss_rage", root=48, mode="phrygian", tempo=135, beats=4,
+        progression=(0, 1, 0, 1, 6, 1, 0, 0),
+        layers=(
+            Layer("drums", "drum", octave=-1, gain=1.0, beats=EIGHTHS),
+            Layer("bass", "organ", octave=-2, gain=0.65),
+            Layer("chords", "organ", gain=0.55),
+            Layer("arpeggio", "bell", octave=1, gain=0.45, step=0.5, pan=0.3),
+            Layer("toll", "bell", octave=-1, gain=0.8, every=2, pan=-0.3),
+        ),
+        reverb=1.5, wet=0.28,
+    ),
+    # Mega jefe: menor armónica, coro de cuerdas sobre órgano y timbales graves.
+    Theme(
+        "mega_boss", root=45, mode="harmonic", tempo=108, beats=4,
+        progression=(0, 5, 3, 4, 0, 5, 1, 4),
+        layers=(
+            Layer("drums", "drum", octave=-2, gain=1.0, beats=(0.0, 0.75, 1.5, 2.0, 3.0, 3.5)),
+            Layer("bass", "organ", octave=-2, gain=0.65),
+            Layer("chords", "organ", gain=0.5, pan=-0.25),
+            Layer("chords", "pad", octave=1, gain=0.45, pan=0.25),
+            Layer("melody", "bell", octave=1, gain=0.5, step=0.5, pan=0.2),
+            Layer("toll", "bell", octave=-1, gain=0.8, every=2),
+        ),
+        reverb=2.2, wet=0.32,
+    ),
+    # Mega jefe, segunda fase: ternario rápido, arpegio y melodía a la vez.
+    Theme(
+        "mega_boss_rage", root=45, mode="harmonic", tempo=135, beats=3,
+        progression=(0, 4, 0, 5, 1, 4),
+        layers=(
+            Layer("drums", "drum", octave=-2, gain=1.0, beats=(0.0, 1.0, 1.5, 2.0, 2.5)),
+            Layer("bass", "organ", octave=-2, gain=0.7),
+            Layer("chords", "organ", gain=0.5),
+            Layer("chords", "pad", octave=1, gain=0.4),
+            Layer("arpeggio", "bell", octave=1, gain=0.4, step=0.5, pan=-0.3),
+            Layer("melody", "bell", octave=2, gain=0.3, step=0.5, pan=0.3),
+            Layer("toll", "bell", octave=-1, gain=0.8, every=2),
+        ),
+        reverb=1.8, wet=0.3,
+    ),
+    # Divinidad: coro de órgano y cuerdas en tres octavas, campanas y timbales solemnes.
+    Theme(
+        "divine", root=50, mode="harmonic", tempo=90, beats=4,
+        progression=(0, 5, 1, 4, 0, 3, 6, 4),
+        layers=(
+            Layer("drums", "drum", octave=-2, gain=1.0, beats=(0.0, 1.5, 2.0, 3.0)),
+            Layer("bass", "organ", octave=-2, gain=0.7),
+            Layer("chords", "organ", octave=-1, gain=0.5, pan=-0.3),
+            Layer("chords", "pad", gain=0.5, pan=0.3),
+            Layer("chords", "organ", octave=1, gain=0.3),
+            Layer("melody", "bell", octave=1, gain=0.55, step=1, pan=0.2),
+            Layer("arpeggio", "music_box", octave=2, gain=0.25, step=0.5, pan=-0.2),
+            Layer("toll", "bell", octave=-1, gain=0.9, every=1),
+        ),
+        reverb=3.0, wet=0.4,
+    ),
+    # Divinidad, segunda fase: el coro acelera y las campanas tocan a rebato.
+    Theme(
+        "divine_rage", root=50, mode="harmonic", tempo=120, beats=4,
+        progression=(0, 1, 0, 4, 5, 1, 6, 4),
+        layers=(
+            Layer("drums", "drum", octave=-2, gain=1.0, beats=EIGHTHS),
+            Layer("bass", "organ", octave=-2, gain=0.7),
+            Layer("chords", "organ", octave=-1, gain=0.5, pan=-0.3),
+            Layer("chords", "pad", gain=0.5, pan=0.3),
+            Layer("chords", "organ", octave=1, gain=0.3),
+            Layer("arpeggio", "bell", octave=1, gain=0.45, step=0.5, pan=0.2),
+            Layer("melody", "bell", octave=2, gain=0.3, step=0.5, pan=-0.2),
+            Layer("toll", "bell", octave=-1, gain=0.9, every=1),
+        ),
+        reverb=2.5, wet=0.35,
+    ),
     # Victoria: fanfarria corta en mayor con campanas que suben.
     Theme(
         "victory", root=50, mode="ionian", tempo=90, beats=4, progression=(3, 4, 0),
@@ -117,6 +207,20 @@ THEMES: tuple[Theme, ...] = (
             Layer("toll", "bell", gain=0.5),
         ),
         reverb=2.5, wet=0.35,
+    ),
+    # Victoria sobre super jefe en adelante: más larga, con coro y repique de campanas.
+    Theme(
+        "victory_grand", root=50, mode="ionian", tempo=90, beats=3,
+        progression=(0, 3, 4, 5, 3, 4, 0),
+        layers=(
+            Layer("arpeggio", "bell", octave=1, gain=0.55, step=0.5),
+            Layer("chords", "organ", gain=0.7, pan=-0.2),
+            Layer("chords", "pad", octave=1, gain=0.4, pan=0.2),
+            Layer("bass", "organ", octave=-1, gain=0.5),
+            Layer("melody", "bell", octave=2, gain=0.35, step=1, drift=1),
+            Layer("toll", "bell", gain=0.6),
+        ),
+        reverb=3.0, wet=0.4,
     ),
     # Game over: órgano que baja y una campanada que se apaga.
     Theme(
@@ -154,15 +258,32 @@ def pair_themes(themes: tuple[Theme, ...] = THEMES) -> list[tuple[Theme, MusicTr
     return [(by_id[t.id], t) for t in MUSIC_TRACKS]
 
 
-def write_credits(out: Path) -> None:
-    (out / "CREDITS.md").write_text(
+def _track_use(track: MusicTrack) -> str:
+    """Dónde suena: "boss (Divinidad, desde la fase 2)"."""
+    detail = list(track.tiers)
+    if track.phase:
+        detail.append(f"desde la fase {track.phase + 1}")
+    return track.situation.value + (f" ({', '.join(detail)})" if detail else "")
+
+
+def credits_text(tracks: tuple[MusicTrack, ...] = MUSIC_TRACKS) -> str:
+    """CREDITS.md: el origen de toda la música y una línea por pista."""
+    lines = [
+        f"- `{t.id}.ogg`: {_track_use(t)}, {t.duration:g} s. "
+        f"Generada por `scripts/make_music.py`, semilla {SEED}."
+        for t in tracks
+    ]
+    return (
         "# Música\n\n"
         "Música generada por `scripts/make_music.py` "
         f"(semilla {SEED}, {SAMPLE_RATE} Hz, Ogg Vorbis).\n\n"
         "Sin pistas de terceros: para cambiar un tema, editá `THEMES` en el script y "
-        "volvé a correrlo.\n",
-        encoding="utf-8",
+        "volvé a correrlo.\n\n## Pistas\n\n" + "\n".join(lines) + "\n"
     )
+
+
+def write_credits(out: Path) -> None:
+    (out / "CREDITS.md").write_text(credits_text(), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> None:

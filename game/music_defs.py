@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from game.validation import require, require_positive
+from game.boss_defs import TIERS
+from game.validation import require, require_known, require_positive
 
 MUSIC_DIR = Path(__file__).resolve().parent.parent / "assets" / "music"
 
@@ -27,6 +28,9 @@ class Situation(Enum):
 
 # Si coinciden varias, gana la primera (el menú no se superpone con las demás).
 PRIORITY = (Situation.GAME_OVER, Situation.VICTORY, Situation.BOSS, Situation.EXPLORE)
+# Las que eligen pista según la categoría (y la fase) del jefe.
+TIERED = (Situation.BOSS, Situation.VICTORY)
+TIER_LABELS = tuple(t.label for t in TIERS)
 
 
 @dataclass(frozen=True)
@@ -36,11 +40,20 @@ class MusicTrack:
     duration: float  # s; el script sintetiza exactamente esto
     volume: float = 1.0  # relativo al volumen general
     loops: bool = True  # False: suena una vez (la exploración rota al terminar)
+    # Jefe y victoria: categorías (BossTierDef.label) que usan esta pista. Vacío = la
+    # común, la que suena para cualquier categoría sin pista propia.
+    tiers: tuple[str, ...] = ()
+    phase: int = 0  # fase del jefe desde la que suena (gana la mayor que ya empezó)
 
     def __post_init__(self) -> None:
         owner = f"MusicTrack {self.id!r}"
         require_positive(owner, duration=self.duration, volume=self.volume)
         require(self.volume <= 1.0, owner, f"volume debe ser <= 1 (es {self.volume})")
+        require(self.phase >= 0, owner, f"phase debe ser >= 0 (es {self.phase})")
+        for tier in self.tiers:
+            require_known(owner, "categoría de jefe", tier, TIER_LABELS)
+        if self.tiers or self.phase:
+            require(self.situation in TIERED, owner, "solo jefe y victoria van por categoría")
 
     @property
     def path(self) -> Path:
@@ -87,14 +100,43 @@ MUSIC_TRACKS: tuple[MusicTrack, ...] = (
     MusicTrack("explore_belfry", Situation.EXPLORE, duration=90.0, loops=False),
     MusicTrack("explore_crypt", Situation.EXPLORE, duration=80.0, loops=False),
     MusicTrack("explore_lantern", Situation.EXPLORE, duration=96.0, loops=False),
+    # Jefe: el común (lo usa "Jefe" y cualquier categoría sin tema propio) y, para las
+    # demás, un tema y una variante más intensa desde la segunda fase.
     MusicTrack("boss", Situation.BOSS, duration=48.0),
+    MusicTrack("super_boss", Situation.BOSS, duration=40.0, tiers=("Super jefe",)),
+    MusicTrack("super_boss_rage", Situation.BOSS, duration=32.0, tiers=("Super jefe",), phase=1),
+    MusicTrack("mega_boss", Situation.BOSS, duration=40.0, tiers=("Mega jefe",)),
+    MusicTrack("mega_boss_rage", Situation.BOSS, duration=32.0, tiers=("Mega jefe",), phase=1),
+    MusicTrack("divine", Situation.BOSS, duration=48.0, tiers=("Divinidad",)),
+    MusicTrack("divine_rage", Situation.BOSS, duration=36.0, tiers=("Divinidad",), phase=1),
     MusicTrack("victory", Situation.VICTORY, duration=8.0, loops=False),
+    MusicTrack(
+        "victory_grand",
+        Situation.VICTORY,
+        duration=14.0,
+        loops=False,
+        tiers=("Super jefe", "Mega jefe", "Divinidad"),
+    ),
     MusicTrack("game_over", Situation.GAME_OVER, duration=10.0, volume=0.9, loops=False),
 )
 
 
 def tracks_for(situation: Situation) -> tuple[MusicTrack, ...]:
     return tuple(t for t in MUSIC_TRACKS if t.situation is situation)
+
+
+def select_track(
+    tracks: tuple[MusicTrack, ...], situation: Situation, tier: str | None = None, phase: int = 0
+) -> MusicTrack:
+    """La pista de la situación para esa categoría de jefe y fase.
+
+    Entre las que ya empezaron (`phase` <= la actual) gana la de mayor fase: primero
+    las propias de la categoría y, si no tiene, las comunes. Así una categoría o una
+    fase sin pista propia usa la del jefe común en vez de fallar.
+    """
+    started = [t for t in tracks if t.situation is situation and t.phase <= phase]
+    own = [t for t in started if tier is not None and tier in t.tiers]
+    return max(own or [t for t in started if not t.tiers], key=lambda t: t.phase)
 
 
 def require_files(tracks: tuple[MusicTrack, ...] = MUSIC_TRACKS) -> None:
@@ -114,6 +156,16 @@ def _validate_tracks(tracks: tuple[MusicTrack, ...]) -> None:
     for t in tracks:
         if t.situation in (Situation.VICTORY, Situation.GAME_OVER, Situation.EXPLORE):
             require(not t.loops, "MUSIC_TRACKS", f"{t.id} no debe hacer bucle")
+    for situation in TIERED:
+        # El fallback de `select_track`: una común desde la fase 0.
+        common = [t for t in tracks if t.situation is situation and not t.tiers and not t.phase]
+        require(bool(common), "MUSIC_TRACKS", f"{situation} necesita una pista común de fase 0")
+        slots = [(tier, t.phase) for t in tracks if t.situation is situation for tier in t.tiers]
+        require(
+            len(slots) == len(set(slots)),
+            "MUSIC_TRACKS",
+            f"{situation}: categoría y fase repetidas",
+        )
 
 
 _validate_tracks(MUSIC_TRACKS)

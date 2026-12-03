@@ -60,9 +60,12 @@ def create_director() -> MusicDirector:
 
 
 def music_input(state: GameState) -> MusicInput:
+    fight = state.boss_fight
     return MusicInput(
         screen=state.screen,
         boss_alive=state.boss is not None,
         bosses_defeated=state.bosses_defeated,
         volume=state.profile.audio.effective,
+        boss_tier=None if fight is None else fight.spec.tier.label,
+        boss_phase=0 if fight is None else fight.phase,
     )
