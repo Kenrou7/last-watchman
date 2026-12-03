@@ -441,3 +441,18 @@ def test_new_save_never_shows_the_welcome():
     s = GameState(seed=0, store=store)
     s._save_progress()
     assert not welcomed_state(store).welcoming
+
+
+def test_dismiss_welcome_without_welcome_does_not_save():
+    storage = MemoryStorage()
+    s = GameState(seed=0, store=SaveStore(storage))
+    before = storage.text
+    s.dismiss_welcome()
+    assert storage.text == before and not s.welcoming
+
+
+def test_continue_without_saved_progress_starts_a_fresh_run():
+    s = GameState(seed=0, store=SaveStore(MemoryStorage()))
+    s.continue_run()
+    assert s.game_level.level == 1 and s.experience.level == 1
+    assert s.skills.levels == {STARTING_SKILL: 1} and not s.welcoming
