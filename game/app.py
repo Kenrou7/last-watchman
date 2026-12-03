@@ -8,6 +8,7 @@ from game import config
 from game.audio import configure_mixer, create_director, music_input
 from game.controls import handle_event
 from game.debug import DebugState, current_host, debug_allowed
+from game.i18n import detect_language, t
 from game.input import direction_from_keys
 from game.render import Renderer
 from game.save import default_store
@@ -20,14 +21,15 @@ async def run(max_frames: int | None = None) -> GameState:
     pygame.init()
     try:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
-        pygame.display.set_caption(config.TITLE)
         clock = pygame.time.Clock()
         debug = DebugState(allowed=debug_allowed(current_host()))
         state = GameState(store=default_store(), debug=debug)
+        state.apply_language(detect_language())
         # El menú es además la pantalla de "clic para empezar" (pygbag la necesita para el foco)
         state.show_menu()
         renderer = Renderer()
         music = create_director()
+        caption = ""
 
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
@@ -36,6 +38,8 @@ async def run(max_frames: int | None = None) -> GameState:
             move = direction_from_keys(pygame.key.get_pressed(), arrows_only=debug.active)
             state.update(dt, move)
             music.update(dt, music_input(state))
+            if caption != (caption := t("game.title")):  # al elegir otro idioma en el menú
+                pygame.display.set_caption(caption)
             renderer.draw(screen, state)
             pygame.display.flip()
             await asyncio.sleep(0)

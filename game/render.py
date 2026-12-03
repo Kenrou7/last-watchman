@@ -19,6 +19,7 @@ from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, light_map
 from game.boss_defs import BOSS_KIND
+from game.i18n import t
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
@@ -95,8 +96,8 @@ class Renderer:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
         surf = pygame.Surface(size)
         tile = config.GROUND_TILE
-        for t in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
-            surf.blit(self.tiles[t.variant], t.dest)
+        for tl in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
+            surf.blit(self.tiles[tl.variant], tl.dest)
         surf.blit(self.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
         surf.blit(self.overlay, (0, 0))
         return surf
@@ -158,8 +159,8 @@ class Renderer:
             config.GROUND_TILE,
             config.GROUND_VARIANTS,
         )
-        for t in tiles:
-            screen.blit(self.tiles[t.variant], t.dest, (0, 0, *t.size))
+        for tl in tiles:
+            screen.blit(self.tiles[tl.variant], tl.dest, (0, 0, *tl.size))
         pygame.draw.rect(screen, pal.MAP_BORDER, map_rect, 6)
 
     def _draw_obstacles(self, screen: pygame.Surface, state: GameState) -> None:
@@ -254,9 +255,11 @@ class Renderer:
             return
         screen.blit(self.choice_overlay, (0, 0))
         w, h = screen.get_size()
-        title = self.big_font.render(f"¡Nivel {state.experience.level}!", True, pal.ACCENT)
+        title = self.big_font.render(
+            t("level_up.title", level=state.experience.level), True, pal.ACCENT
+        )
         screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render("Elegí una mejora: clic, 1/2/3 o flechas + Enter", True, pal.TEXT)
+        hint = self.font.render(t("level_up.hint"), True, pal.TEXT)
         screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
 
         for i, (uid, rect) in enumerate(

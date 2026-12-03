@@ -61,6 +61,7 @@ MENU_KEYS = (pygame.K_ESCAPE,)
 
 # Silenciar la música: en cualquier pantalla
 MUTE_KEYS = (pygame.K_m,)
+LANGUAGE_KEYS = (pygame.K_l,)  # en el menú de inicio: idioma siguiente
 
 # Tienda (desde el menú o el Game over)
 SHOP_KEYS = (pygame.K_t,)

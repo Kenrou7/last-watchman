@@ -84,7 +84,7 @@ def test_card_shows_extra_level_and_reduced_value():
 def test_card_mentions_hard_cap_and_fillers():
     d = UPGRADE_DEFS["move_speed"]
     assert f"tope {d.hard_max_level}" in card_text("move_speed", {"move_speed": d.max_level}).level
-    assert card_text("rest", {}).title == FILLER_DEFS["rest"].name
+    assert card_text("rest", {}) == CardText("Respiro", "Cura 30 de vida", "Relleno")
 
 
 @pytest.mark.parametrize("uid", sorted(HARD_CAPPED))

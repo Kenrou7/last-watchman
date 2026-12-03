@@ -74,9 +74,9 @@ def test_levels_over_max_in_old_save_are_capped():
 
 def test_invalid_definition_fails_on_load():
     with pytest.raises(DefinitionError):
-        ShopItemDef("x", "x", "damage_mult", 0.1, 3, base_cost=0, cost_growth=1.5)
+        ShopItemDef("damage_mult", 0.1, 3, base_cost=0, cost_growth=1.5)
     with pytest.raises(DefinitionError):
-        ShopItemDef("x", "x", "damage_mult", 0.1, 3, base_cost=10, cost_growth=0.5)
+        ShopItemDef("damage_mult", 0.1, 3, base_cost=10, cost_growth=0.5)
 
 
 # --- Aplicar al empezar la partida --------------------------------------------

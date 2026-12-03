@@ -174,7 +174,7 @@ def test_coins_are_not_banked_twice_when_continuing_and_dying_again():
 def test_menu_without_progress_has_no_continue():
     s = state(MemoryStorage())
     s.show_menu()
-    assert s.main_menu.items == [MenuOption.PLAY, MenuOption.SHOP]
+    assert s.main_menu.items == [MenuOption.PLAY, MenuOption.SHOP, MenuOption.LANGUAGE]
     assert menu_labels(s)[MenuOption.PLAY] == "Jugar"
 
 
@@ -183,7 +183,12 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
     s = state(storage)
     kill_boss(s, 10)
     s.show_menu()
-    assert s.main_menu.items == [MenuOption.CONTINUE, MenuOption.PLAY, MenuOption.SHOP]
+    assert s.main_menu.items == [
+        MenuOption.CONTINUE,
+        MenuOption.PLAY,
+        MenuOption.SHOP,
+        MenuOption.LANGUAGE,
+    ]
     assert menu_labels(s)[MenuOption.PLAY] == "Partida nueva"
     handle_event(s, key(pygame.K_DOWN))
     handle_event(s, key(pygame.K_RETURN))
@@ -236,7 +241,7 @@ def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
     assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 3
+    assert data.version == SAVE_VERSION == 4
     assert data.checkpoint is None and data.progress is None
 
 
