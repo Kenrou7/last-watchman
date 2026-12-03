@@ -76,6 +76,9 @@ def test_checkpoint_notice_fades():
     s = state(MemoryStorage())
     kill_boss(s, BOSS_EVERY)
     s.enemies = []
+    s.update(DT)
+    assert s.skill_reward.choosing  # la recompensa del jefe pausa el juego (carta 25)
+    s.choose(0)
     for _ in range(round(config.CHECKPOINT_NOTICE_TIME / DT) + 5):
         s.update(DT)
     assert s.checkpoint_notice == 0
@@ -241,7 +244,7 @@ def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
     assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 4
+    assert data.version == SAVE_VERSION == 5
     assert data.checkpoint is None and data.progress is None
 
 

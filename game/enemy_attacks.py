@@ -102,7 +102,7 @@ def update_attacks(  # noqa: PLR0913, PLR0917 - lo que el ataque lee del estado
     """
     for e in enemies:
         attack = defs[e.kind].ranged
-        if attack is None:
+        if attack is None or e.held:  # aturdido o retrocediendo: el ciclo queda en pausa
             continue
         if e.windup > 0:
             e.windup -= dt

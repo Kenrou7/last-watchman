@@ -2,9 +2,9 @@
 
 Todo lo que se ve está pre-renderizado al crear el `Renderer` (sprites, tiles de
 suelo, luz del farol; los obstáculos, la primera vez que entran en pantalla);
-por frame solo se blitea. Orden de capas: suelo → obstáculos → enemigos → luz
-(oscurece lo lejano) → botín, chispas y jugador, que se dibujan después de la
-luz para verse siempre (ver docs/estetica.md).
+por frame solo se blitea. Orden de capas: suelo → obstáculos → charcos de fuego → enemigos → luz
+(oscurece lo lejano) → botín, chispas, jugador y efectos de habilidades, que se
+dibujan después de la luz para verse siempre (ver docs/estetica.md).
 """
 
 import math
@@ -34,11 +34,12 @@ from game.render_menus import (
     draw_pause,
 )
 from game.render_shop import draw_shop
+from game.render_skills import SkillFxRenderer, draw_skill_hud, draw_welcome
 from game.scene import light_layout, visible_tiles
+from game.skill_reward import OfferKind
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
 from game.ui import upgrade_card_rects
-from game.upgrades import card_text
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 AFFIX_RING_START = 1.3  # radio del primer anillo de élite, en radios del enemigo
@@ -91,6 +92,7 @@ class Renderer:
         self._obstacle_map: ObstacleMap | None = None
         self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
+        self.skill_fx = SkillFxRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -122,6 +124,7 @@ class Renderer:
             return
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
+        draw_skill_hud(screen, state.skills, self.font)
         if state.boss_fight is not None:
             draw_boss_intro(screen, state.boss_fight, self.mid_font)
         if state.checkpoint_notice > 0:
@@ -132,17 +135,22 @@ class Renderer:
         elif state.paused:
             screen.blit(self.overlay, (0, 0))
             draw_pause(screen, state, self.fonts)
+        elif state.welcoming:
+            screen.blit(self.choice_overlay, (0, 0))
+            draw_welcome(screen, state, self.fonts)
         elif state.choosing:
             self._draw_upgrade_choice(screen, state)
 
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_ground(screen, state)
         self._draw_obstacles(screen, state)
+        self.skill_fx.draw_ground(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemies(screen, state)
         self._draw_light(screen, state)
         self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
+        self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemy_attacks(screen, state)
 
     def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
@@ -249,23 +257,22 @@ class Renderer:
         screen.blit(sprite.flash if hit else sprite.image, sprite.topleft(px, py))
 
     def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
-        choices = state.upgrades
+        choices = state.active_offer
         offer = choices.offer
         if offer is None:
             return
         screen.blit(self.choice_overlay, (0, 0))
         w, h = screen.get_size()
-        title = self.big_font.render(
-            t("level_up.title", level=state.experience.level), True, pal.ACCENT
-        )
+        title_text, hint_text = offer_texts(state)
+        title = self.big_font.render(title_text, True, pal.ACCENT)
         screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render(t("level_up.hint"), True, pal.TEXT)
+        hint = self.font.render(hint_text, True, pal.TEXT)
         screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
 
         for i, (uid, rect) in enumerate(
             zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
         ):
-            card = card_text(uid, choices.levels)
+            card = choices.card(uid)
             draw_panel(screen, rect, i == choices.selected)
             lines = [
                 (self.font, f"[{i + 1}]"),
@@ -278,3 +285,13 @@ class Renderer:
                 surf = font.render(text, True, pal.TEXT)
                 screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
                 y += surf.get_height() + 14
+
+
+def offer_texts(state: GameState) -> tuple[str, str]:
+    """Título y ayuda de la oferta en pantalla (jefe, mejora de nivel o subida de habilidad)."""
+    reward = state.skill_reward
+    if reward.choosing:
+        if reward.kind is OfferKind.LEVEL:
+            return t("skill_level_up.title"), t("skill_level_up.hint")
+        return t("boss_reward.title"), t("boss_reward.hint")
+    return t("level_up.title", level=state.experience.level), t("level_up.hint")

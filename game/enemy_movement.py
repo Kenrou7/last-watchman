@@ -87,10 +87,7 @@ def _inside_map(point: Vec, r: float, obstacles: ObstacleMap) -> Vec:
 
 
 def _charge(e: Enemy, d: ChargeDef, ctx: MoveContext, dt: float) -> None:
-    """Ciclo acercarse → aviso (quieto) → embestida → aturdido."""
-    if e.stun > 0:
-        e.stun = max(0.0, e.stun - dt)
-        return
+    """Ciclo acercarse → aviso (quieto) → embestida → aturdido (ver hold_by_status)."""
     if e.charge_left > 0:
         if dash(e, d.speed, ctx.obstacles, dt):
             e.stun = d.stun
@@ -125,19 +122,44 @@ def dash(e: Enemy, speed: float, obstacles: ObstacleMap, dt: float) -> bool:
     Devuelve True si la embestida terminó en este frame (también la usa el jefe).
     """
     total = min(speed * dt, e.charge_left)
-    steps = max(1, math.ceil(total / (e.radius / 2)))
-    step = total / steps
-    for _ in range(steps):
-        nx, ny = e.x + e.charge_x * step, e.y + e.charge_y * step
-        if _hits_wall(nx, ny, e.radius, obstacles):
-            e.charge_left = 0.0
-            break
-        e.x, e.y = nx, ny
-        e.charge_left -= step
+    moved, blocked = slide(e, e.charge_x, e.charge_y, total, obstacles)
+    e.charge_left = 0.0 if blocked else e.charge_left - moved
     if e.charge_left <= 1e-6:
         e.charge_left = 0.0
         return True
     return False
+
+
+def slide(
+    e: Enemy, ux: float, uy: float, distance: float, obstacles: ObstacleMap
+) -> tuple[float, bool]:
+    """Avanza `distance` px en la dirección unitaria (ux, uy), en pasos de medio radio.
+
+    Un muro o el borde lo frenan. Devuelve (px recorridos, si chocó).
+    """
+    steps = max(1, math.ceil(distance / (e.radius / 2)))
+    step = distance / steps
+    for k in range(steps):
+        nx, ny = e.x + ux * step, e.y + uy * step
+        if _hits_wall(nx, ny, e.radius, obstacles):
+            return k * step, True
+        e.x, e.y = nx, ny
+    return distance, False
+
+
+def hold_by_status(e: Enemy, obstacles: ObstacleMap, dt: float) -> bool:
+    """Avanza retroceso y aturdimiento. True si el enemigo no se mueve por su cuenta este frame."""
+    if not e.held:
+        return False
+    if e.knock_left > 0:
+        t = min(dt, e.knock_left)
+        speed = math.hypot(e.knock_x, e.knock_y)
+        if speed > 0:
+            slide(e, e.knock_x / speed, e.knock_y / speed, speed * t, obstacles)
+        e.knock_left = max(0.0, e.knock_left - dt)
+    if e.stun > 0:
+        e.stun = max(0.0, e.stun - dt)
+    return True
 
 
 def _hits_wall(x: float, y: float, r: float, obstacles: ObstacleMap) -> bool:
@@ -170,9 +192,11 @@ def move_enemies(
     dt: float,
     defs: Mapping[str, EnemyDef] = ENEMY_DEFS,
 ) -> None:
-    """Mueve a cada enemigo según su ataque a distancia o su comportamiento."""
+    """Mueve a cada enemigo según su estado, su ataque a distancia o su comportamiento."""
     plan = {kind: (BEHAVIORS[d.movement.behavior], d.movement) for kind, d in defs.items()}
     for e in enemies:
+        if hold_by_status(e, ctx.obstacles, dt):
+            continue
         attack = defs[e.kind].ranged
         if attack is None:
             behavior, movement = plan[e.kind]

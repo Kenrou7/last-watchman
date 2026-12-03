@@ -16,7 +16,7 @@ from game.menu import MenuOption
 from game.render_hud import game_level_text, hud_texts
 from game.render_menus import menu_labels, pause_labels, summary_lines
 from game.render_shop import shop_row_lines
-from game.save import MemoryStorage, SaveData, SaveStore, dump, parse
+from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
 from game.state import GameState
 from game.upgrades import CardText, card_text
 from game.validation import DefinitionError
@@ -97,7 +97,7 @@ def test_english_texts():
     assert hud_texts(s)["level"] == "Player level 1"
     assert summary_lines(s)[0] == "Time survived: 00:00"
     assert pause_labels(s)[next(iter(pause_labels(s)))] == "Resume"
-    assert shop_row_lines(s, "damage") == ("Strength · +10% damage", "Level 0/5   Cost: 15")
+    assert shop_row_lines(s, "damage") == ("Strength · +10% damage", "Level 0   Cost: 15")
 
 
 def test_boss_names_are_adapted_and_the_boss_is_the_same():
@@ -146,10 +146,10 @@ def test_l_key_switches_language_in_the_menu():
     assert i18n.language() == "en" and s.profile.language == "en"
 
 
-def test_v3_save_migrates_without_a_chosen_language():
-    v3 = json.dumps({"version": 3, "coins": 4, "shop_levels": {}, "audio": None})
-    data = parse(v3)
-    assert data.language is None and data.coins == 4
+def test_v4_save_migrates_without_a_chosen_language():
+    v4 = json.dumps({"version": 4, "coins": 4, "shop_levels": {}, "audio": None, "progress": None})
+    data = parse(v4)
+    assert data.language is None and data.coins == 4 and data.version == SAVE_VERSION
 
 
 def test_language_round_trips_and_unknown_one_is_dropped():
@@ -169,6 +169,8 @@ TEXT_MODULES = (
     "render_menus.py",
     "render_shop.py",
     "render_boss.py",
+    "render_skills.py",
+    "skill_reward.py",
     "upgrades.py",
     "boss_gen.py",
     "app.py",

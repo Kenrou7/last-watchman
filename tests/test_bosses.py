@@ -319,3 +319,48 @@ def test_tier_validation_runs_on_real_data():
     assert isinstance(TIERS[0], BossTierDef)
     for name, d in PATTERNS.items():
         d.check(name)
+
+
+# --- Movimiento del jefe ---------------------------------------------------------
+
+
+def straight_to(x: float, y: float, tx: float, ty: float) -> tuple[float, float]:
+    return tx, ty
+
+
+def test_charging_boss_dashes_along_its_charge_and_ignores_the_target():
+    fight, ctx = single_pattern_fight("charge")
+    boss = fight.boss
+    boss.charge_x, boss.charge_y, boss.charge_left = 1.0, 0.0, 500.0
+    x0, y0 = boss.x, boss.y
+    fight.move((x0, y0 + 300), straight_to, ctx.obstacles, DT)
+    assert boss.x > x0 and boss.y == y0
+    assert boss.charge_left < 500.0
+
+
+def test_boss_stays_still_while_a_rooting_pattern_runs():
+    fight, ctx = single_pattern_fight("ring")
+    slot = fight.slots[0]
+    slot.cooldown = 0
+    fight.update(ctx, DT)
+    assert slot.pattern == "ring"
+    x0, y0 = fight.boss.x, fight.boss.y
+    fight.move((x0 + 300, y0), straight_to, ctx.obstacles, DT)
+    assert (fight.boss.x, fight.boss.y) == (x0, y0)
+
+
+def test_idle_boss_chases_the_waypoint():
+    fight, ctx = single_pattern_fight("ring")
+    x0, y0 = fight.boss.x, fight.boss.y
+    fight.move((x0 + 300, y0), straight_to, ctx.obstacles, DT)
+    assert fight.boss.x > x0
+
+
+def test_boss_does_not_start_a_charge_while_still_charging():
+    spec = dataclasses.replace(generate_boss(10), phases=(("charge", "ring"),))
+    fight, ctx = fight_for(spec)
+    fight.boss.charge_left = 500.0
+    slot = fight.slots[0]
+    slot.cooldown = 0
+    fight.update(ctx, DT)
+    assert slot.pattern == "ring"

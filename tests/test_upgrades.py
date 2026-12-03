@@ -9,6 +9,7 @@ from game.controls import handle_event
 from game.enemy import Enemy
 from game.level_up import LevelUpChoices
 from game.player import Player
+from game.progress import apply_upgrade_levels
 from game.sim_defs import BOT
 from game.state import GameState
 from game.ui import upgrade_card_rects
@@ -366,3 +367,21 @@ def test_move_selection_without_offer_does_nothing():
     s = GameState(seed=0)
     s.move_selection(1)
     assert s.upgrades.selected == 0
+
+
+def test_level_ups_without_upgrades_nor_fillers_are_discarded():
+    choices = LevelUpChoices(random.Random(0), HARD_CAPPED, fillers={})
+    choices.levels = all_at_hard_cap()
+    choices.queue(2)
+    choices.queue(3)
+    choices.next_offer()
+    assert not choices.choosing
+    assert choices.pending == 0
+
+
+def test_restoring_levels_over_the_hard_cap_stops_at_the_cap():
+    uid, cap = next(iter(HARD_CAPS.items()))
+    p = Player(0, 0, 300, 16, max_hp=100)
+    levels: dict[str, int] = {}
+    apply_upgrade_levels({uid: cap + 5}, p, Modifiers(), levels, HARD_CAPPED)
+    assert levels[uid] == cap

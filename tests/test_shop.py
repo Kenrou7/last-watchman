@@ -6,6 +6,7 @@ import pytest
 from game import config
 from game.controls import handle_event
 from game.menu import Screen
+from game.numbers import compact
 from game.player import Player
 from game.save import MemoryStorage, SaveData, SaveStore
 from game.shop import apply_permanent, buy, can_buy, level_of, next_cost
@@ -49,34 +50,52 @@ def test_cannot_buy_without_enough_coins():
     assert data == SaveData(coins=cost - 1)
 
 
-def test_cost_grows_with_level():
+def test_cost_grows_with_level_forever():
     costs = []
-    data = SaveData(coins=10_000)
-    while (cost := next_cost(data, "pickup")) is not None:
-        costs.append(cost)
+    data = SaveData(coins=10**9)
+    for _ in range(10):  # pasado el viejo tope de 5
+        costs.append(next_cost(data, "pickup"))
         assert buy(data, "pickup")
-    assert len(costs) == SHOP_DEFS["pickup"].max_level
+    assert level_of(data, "pickup") == 10
     assert costs == sorted(costs) and costs[0] < costs[-1]
 
 
-def test_cannot_buy_past_max_level():
-    d = SHOP_DEFS["move_speed"]
-    data = SaveData(coins=10_000, shop_levels={"move_speed": d.max_level})
-    assert next_cost(data, "move_speed") is None
-    assert not buy(data, "move_speed")
-    assert data.coins == 10_000
+@pytest.mark.parametrize("item_id", list(SHOP_DEFS))
+def test_high_level_cost_is_exact_integer(item_id):
+    d = SHOP_DEFS[item_id]
+    cost = next_cost(SaveData(shop_levels={item_id: 50}), item_id)
+    assert isinstance(cost, int)
+    assert cost == round(d.base_cost * d.cost_growth**50)
+    # mucho más alto que lo alcanzable: sigue siendo un entero, sin overflow
+    assert isinstance(next_cost(SaveData(shop_levels={item_id: 1000}), item_id), int)
 
 
-def test_levels_over_max_in_old_save_are_capped():
+def test_buying_past_level_five_adds_full_value():
     d = SHOP_DEFS["damage"]
-    assert level_of(SaveData(shop_levels={"damage": d.max_level + 3}), "damage") == d.max_level
+    data = SaveData(coins=10**9, shop_levels={"damage": 5})
+    cost = next_cost(data, "damage")
+    assert buy(data, "damage")
+    assert data.shop_levels["damage"] == 6
+    assert data.coins == 10**9 - cost
+    mods = Modifiers()
+    apply_permanent(data, Player(0, 0, config.PLAYER_SPEED, 16), mods)
+    assert mods.damage_mult == pytest.approx(1 + 6 * d.value)
+
+
+def test_high_levels_in_save_are_kept_on_reload():
+    storage = MemoryStorage()
+    levels = {item_id: 50 for item_id in SHOP_DEFS}
+    SaveStore(storage).save(SaveData(coins=3, shop_levels=levels))
+    loaded = SaveStore(storage).load()
+    assert loaded.shop_levels == levels
+    assert all(level_of(loaded, item_id) == 50 for item_id in SHOP_DEFS)
 
 
 def test_invalid_definition_fails_on_load():
     with pytest.raises(DefinitionError):
-        ShopItemDef("damage_mult", 0.1, 3, base_cost=0, cost_growth=1.5)
+        ShopItemDef("damage_mult", 0.1, base_cost=0, cost_growth=1.5)
     with pytest.raises(DefinitionError):
-        ShopItemDef("damage_mult", 0.1, 3, base_cost=10, cost_growth=0.5)
+        ShopItemDef("damage_mult", 0.1, base_cost=10, cost_growth=0.5)
 
 
 # --- Aplicar al empezar la partida --------------------------------------------
@@ -91,6 +110,29 @@ def test_apply_permanent_upgrades():
     assert mods.damage_mult == pytest.approx(1 + SHOP_DEFS["damage"].value)
     assert p.speed == pytest.approx(config.PLAYER_SPEED * (1 + SHOP_DEFS["move_speed"].value))
     assert mods.pickup_mult == pytest.approx(1 + 3 * SHOP_DEFS["pickup"].value)
+
+
+def test_apply_permanent_at_level_50_adds_full_value_per_level():
+    p = Player(0, 0, config.PLAYER_SPEED, 16, max_hp=100)
+    mods = Modifiers()
+    apply_permanent(SaveData(shop_levels={item_id: 50 for item_id in SHOP_DEFS}), p, mods)
+    assert p.max_hp == p.hp == 100 + 50 * SHOP_DEFS["max_hp"].value
+    assert mods.damage_mult == pytest.approx(1 + 50 * SHOP_DEFS["damage"].value)
+    assert p.speed == pytest.approx(config.PLAYER_SPEED * (1 + 50 * SHOP_DEFS["move_speed"].value))
+    assert mods.pickup_mult == pytest.approx(1 + 50 * SHOP_DEFS["pickup"].value)
+
+
+def test_run_with_level_50_upgrades_stays_inside_map():
+    storage = MemoryStorage()
+    SaveStore(storage).save(SaveData(shop_levels={item_id: 50 for item_id in SHOP_DEFS}))
+    s = GameState(seed=0, store=SaveStore(storage))
+    for frame in range(300):
+        direction = (1.0, 0.3) if frame < 150 else (-0.4, -1.0)
+        s.update(config.MAX_DT, direction)
+        p = s.player
+        assert p.radius <= p.x <= s.map_w - p.radius
+        assert p.radius <= p.y <= s.map_h - p.radius
+        assert not s.obstacles.overlaps(p.x, p.y, p.radius - 1)
 
 
 def test_purchases_apply_on_restart_and_after_reload():
@@ -162,8 +204,20 @@ def test_render_shop_does_not_crash():
     try:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
         s = game_over_state(coins=30)
-        s.profile.shop_levels["pickup"] = SHOP_DEFS["pickup"].max_level
+        s.profile.shop_levels["pickup"] = 50
         s.open_shop()
         Renderer().draw(screen, s)
     finally:
         pygame.quit()
+
+
+def test_shop_row_shows_level_without_max_and_compact_cost():
+    from game.render_shop import shop_row_lines
+
+    s = game_over_state()
+    s.profile.shop_levels["damage"] = 50
+    _, bottom = shop_row_lines(s, "damage")
+    assert bottom.startswith("Nivel 50 ")
+    assert "/" not in bottom
+    assert bottom.endswith("Costo: " + compact(next_cost(s.profile, "damage")))
+    assert len(bottom) < 30  # entra en la fila

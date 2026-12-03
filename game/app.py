@@ -35,7 +35,7 @@ async def run(max_frames: int | None = None) -> GameState:
             dt = clock.tick(config.FPS) / 1000.0
             for event in pygame.event.get():
                 handle_event(state, event)
-            move = direction_from_keys(pygame.key.get_pressed(), arrows_only=debug.active)
+            move = direction_from_keys(pygame.key.get_pressed())
             state.update(dt, move)
             music.update(dt, music_input(state))
             if caption != (caption := t("game.title")):  # al elegir otro idioma en el menú

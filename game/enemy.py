@@ -28,6 +28,9 @@ class Enemy:
         "charge_y",
         "charge_left",
         "stun",
+        "knock_x",
+        "knock_y",
+        "knock_left",
         "affixes",
         "damage_taken",
         "since_hit",
@@ -63,11 +66,16 @@ class Enemy:
         # Rodeo: dirección (unitaria) del punto alrededor del jugador al que se acerca.
         self.approach_x = 1.0
         self.approach_y = 0.0
-        # Embestida: dirección, px que le quedan por recorrer y s de aturdimiento.
+        # Embestida: dirección y px que le quedan por recorrer.
         self.charge_x = 0.0
         self.charge_y = 0.0
         self.charge_left = 0.0
+        # Estados (game/enemy_movement.py → hold_by_status): s de aturdimiento (no se mueve ni
+        # ataca) y retroceso (px/s y s que le quedan). Los usan la embestida y las habilidades.
         self.stun = 0.0
+        self.knock_x = 0.0
+        self.knock_y = 0.0
+        self.knock_left = 0.0
         # Élite (game/elites.py): ids de sus afijos, fracción del daño que recibe
         # (Blindado) y s desde el último daño (Regenerante).
         self.affixes: tuple[str, ...] = ()
@@ -77,6 +85,19 @@ class Enemy:
     @property
     def alive(self) -> bool:
         return self.hp > 0
+
+    @property
+    def held(self) -> bool:
+        """Aturdido o retrocediendo: no se mueve por su cuenta ni ataca."""
+        return self.stun > 0 or self.knock_left > 0
+
+    def stun_for(self, seconds: float) -> None:
+        """Aturde `seconds` s (no acorta un aturdimiento más largo en curso)."""
+        self.stun = max(self.stun, seconds)
+
+    def knock_back(self, vx: float, vy: float, seconds: float) -> None:
+        """Retrocede a (vx, vy) px/s durante `seconds` s."""
+        self.knock_x, self.knock_y, self.knock_left = vx, vy, seconds
 
     def take_damage(self, amount: float) -> None:
         self.hp = max(0, self.hp - amount * self.damage_taken)
