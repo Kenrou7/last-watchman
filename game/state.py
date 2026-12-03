@@ -30,6 +30,7 @@ from game.obstacle_gen import generate as generate_obstacles
 from game.obstacles import ObstacleMap
 from game.pickups import collect_pickups
 from game.player import Player
+from game.player_motion import walk
 from game.progress import Checkpoint, restore, snapshot
 from game.save import MemoryStorage, SaveStore
 from game.shop import apply_permanent, buy
@@ -121,8 +122,7 @@ class GameState:
         p.god = self.debug.invulnerable
         p.tick(dt)
         start = p.x, p.y
-        p.move(move, dt, self.map_w, self.map_h)
-        p.x, p.y = self.obstacles.push_out(p.x, p.y, p.radius)
+        walk(p, move, dt, self.obstacles)
         velocity = ((p.x - start[0]) / dt, (p.y - start[1]) / dt) if dt > 0 else (0.0, 0.0)
         self.camera.follow(p.x, p.y)
         self.flow.update(p.x, p.y, dt)
