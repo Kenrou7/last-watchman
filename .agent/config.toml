@@ -15,7 +15,7 @@ limit_work = 4
 limit_idle = 5
 
 [release]
-approval = "manual"  # el dueño aprueba el PR de release (dev → main) en GitHub
+approval = "auto"  # el release (dev → main) sale solo con el CI en verde; el dueño aprueba cada carta en To deploy
 
 [agent]
 venv = ".venv"
