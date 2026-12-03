@@ -2,9 +2,10 @@ import random
 
 import pytest
 
+from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.game_level import GameLevel
-from game.loot import Coin, roll_coins, scatter_coins
+from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.render_menus import summary_lines
 from game.state import GameState
 from game.wave_defs import BOSS_EVERY
@@ -102,3 +103,9 @@ def test_total_accumulates_across_restarts():
         s.restart()
         assert s.run_coins == 0
     assert s.total_coins == 12
+
+
+def test_enemy_without_xp_drops_no_gem():
+    plain = ENEMY_DEFS["basic"]
+    assert plain.death_gems == 0
+    assert drop_gems(Enemy(0, 0, 0, 10, 1, xp=0), plain, 5) == []
