@@ -87,7 +87,6 @@ TEXT_DIM: Color = (130, 128, 140)
 ACCENT: Color = LAMP_GLOW  # selección, título
 PANEL: Color = (38, 36, 50)  # piedra oscura de botones y cartas
 PANEL_EDGE: Color = (74, 70, 90)
-PANEL_MAXED: Color = (26, 52, 46)
 OVERLAY: ColorA = (6, 8, 12, 170)
 CHOICE_OVERLAY: ColorA = (6, 8, 12, 150)
 HP_BAR_BG: Color = (52, 18, 20)

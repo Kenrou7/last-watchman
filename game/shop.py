@@ -19,32 +19,28 @@ def validate_shop_effects(defs: ShopDefs) -> None:
 validate_shop_effects(SHOP_DEFS)  # al importar: falla al arrancar
 
 
-def level_of(data: SaveData, item_id: str, defs: ShopDefs = SHOP_DEFS) -> int:
-    """Nivel comprado, acotado al máximo (un guardado viejo podría tener de más)."""
-    return min(data.shop_levels.get(item_id, 0), defs[item_id].max_level)
+def level_of(data: SaveData, item_id: str) -> int:
+    """Nivel comprado. Sin tope: un guardado con niveles altos se respeta tal cual."""
+    return data.shop_levels.get(item_id, 0)
 
 
-def next_cost(data: SaveData, item_id: str, defs: ShopDefs = SHOP_DEFS) -> int | None:
-    """Costo del próximo nivel, o None si ya está al máximo."""
+def next_cost(data: SaveData, item_id: str, defs: ShopDefs = SHOP_DEFS) -> int:
+    """Costo del próximo nivel: crece con `cost_growth` para siempre."""
     d = defs[item_id]
-    level = level_of(data, item_id, defs)
-    if level >= d.max_level:
-        return None
-    return round(d.base_cost * d.cost_growth**level)
+    return round(d.base_cost * d.cost_growth ** level_of(data, item_id))
 
 
 def can_buy(data: SaveData, item_id: str, defs: ShopDefs = SHOP_DEFS) -> bool:
-    cost = next_cost(data, item_id, defs)
-    return cost is not None and data.coins >= cost
+    return data.coins >= next_cost(data, item_id, defs)
 
 
 def buy(data: SaveData, item_id: str, defs: ShopDefs = SHOP_DEFS) -> bool:
-    """Compra el próximo nivel. Devuelve False (sin cambios) si no alcanza o está al máximo."""
+    """Compra el próximo nivel. Devuelve False (sin cambios) si no alcanza."""
     cost = next_cost(data, item_id, defs)
-    if cost is None or data.coins < cost:
+    if data.coins < cost:
         return False
     data.coins -= cost
-    data.shop_levels[item_id] = level_of(data, item_id, defs) + 1
+    data.shop_levels[item_id] = level_of(data, item_id) + 1
     return True
 
 
@@ -53,5 +49,5 @@ def apply_permanent(
 ) -> None:
     """Aplica las mejoras compradas al empezar una partida."""
     for item_id, d in defs.items():
-        for _ in range(level_of(data, item_id, defs)):
+        for _ in range(level_of(data, item_id)):
             EFFECTS[d.effect](player, mods, d.value)

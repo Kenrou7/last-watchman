@@ -1,8 +1,10 @@
 """Mejoras permanentes de la tienda (datos de balance).
 
 `effect` usa los mismos efectos que las mejoras de nivel (game/upgrades.py →
-EFFECTS) y `value` es lo que suma cada nivel comprado. El costo del nivel n
-(0 = primero) es round(base_cost * cost_growth ** n).
+EFFECTS) y `value` es lo que suma cada nivel comprado. No hay nivel máximo:
+cada nivel suma el valor completo y lo que frena es el costo, que crece
+exponencialmente. El costo del nivel n (0 = primero) es
+round(base_cost * cost_growth ** n).
 """
 
 from dataclasses import dataclass
@@ -16,14 +18,12 @@ class ShopItemDef:
     description: str
     effect: str
     value: float
-    max_level: int
     base_cost: int
     cost_growth: float
 
     def __post_init__(self) -> None:
         owner = f"mejora permanente {self.name!r}"
         require_positive(owner, value=self.value, base_cost=self.base_cost)
-        require(self.max_level >= 1, owner, f"max_level debe ser >= 1 (es {self.max_level})")
         require(self.cost_growth >= 1, owner, f"cost_growth debe ser >= 1 ({self.cost_growth})")
 
 
@@ -33,7 +33,6 @@ SHOP_DEFS: dict[str, ShopItemDef] = {
         description="+10 vida máxima",
         effect="max_hp",
         value=10,
-        max_level=5,
         base_cost=10,
         cost_growth=1.5,
     ),
@@ -42,7 +41,6 @@ SHOP_DEFS: dict[str, ShopItemDef] = {
         description="+10% daño",
         effect="damage_mult",
         value=0.10,
-        max_level=5,
         base_cost=15,
         cost_growth=1.6,
     ),
@@ -51,7 +49,6 @@ SHOP_DEFS: dict[str, ShopItemDef] = {
         description="+5% velocidad de movimiento",
         effect="move_speed_mult",
         value=0.05,
-        max_level=5,
         base_cost=10,
         cost_growth=1.5,
     ),
@@ -60,7 +57,6 @@ SHOP_DEFS: dict[str, ShopItemDef] = {
         description="+15% radio de recolección",
         effect="pickup_mult",
         value=0.15,
-        max_level=5,
         base_cost=8,
         cost_growth=1.5,
     ),
