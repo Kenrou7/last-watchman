@@ -7,7 +7,7 @@ import pytest
 from game import boss_defs, config
 from game.boss_defs import PATTERNS, TIERS, BossTierDef, PatternDef
 from game.boss_fight import BossFight, build_boss
-from game.boss_gen import BossSpec, generate_boss, tier_for_level
+from game.boss_gen import BossSpec, generate_boss, shape_for_level, tier_for_level
 from game.boss_patterns import FightContext
 from game.game_level import GameLevel
 from game.obstacles import ObstacleMap
@@ -364,3 +364,40 @@ def test_boss_does_not_start_a_charge_while_still_charging():
     slot.cooldown = 0
     fight.update(ctx, DT)
     assert slot.pattern == "ring"
+
+
+# --- Siluetas (carta 38) -------------------------------------------------------------
+
+
+def test_there_are_at_least_six_silhouettes():
+    assert len(boss_defs.BOSS_SHAPES) >= 6
+
+
+def test_two_bosses_in_a_row_never_share_a_silhouette():
+    shapes = [generate_boss(level).shape for level in range(10, 5001, 10)]
+    assert all(a != b for a, b in zip(shapes, shapes[1:], strict=False))
+
+
+def test_every_silhouette_shows_up_in_each_block_of_bosses():
+    n = len(boss_defs.BOSS_SHAPES)
+    shapes = [shape_for_level(level) for level in range(10, 10 * (3 * n) + 1, 10)]
+    for start in range(0, len(shapes), n):
+        assert set(shapes[start : start + n]) == set(boss_defs.BOSS_SHAPES)
+
+
+def test_same_level_gives_the_same_silhouette():
+    assert [shape_for_level(lvl) for lvl in BOSS_LEVELS] == [
+        generate_boss(lvl).shape for lvl in BOSS_LEVELS
+    ]
+
+
+def test_non_boss_level_has_no_silhouette():
+    for level in (0, 15):
+        with pytest.raises(ValueError):
+            shape_for_level(level)
+
+
+@pytest.mark.parametrize("shapes", [("lich", "golem"), ("lich", "lich", "eye")])
+def test_too_few_or_repeated_silhouettes_fail(shapes):
+    with pytest.raises(DefinitionError):
+        boss_defs.validate_shapes(shapes)

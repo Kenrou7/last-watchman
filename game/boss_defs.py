@@ -256,6 +256,11 @@ BOSS_SCALING = BossScalingDef(hp_per_level=0.1, damage_per_level=0.03)
 # Semilla del jefe = nivel * esto. Cambiarla cambia los jefes de todos los niveles.
 BOSS_SEED_SALT = 22_000_003
 SIZE_JITTER = 0.1  # ± fracción del radio: jefes de la misma categoría no miden igual
+# Siluetas (dibujo en game/art_boss_shapes.py). Los jefes van en bloques de
+# len(BOSS_SHAPES) seguidos que usan cada silueta una vez, en un orden que sale
+# de esta semilla; dos jefes seguidos nunca comparten silueta.
+BOSS_SHAPES = ("lich", "golem", "spider", "eye", "knight", "slime", "serpent")
+BOSS_SHAPE_SALT = 7_000_013
 INTRO_TIME = 3.0  # s del aviso de entrada en pantalla
 FIRST_ATTACK = 1.5  # s hasta el primer patrón; cada slot siguiente espera `SLOT_STAGGER` más
 SLOT_STAGGER = 0.8
@@ -276,6 +281,13 @@ def _validate() -> None:
         FIRST_ATTACK=FIRST_ATTACK,
     )
     require(0 <= SIZE_JITTER < 1, "jefes", "SIZE_JITTER fuera de [0, 1)")
+    validate_shapes(BOSS_SHAPES)
+
+
+def validate_shapes(shapes: tuple[str, ...]) -> None:
+    # Con menos de 3, el arreglo entre bloques (game/boss_gen.py) movería el último.
+    require(len(shapes) >= 3, "jefes", "hacen falta al menos 3 siluetas")
+    require(len(set(shapes)) == len(shapes), "jefes", "siluetas repetidas")
 
 
 _validate()
