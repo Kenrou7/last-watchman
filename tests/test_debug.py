@@ -106,9 +106,8 @@ def test_help_lists_every_cheat_key():
 def test_debug_moves_only_with_arrows():
     wasd = Pressed({pygame.K_d: True, pygame.K_s: True})
     arrows = Pressed({pygame.K_RIGHT: True, pygame.K_UP: True})
-    assert direction_from_keys(wasd, arrows_only=True) == (0, 0)
-    assert direction_from_keys(arrows, arrows_only=True) == (1, -1)
-    assert direction_from_keys(wasd) == (1, 1)  # sin debug, WASD vuelve a mover
+    assert direction_from_keys(wasd) == (0, 0)
+    assert direction_from_keys(arrows) == (1, -1)
 
 
 def test_cheat_letters_do_not_pause_or_quit():

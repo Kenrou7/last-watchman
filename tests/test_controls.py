@@ -85,5 +85,5 @@ def test_restart_key_on_game_over_continues_the_run():
 
 def test_playing_ignores_keys_that_are_not_pause():
     s = GameState(seed=0)
-    handle_event(s, key(pygame.K_q))
+    handle_event(s, key(pygame.K_k))  # Q y E son habilidades
     assert s.screen is Screen.PLAYING and not s.paused and not s.choosing

@@ -9,11 +9,13 @@ from game import config
 from game.player import Player
 from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
 from game.upgrades import (
+    CardText,
     FillerDefs,
     Modifiers,
     UpgradeDefs,
     apply_filler,
     apply_upgrade,
+    card_text,
     roll_offer,
 )
 
@@ -77,3 +79,6 @@ class LevelUpChoices:
         self.offer = None
         self.next_offer()
         return coins
+
+    def card(self, uid: str) -> CardText:
+        return card_text(uid, self.levels, self.defs, self.fillers)

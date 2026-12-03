@@ -24,6 +24,7 @@ from game.input import (
     SHOP_BACK_KEYS,
     SHOP_BUY_KEYS,
     SHOP_KEYS,
+    SKILL_KEYS,
     START_LEVEL_KEYS,
     is_restart_key,
 )
@@ -73,15 +74,10 @@ def _handle_debug(state: GameState, event: pygame.event.Event) -> bool:
         step = config.DEBUG_START_LEVEL_BIG_STEP if shift else 1
         debug.change_start_level(START_LEVEL_KEYS[event.key] * step)
         return True
-    if _is_key(event, CHEAT_KEYS) and _in_play(state):
+    if _is_key(event, CHEAT_KEYS) and state.in_play:
         apply_cheat(state, CHEAT_KEYS[event.key])
         return True
     return False
-
-
-def _in_play(state: GameState) -> bool:
-    """Los trucos van jugando, fuera de la pausa y de la elección de mejora."""
-    return state.screen is Screen.PLAYING and not state.paused and not state.choosing
 
 
 def _navigate(
@@ -160,10 +156,17 @@ def _handle_confirm_new(state: GameState, event: pygame.event.Event) -> None:
 def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
     if state.paused:
         _handle_pause(state, event)
+    elif state.welcoming:
+        if _is_key(event, CONFIRM_KEYS) or (
+            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+        ):
+            state.dismiss_welcome()
     elif state.choosing:
         _handle_choice(state, event)
     elif _is_key(event, PAUSE_KEYS):
         state.toggle_pause()
+    elif _is_key(event, SKILL_KEYS):
+        state.use_skill(SKILL_KEYS[event.key])
 
 
 def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
@@ -180,14 +183,15 @@ def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
 
 
 def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
-    offer = state.upgrades.offer
+    menu = state.active_offer
+    offer = menu.offer
     if offer is None:
         return
     if _is_key(event, CHOICE_KEYS):
         state.choose(CHOICE_KEYS[event.key])
         return
     rects = upgrade_card_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(offer))
-    _navigate(event, state.upgrades, rects, state.choose)
+    _navigate(event, menu, rects, state.choose)
 
 
 # --- Tienda ------------------------------------------------------------------

@@ -6,7 +6,8 @@ cuando hay una oferta de mejoras, elige con una prioridad fija.
 - quieto: no se mueve nunca (piso de dificultad).
 - hábil: se aleja del centro de peligro (enemigos cercanos, ponderados por
   cercanía), se mantiene lejos de los bordes y de los muros y, sin peligro
-  cerca, va a la gema más cercana que ve (sin un muro en el medio).
+  cerca, va a la gema más cercana que ve (sin un muro en el medio). Usa las
+  habilidades listas cuando lo rodean muchos enemigos.
 """
 
 import math
@@ -25,6 +26,8 @@ class Bot(Protocol):
     def steer(self, state: GameState) -> Vec: ...
 
     def pick_upgrade(self, offer: Sequence[str]) -> int: ...
+
+    def use_skills(self, state: GameState) -> None: ...
 
 
 def pick_by_priority(offer: Sequence[str], priority: Sequence[str]) -> int:
@@ -102,8 +105,26 @@ class IdleBot:
     def pick_upgrade(self, offer: Sequence[str]) -> int:
         return pick_by_priority(offer, self.params.upgrade_priority)
 
+    def use_skills(self, state: GameState) -> None:
+        """El quieto es el piso de dificultad: no usa habilidades."""
+
+
+def crowd_near(x: float, y: float, enemies: Sequence[tuple[float, float]], radius: float) -> int:
+    r2 = radius * radius
+    return sum(1 for ex, ey in enemies if (ex - x) ** 2 + (ey - y) ** 2 <= r2)
+
 
 class SkilledBot(IdleBot):
+    def use_skills(self, state: GameState) -> None:
+        """Regla simple: con `skill_crowd` enemigos o más cerca, usa todas las que estén listas."""
+        if not any(s is not None and s.ready for s in state.skills.slots):
+            return
+        p, prm = state.player, self.params
+        near = crowd_near(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.skill_radius)
+        if near >= prm.skill_crowd:
+            for slot in range(len(state.skills.slots)):
+                state.use_skill(slot)
+
     def steer(self, state: GameState) -> Vec:
         p, prm = state.player, self.params
         danger = danger_push(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.danger_radius)

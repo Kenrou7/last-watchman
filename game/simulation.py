@@ -30,9 +30,11 @@ def run_bot(
     state = GameState(seed=seed)
     while not state.game_over and state.game_level.level < max_level and state.elapsed < max_time:
         if state.choosing:
-            assert state.upgrades.offer is not None  # choosing implica oferta
-            state.choose(bot.pick_upgrade(state.upgrades.offer))
+            offer = state.active_offer.offer
+            assert offer is not None  # choosing implica oferta
+            state.choose(bot.pick_upgrade(offer))
             continue
+        bot.use_skills(state)
         state.update(dt, bot.steer(state))
     return RunResult(
         seed=seed,

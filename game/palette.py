@@ -81,6 +81,17 @@ GOLD: Color = (214, 168, 64)  # oro viejo
 GOLD_LIGHT: Color = (250, 222, 140)
 GOLD_DARK: Color = (110, 78, 26)
 
+# Habilidades del sereno (game/render_skills.py)
+COIL_ARC: Color = (150, 210, 255)  # descarga eléctrica: azul frío
+COIL_CORE: Color = (240, 250, 255)
+OIL_FLASK: Color = (120, 84, 40)  # frasco de aceite
+OIL_FLAME: ColorA = (255, 132, 36, 110)  # charco de fuego
+OIL_BLAST: ColorA = (255, 186, 72, 80)
+SHADOW: ColorA = (0, 0, 0, 140)  # sombra del frasco en el suelo
+BELL_WAVE: Color = GOLD_LIGHT  # onda de la campana: bronce
+SKILL_COOLDOWN: ColorA = (6, 8, 12, 170)  # tapa el ícono mientras recarga
+OIL_ICON: Color = (255, 132, 36)
+
 # Interfaz
 TEXT: Color = (232, 226, 210)  # hueso cálido
 TEXT_DIM: Color = (130, 128, 140)
