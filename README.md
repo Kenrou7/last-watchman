@@ -1,10 +1,10 @@
-# El último sereno
+# The Last Watchman · El último sereno
 
 [![Test & deploy](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml)
 
 **Jugar:** https://rpg-survival-game.pages.dev (Cloudflare Pages)
 
-Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://github.com/pygame-web/pygbag).
+Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://github.com/pygame-web/pygbag). En español e inglés: los textos están en `game/i18n/` (`es.py`, `en.py`) y se validan al arrancar (si a un idioma le falta o le sobra una clave, falla).
 
 Un sereno de época recorre una necrópolis en ruinas; la luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Todo se dibuja de forma procedural (sin assets externos); la guía de estilo está en [`docs/estetica.md`](docs/estetica.md).
 
@@ -24,7 +24,7 @@ Los valores están en `game/wave_defs.py`. El timer es solo una estadística.
 
 ## Controles
 
-- **Menú:** clic o flechas + Enter (Jugar / Tienda), `T` abre la tienda.
+- **Menú:** clic o flechas + Enter (Jugar / Tienda / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
 - **Partida:** WASD o flechas para moverse; las armas disparan solas. `Esc` o `P` pausa (desde la pausa se puede volver al menú, guardando las monedas juntadas).
 - **Subir de nivel:** clic, `1`/`2`/`3` o flechas + Enter.
 - **Game over:** `R` o Enter juega de nuevo, `T` abre la tienda, `M` o `Esc` vuelve al menú.

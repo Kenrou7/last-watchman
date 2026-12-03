@@ -4,7 +4,7 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 
 ## Temática
 
-**El último sereno.** Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
+**The Last Watchman** (en español, **El último sereno**). Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
 
 | Elemento | Figura | Código |
 |----------|--------|--------|
