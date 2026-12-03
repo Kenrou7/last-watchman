@@ -1,3 +1,5 @@
+import dataclasses
+import math
 import random
 
 import pytest
@@ -109,3 +111,12 @@ def test_enemy_without_xp_drops_no_gem():
     plain = ENEMY_DEFS["basic"]
     assert plain.death_gems == 0
     assert drop_gems(Enemy(0, 0, 0, 10, 1, xp=0), plain, 5) == []
+
+
+def test_enemy_with_death_gems_drops_a_ring_instead_of_its_xp_gem():
+    rainy = dataclasses.replace(ENEMY_DEFS["basic"], death_gems=6, death_gem_value=3)
+    e = Enemy(100, 100, 0, 20, 1, xp=50)
+    gems = drop_gems(e, rainy, 5)
+    assert len(gems) == 6
+    assert all(g.value == 3 for g in gems)
+    assert all(0 < math.hypot(g.x - e.x, g.y - e.y) <= e.radius * 1.3 + 1e-9 for g in gems)

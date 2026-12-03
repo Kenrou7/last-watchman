@@ -351,3 +351,10 @@ def test_tiers_must_be_increasing():
             ],
             AFFIX_DEFS,
         )
+
+
+def test_tier_without_unlocked_affixes_rolls_common_enemies():
+    late = {"a": AffixDef("A", 50, (1, 2, 3), ArmoredDef(0.5))}
+    tiers = [EliteTierDef(level=1, chance=1.0, max_affixes=1)]
+    rng = random.Random(0)
+    assert all(roll_affixes(5, rng, tiers, late) == () for _ in range(20))
