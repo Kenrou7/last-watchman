@@ -28,11 +28,15 @@ class BotDef:
     wall_weight: float
     obstacle_margin: float
     upgrade_priority: tuple[str, ...]
+    skill_radius: float = 250.0  # px: el hábil usa una habilidad lista si hay
+    skill_crowd: int = 6  # al menos esta cantidad de enemigos a menos de skill_radius
 
     def __post_init__(self) -> None:
         owner = "bot"
         require_positive(
             owner,
+            skill_radius=self.skill_radius,
+            skill_crowd=self.skill_crowd,
             danger_radius=self.danger_radius,
             wall_margin=self.wall_margin,
             wall_weight=self.wall_weight,

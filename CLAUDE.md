@@ -5,7 +5,7 @@ Survivors-like en Python con Pygame, publicado en Cloudflare Pages con pygbag. L
 - Board: `RPG survival game` · https://trello.com/b/ca3F2HHW/rpg-survival-game
 - Configuración del agente: `.agent/config.toml`.
 - Ramas: `main` es producción (https://rpg-survival-game.pages.dev) y `dev` es integración (https://dev.rpg-survival-game.pages.dev). Cada carta va en `card/NN-slug` con PR a `dev` y su preview en Cloudflare (`kanbot preview`).
-- A producción sale solo con el PR de release `dev` → `main`, que aprueba Dani en GitHub y mergea el despachador.
+- A producción sale solo con el PR de release `dev` → `main`, que el despachador mergea con el CI en verde (`approval = "auto"`). Dani aprueba cada carta al moverla a To deploy.
 
 Las reglas del modo `prod` de Kanbot te las inyecta el despachador en el system prompt.
 

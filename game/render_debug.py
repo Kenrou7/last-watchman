@@ -8,7 +8,6 @@ from game.input import CHEAT_KEYS
 
 HELP_EXTRA = (
     "F1: salir del modo debug",
-    "Flechas: moverse (WASD no mueve)",
     "Menú: flechas < > nivel de inicio (Shift: de a 10)",
 )
 

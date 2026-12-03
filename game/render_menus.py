@@ -8,6 +8,7 @@ from game import config
 from game import palette as pal
 from game.audio_settings import AudioSettings
 from game.menu import ConfirmOption, MenuOption, PauseOption, Selection
+from game.numbers import compact
 from game.render_hud import format_time
 from game.state import GameState
 from game.ui import menu_button_rects
@@ -70,7 +71,7 @@ def summary_lines(state: GameState) -> list[str]:
         f"Nivel de juego alcanzado: {s['game_level']}",
         f"Nivel de jugador: {s['level']}",
         f"Enemigos eliminados: {s['kills']}",
-        f"Monedas ganadas: {s['coins']}  (total: {state.total_coins})",
+        f"Monedas ganadas: {s['coins']}  (total: {compact(state.total_coins)})",
     ]
 
 
@@ -122,7 +123,7 @@ def draw_main_menu(
     _blit_center(screen, hero, (cx, title_y - title.get_height() // 2 - hero.get_height() // 2))
     subtitle = fonts.small.render(config.SUBTITLE, True, pal.TEXT_DIM)
     _blit_center(screen, subtitle, (cx, title_y + 50))
-    coins = fonts.small.render(f"Monedas: {state.total_coins}", True, pal.GOLD)
+    coins = fonts.small.render(f"Monedas: {compact(state.total_coins)}", True, pal.GOLD)
     _blit_center(screen, coins, (cx, buttons.top - 30))
     _blit_center(screen, _text(fonts.small, MENU_HINT), (cx, buttons.bottom + 40))
     _blit_center(screen, _text(fonts.small, config.CONTROLS_TEXT), (cx, buttons.bottom + 80))
@@ -133,6 +134,7 @@ def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     buttons = _draw_buttons(screen, state.pause_menu, pause_labels(state), fonts)
     _blit_center(screen, fonts.big.render("PAUSA", True, pal.ACCENT), (cx, buttons.top - 80))
     _blit_center(screen, _text(fonts.small, PAUSE_HINT), (cx, buttons.bottom + 40))
+    _blit_center(screen, _text(fonts.small, config.CONTROLS_TEXT), (cx, buttons.bottom + 80))
 
 
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:

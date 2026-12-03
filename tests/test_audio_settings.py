@@ -10,7 +10,7 @@ from game.audio_settings import AudioSettings
 from game.controls import handle_event
 from game.menu import PauseOption, Screen
 from game.music_defs import MUSIC_SETTINGS
-from game.save import MemoryStorage, SaveStore, parse
+from game.save import SAVE_VERSION, MemoryStorage, SaveStore, parse
 from game.state import GameState
 
 
@@ -70,7 +70,7 @@ def test_invalid_audio_settings(volume: object, muted: object):
 def test_v2_save_migrates_with_default_audio():
     v2 = json.dumps({"version": 2, "coins": 9, "shop_levels": {}, "checkpoint": None})
     data = parse(v2)
-    assert data.version == 3 and data.coins == 9
+    assert data.version == SAVE_VERSION and data.coins == 9
     assert data.audio == AudioSettings()
 
 

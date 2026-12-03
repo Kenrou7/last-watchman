@@ -1,10 +1,13 @@
+import dataclasses
+import math
 import random
 
 import pytest
 
+from game.enemy import Enemy
 from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.game_level import GameLevel
-from game.loot import Coin, roll_coins, scatter_coins
+from game.loot import Coin, drop_gems, roll_coins, scatter_coins
 from game.render_menus import summary_lines
 from game.state import GameState
 from game.wave_defs import BOSS_EVERY
@@ -102,3 +105,18 @@ def test_total_accumulates_across_restarts():
         s.restart()
         assert s.run_coins == 0
     assert s.total_coins == 12
+
+
+def test_enemy_without_xp_drops_no_gem():
+    plain = ENEMY_DEFS["basic"]
+    assert plain.death_gems == 0
+    assert drop_gems(Enemy(0, 0, 0, 10, 1, xp=0), plain, 5) == []
+
+
+def test_enemy_with_death_gems_drops_a_ring_instead_of_its_xp_gem():
+    rainy = dataclasses.replace(ENEMY_DEFS["basic"], death_gems=6, death_gem_value=3)
+    e = Enemy(100, 100, 0, 20, 1, xp=50)
+    gems = drop_gems(e, rainy, 5)
+    assert len(gems) == 6
+    assert all(g.value == 3 for g in gems)
+    assert all(0 < math.hypot(g.x - e.x, g.y - e.y) <= e.radius * 1.3 + 1e-9 for g in gems)
