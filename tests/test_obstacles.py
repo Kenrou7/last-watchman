@@ -11,7 +11,7 @@ from game.enemy import Enemy
 from game.game_level import GameLevel
 from game.navigation import FlowField, clear_line
 from game.obstacle_defs import LAYOUT, ObstacleLayout, ShapeDef
-from game.obstacle_gen import generate
+from game.obstacle_gen import _check_connected, generate
 from game.obstacles import Obstacle, ObstacleMap
 from game.player import Player
 from game.state import GameState
@@ -258,3 +258,10 @@ def test_weapon_aims_at_visible_enemy_instead_of_one_behind_wall():
     assert len(shots) == 1
     assert shots[0].vx == pytest.approx(0, abs=1e-9)
     assert shots[0].vy > 0
+
+
+def test_map_with_an_enclosed_zone_fails_the_connectivity_check():
+    # Un anillo de muros encierra celdas libres a las que no se llega desde afuera.
+    ring = [(400, 400, 200, 40), (400, 560, 200, 40), (400, 400, 40, 200), (560, 400, 40, 200)]
+    with pytest.raises(RuntimeError, match="zonas encerradas"):
+        _check_connected(wall_map(*ring), (100, 100))

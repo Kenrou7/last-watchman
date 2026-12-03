@@ -274,3 +274,11 @@ def test_build_enemy_starts_with_attack_cooldown():
 
 def test_archer_unlocks_at_game_level_three():
     assert unlock_level("archer") == 3
+
+
+def test_shooter_without_preferred_distance_just_chases():
+    e = ringer_at(500, 1000)
+    e.speed = 100
+    for _ in range(int(3 / DT)):
+        move_enemy(e, RING, (1000, 1000), straight, sees_on(wall_map()), DT)
+    assert e.x > 700  # se acerca aunque esté en rango de tiro: no se queda a distancia
