@@ -1,8 +1,8 @@
 """Corte al pasar de nivel de juego: un respiro con cartel antes del nivel siguiente. Sin dibujado.
 
-Al cumplir la cuota (o vencer al jefe) mueren todos los enemigos que quedan,
-gemas y monedas van solas hacia el jugador y se ve "Nivel N" en el centro.
-Mientras dura no aparece nadie: el nivel siguiente (y su jefe) arranca al terminar.
+Al cumplir la cuota (o vencer al jefe) gemas y monedas van solas hacia el jugador
+y se ve "Nivel N" en el centro. Los enemigos que quedan siguen vivos, pero mientras
+dura no aparece nadie nuevo: el nivel siguiente (y su jefe) arranca al terminar.
 """
 
 from game.wave_defs import LevelBreakDef
@@ -20,7 +20,7 @@ class LevelBreak:
 
     @property
     def progress(self) -> float:
-        """0 al empezar el corte, 1 al terminar (para animar la onda y el destello)."""
+        """0 al empezar el corte, 1 al terminar (para animar el destello)."""
         return 1.0 - self.remaining / self.spec.duration
 
     def start(self, level: int) -> None:

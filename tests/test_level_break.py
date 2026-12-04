@@ -1,9 +1,8 @@
-"""Corte al pasar de nivel: limpieza, imán de botín, cartel y arranque del nivel siguiente."""
+"""Corte al pasar de nivel: los vivos siguen, imán de botín, cartel y nivel siguiente."""
 
 import pytest
 
 from game import wave_defs
-from game.elites import Blast, make_elite
 from game.game_level import GameLevel
 from game.level_break import LevelBreak
 from game.obstacles import ObstacleMap
@@ -41,36 +40,37 @@ def complete_level(s: GameState) -> None:
     s.reap_dead()
 
 
-def test_completing_the_quota_kills_everyone_left_with_their_loot():
+def test_completing_the_quota_leaves_the_survivors_alive():
     s = pacifist()
     survivors = [s.spawn_enemy("basic") for _ in range(4)]
     assert all(survivors)
-    s.enemy_projectiles.append(Projectile(0, 0, 1, 0, 5, 4, 100))
-    s.horde.blasts.append(Blast(0, 0, 50, 10, 1.0, 0.2))
+    shot = Projectile(0, 0, 1, 0, 5, 4, 100)
+    s.enemy_projectiles.append(shot)
     kills = s.kills
     complete_level(s)
     assert s.level_break.active and s.level_break.level == 2
-    assert s.enemies == [] and s.enemy_projectiles == [] and s.horde.blasts == []
-    assert s.kills == kills + 5
-    assert len(s.gems) == 5  # cada uno suelta su gema
-    assert s.game_level.level == 2 and s.game_level.kills == 0  # el barrido no cuenta
+    assert s.enemies == survivors and all(e.hp > 0 for e in s.enemies)
+    assert s.enemy_projectiles == [shot]
+    assert s.kills == kills + 1
+    assert len(s.gems) == 1  # solo el que murió suelta botín
+    assert s.game_level.level == 2 and s.game_level.kills == 0
 
 
-def test_elites_killed_by_the_break_do_not_split_or_explode():
+def test_survivors_killed_during_the_break_count_for_the_new_level():
     s = pacifist()
-    for affixes in (("splitter",), ("explosive",)):
-        e = s.spawn_enemy("basic")
-        assert e is not None
-        make_elite(e, affixes, 1000)
+    survivor = s.spawn_enemy("basic")
+    assert survivor is not None
     complete_level(s)
-    assert s.enemies == [] and s.horde.blasts == []
+    survivor.hp = 0
+    s.reap_dead()
+    assert s.level_break.active and s.game_level.level == 2 and s.game_level.kills == 1
 
 
 def test_next_level_starts_only_after_the_banner():
     s = pacifist()
     complete_level(s)
     run(s, LEVEL_BREAK.duration - 2 * DT)
-    assert s.level_break.active and s.enemies == []
+    assert s.level_break.active and s.enemies == [] and s.game_level.spawned == 0
     run(s, s.game_level.wave.spawn_interval + 4 * DT)
     assert not s.level_break.active
     assert s.enemies and s.game_level.spawned == len(s.enemies)
@@ -80,10 +80,12 @@ def test_the_new_level_gets_its_own_enemy_total():
     s = pacifist()
     run(s, 30)
     assert s.game_level.spawned == s.game_level.enemy_total
+    level_1_alive = len(s.enemies)
     complete_level(s)
     run(s, LEVEL_BREAK.duration + 30)
     assert s.game_level.level == 2
-    assert s.game_level.spawned == s.game_level.enemy_total == len(s.enemies)
+    assert s.game_level.spawned == s.game_level.enemy_total
+    assert len(s.enemies) == level_1_alive + s.game_level.enemy_total
 
 
 def test_loot_flies_to_the_player_during_the_break():
@@ -98,7 +100,7 @@ def test_loot_flies_to_the_player_during_the_break():
     assert (s.experience.level, s.experience.xp) != before
 
 
-def test_beating_the_boss_clears_its_summons_too():
+def test_beating_the_boss_starts_the_break_and_keeps_its_summons():
     s = pacifist(wave_defs.BOSS_EVERY)
     run(s, DT)
     boss = s.boss
@@ -107,7 +109,7 @@ def test_beating_the_boss_clears_its_summons_too():
     assert all(summons)
     boss.hp = 0
     s.reap_dead()
-    assert s.boss is None and s.enemies == []
+    assert s.boss is None and s.enemies == summons
     assert s.level_break.active and s.level_break.level == wave_defs.BOSS_EVERY + 1
 
 
@@ -135,14 +137,13 @@ def test_level_break_counts_down():
     assert not brk.active and brk.remaining == 0
 
 
-def test_break_view_shows_wave_and_flash_first_and_then_only_the_banner():
+def test_break_view_flashes_first_and_then_only_shows_the_banner():
     brk = LevelBreak(LevelBreakDef(duration=1, magnet_speed=100))
     brk.start(7)
-    start = break_view(brk, 1000)
+    start = break_view(brk)
     assert start.title == "Nivel 7" and start.flash_alpha == FLASH_ALPHA
-    brk.tick(0.2)
-    mid = break_view(brk, 1000)
-    assert 0 < mid.wave_radius < 1000 and 0 < mid.flash_alpha < FLASH_ALPHA
+    brk.tick(0.1)
+    assert 0 < break_view(brk).flash_alpha < FLASH_ALPHA
     brk.tick(0.6)
-    late = break_view(brk, 1000)
-    assert late.wave_radius == 0 and late.flash_alpha == 0 and late.title == "Nivel 7"
+    late = break_view(brk)
+    assert late.flash_alpha == 0 and late.title == "Nivel 7"

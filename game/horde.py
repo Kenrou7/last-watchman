@@ -120,12 +120,12 @@ class Horde:
     # --- Muertes --------------------------------------------------------------------
 
     def reap(
-        self, gem_r: float, coin_r: float, scaling: EnemyScaling, effects: bool = True
+        self, gem_r: float, coin_r: float, scaling: EnemyScaling
     ) -> tuple[list[Enemy], list[Gem], list[Coin]]:
         """Saca a los muertos y devuelve (muertos, gemas, monedas) que sueltan.
 
         Si murió el jefe, termina la pelea y suelta el botín de su categoría.
-        Los élites sueltan botín extra y, con `effects`, aplican sus efectos de muerte.
+        Los élites sueltan botín extra y aplican sus efectos de muerte.
         """
         self.enemies, dead = split_dead(self.enemies)
         gems: list[Gem] = []
@@ -139,21 +139,10 @@ class Horde:
                 if e.affixes:
                     bonus_g, bonus_c = elite_bonus(e, ELITE_LOOT, gem_r, coin_r)
                     g, c = g + bonus_g, c + bonus_c
-                    if effects:
-                        self._on_elite_death(e, scaling)
+                    self._on_elite_death(e, scaling)
             gems.extend(g)
             coins.extend(c)
         return dead, gems, coins
-
-    def clear(
-        self, gem_r: float, coin_r: float, scaling: EnemyScaling
-    ) -> tuple[list[Enemy], list[Gem], list[Coin]]:
-        """Corte de nivel: mueren todos con su botín, sin efectos de élite ni explosiones."""
-        for e in self.enemies:
-            e.hp = 0
-        self.blasts = []
-        self.spawner.timer = 0.0
-        return self.reap(gem_r, coin_r, scaling, effects=False)
 
     def _on_elite_death(self, elite: Enemy, scaling: EnemyScaling) -> None:
         self.blasts.extend(blasts_from(elite))

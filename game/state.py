@@ -425,26 +425,20 @@ class GameState:
     def reap_dead(self) -> None:
         """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda.
 
-        Al pasar de nivel arranca el corte (game/level_break.py): mueren todos los
-        que quedan, con su botín, y esas muertes ya no cuentan para la cuota.
+        Al pasar de nivel arranca el corte (game/level_break.py): los que quedan
+        siguen vivos y sus muertes cuentan para el nivel nuevo.
         """
         boss = self.boss
-        scaling = self.game_level.scaling
-        dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS, scaling)
+        dead, gems, coins = self.horde.reap(
+            config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
+        )
         for e in dead:
             self.kills += 1
-            if self.level_break.active or not self.game_level.on_kill(e is boss):
+            if not self.game_level.on_kill(e is boss):
                 continue
             if e is boss:
                 self._on_boss_defeated(self.game_level.level - 1)
             self.level_break.start(self.game_level.level)
-        if self.level_break.active:
-            dead, more_gems, more_coins = self.horde.clear(
-                config.GEM_RADIUS, config.COIN_RADIUS, scaling
-            )
-            self.kills += len(dead)
-            gems, coins = gems + more_gems, coins + more_coins
-            self.enemy_projectiles = []
         self._drop(gems, coins)
 
     def _drop(self, gems: list[Gem], coins: list[Coin]) -> None:

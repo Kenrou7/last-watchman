@@ -144,8 +144,7 @@ class Renderer:
         if state.boss_fight is not None:
             draw_boss_intro(screen, state.boss_fight, self.mid_font)
         if state.level_break.active:
-            center = state.camera.world_to_screen(state.player.x, state.player.y)
-            draw_level_break(screen, state.level_break, center, self.big_font)
+            draw_level_break(screen, state.level_break, self.big_font)
         if state.checkpoint_notice > 0:
             draw_checkpoint_notice(screen, self.mid_font)
 

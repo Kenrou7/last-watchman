@@ -65,9 +65,9 @@ class QuotaDef:
 
 @dataclass(frozen=True)
 class LevelBreakDef:
-    """Corte al pasar de nivel: mueren los que quedan, el botín vuela al jugador y cartel.
+    """Corte al pasar de nivel: el botín vuela al jugador y cartel, sin enemigos nuevos.
 
-    duration:      s del cartel "Nivel N" sin enemigos antes de arrancar el nivel siguiente
+    duration:      s del cartel "Nivel N" sin enemigos nuevos antes de arrancar el nivel siguiente
     magnet_speed:  px/s a los que gemas y monedas van solas hacia el jugador durante el corte
     """
 
