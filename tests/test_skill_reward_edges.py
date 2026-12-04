@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from game.i18n import t
 from game.skill_reward import LEARN, UPGRADE, OfferKind, SkillReward
 from game.skills import Skill, SkillSlots
 
@@ -116,7 +117,7 @@ def test_move_selection_without_offer_does_nothing():
 def test_learn_card_says_it_is_new():
     r = empty_reward()
     card = r.card(LEARN + "mortar")
-    assert card.title == r.skills.defs["mortar"].name and card.level == "Habilidad nueva"
+    assert card.title == t("skill.mortar.name") and card.level == "Habilidad nueva"
 
 
 def test_upgrade_card_of_unowned_skill_fails():
