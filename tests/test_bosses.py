@@ -189,6 +189,26 @@ def test_summon_marks_the_spot_before_minions_appear():
     assert {k for k, _, _ in summoned} == {fight.spec.minion}
 
 
+def test_leaving_the_zone_during_its_warning_avoids_the_damage():
+    fight, ctx = single_pattern_fight("zone")
+    p, boss = ctx.player, fight.boss
+    p.x, p.y = boss.x + 300, boss.y
+    hp = p.hp
+    moved = was_active = False
+    for _ in range(int(10 / DT)):
+        fight.update(ctx, DT)
+        hazards = list(fight.hazards)
+        if hazards and not moved:  # primer aviso: el jugador sale de la zona
+            p.x, p.y = boss.x - 1500, boss.y  # lejos de la zona y de sus satélites
+            moved = True
+        if any(not h.warning for h in hazards):
+            was_active = True
+        elif was_active:
+            break  # terminó la primera zona; la próxima caería donde está ahora
+    assert was_active, "la zona nunca se activó"
+    assert p.hp == hp
+
+
 # --- En la partida ---------------------------------------------------------------
 
 
