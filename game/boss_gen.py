@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from game import boss_defs, wave_defs
 from game.boss_defs import BossTierDef
+from game.boss_looks import BossLook, look_for_level
 from game.palette import Color
 from game.waves import is_boss_level, wave_for_level
 
@@ -18,7 +19,7 @@ class BossSpec:
     level: int
     tier: BossTierDef
     name: str
-    shape: str  # silueta (boss_defs.BOSS_SHAPES)
+    look: BossLook  # silueta y rasgos (game/boss_looks.py)
     color: Color
     radius: float
     hp: float
@@ -63,7 +64,7 @@ def generate_boss(level: int) -> BossSpec:
         level=level,
         tier=tier,
         name=f"{rng.choice(tier.titles)} {place}".strip(),
-        shape=shape_for_level(level),
+        look=look_for_level(level),
         color=rng.choice(tier.robes),
         radius=tier.radius * rng.uniform(1 - jitter, 1 + jitter),
         hp=tier.hp * (1 + s.hp_per_level * steps),
@@ -73,29 +74,6 @@ def generate_boss(level: int) -> BossSpec:
         phases=_phase_sets(tier, rng),
         minion=rng.choice(sorted(wave_for_level(level).weights)),
     )
-
-
-def shape_for_level(level: int) -> str:
-    """Silueta del jefe del nivel. Sale de su propia semilla: no altera el resto del jefe."""
-    if not is_boss_level(level) or level <= 0:
-        raise ValueError(f"el nivel {level} no es de jefe")
-    block, pos = divmod(level // wave_defs.BOSS_EVERY - 1, len(boss_defs.BOSS_SHAPES))
-    return boss_defs.BOSS_SHAPES[_block_order(block)[pos]]
-
-
-def _block_order(block: int) -> list[int]:
-    """Orden de las siluetas en un bloque, sin repetir la última del bloque anterior."""
-    order = _shuffled(block)
-    if block > 0 and order[0] == _shuffled(block - 1)[-1]:
-        # Cambiar los dos primeros no toca el último (hay >= 3): el arreglo no se encadena.
-        order[0], order[1] = order[1], order[0]
-    return order
-
-
-def _shuffled(block: int) -> list[int]:
-    order = list(range(len(boss_defs.BOSS_SHAPES)))
-    random.Random((block + 1) * boss_defs.BOSS_SHAPE_SALT).shuffle(order)
-    return order
 
 
 def _phase_sets(tier: BossTierDef, rng: random.Random) -> tuple[tuple[str, ...], ...]:

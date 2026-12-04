@@ -1,27 +1,58 @@
 """Jefes: la silueta y el color del jefe, con los accesorios de su categoría.
 
-Siluetas en game/art_boss_shapes.py (lich, gólem, araña…). Super jefe: corona y
-un par de alas. Mega jefe: además halo. Divinidad: dos pares de alas. Forma,
-color y tamaño salen del `BossSpec` (game/boss_gen.py). Se dibuja una vez por
-jefe (game/sprites.py), nunca por frame.
+Siluetas comunes en game/art_boss_shapes.py y game/art_boss_beasts.py; las de
+jefes especiales, en game/art_boss_specials.py. Super jefe: corona y un par de
+alas. Mega jefe: además halo. Divinidad: dos pares de alas. Aspecto, color y
+tamaño salen del `BossSpec` (game/boss_gen.py). Se dibuja una vez por jefe
+(game/sprites.py), nunca por frame.
 """
 
 import math
+from collections.abc import Callable
 
 import pygame
 
+from game import art_boss_beasts as beasts
+from game import art_boss_shapes as shapes
+from game import art_boss_specials as specials
+from game import boss_defs
 from game import palette as pal
-from game.art_boss_shapes import SHAPE_ART
+from game.art_boss_parts import Body, mix
 from game.art_common import Point, canvas, mirrored, polygon
 from game.boss_gen import BossSpec
+from game.boss_looks import Traits
+from game.palette import Color
+from game.validation import require
 
 HALO_ABOVE_CROWN = 0.53  # radios entre la base de la corona y el halo
+CANVAS_HALF = 1.95  # radios: entra el halo sobre la corona de la forma más alta
+GOLDEN = (math.sqrt(5) - 1) / 2  # matices bien repartidos, vuelta a vuelta
+MAX_TONE_MIX = 0.35
+
+ShapeArt = Callable[[float, Color, Traits], Body]
+SHAPE_ART: dict[str, ShapeArt] = {
+    "wraith": shapes.wraith,
+    "mummy": shapes.mummy,
+    "ghoul": shapes.ghoul,
+    "vampire": shapes.vampire,
+    "bone_golem": beasts.bone_golem,
+    "naga": beasts.naga,
+    "ooze": beasts.ooze,
+    "dracolich": specials.dracolich,
+    "death_knight": specials.death_knight,
+    "archlich": specials.archlich,
+}
+require(
+    set(SHAPE_ART) == {*boss_defs.BOSS_SHAPES, *boss_defs.SPECIAL_SHAPES},
+    "jefes",
+    "cada silueta de BOSS_SHAPES y SPECIAL_SHAPES necesita su dibujo (y viceversa)",
+)
 
 
 def boss_art(spec: BossSpec) -> pygame.Surface:
-    r, tier = spec.radius, spec.tier
-    body = SHAPE_ART[spec.shape](r, spec.color)
-    surf, c = canvas(r * 1.75)
+    r, tier, look = spec.radius, spec.tier, spec.look
+    body = SHAPE_ART[look.shape](r, tone_color(spec.color, look.tone), look.traits)
+    surf, c = canvas(r * CANVAS_HALF)
     if tier.halo:
         _halo(surf, c, r, c + (body.crown_y - HALO_ABOVE_CROWN) * r)
     for pair in range(tier.wings):
@@ -30,6 +61,13 @@ def boss_art(spec: BossSpec) -> pygame.Surface:
     if tier.crown:
         _crown(surf, c, r, c + body.crown_y * r)
     return surf
+
+
+def tone_color(color: Color, tone: int) -> Color:
+    """Color del jefe corrido hacia el verde espectral según su vuelta (0 = sin cambio)."""
+    if tone == 0:
+        return color
+    return mix(color, pal.SPECTRAL, ((tone * GOLDEN) % 1) * MAX_TONE_MIX + 0.02)
 
 
 def _crown(surf: pygame.Surface, c: float, r: float, base: float) -> None:

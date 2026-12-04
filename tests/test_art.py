@@ -9,8 +9,9 @@ from game import config, palette
 from game.art_bosses import boss_art
 from game.art_enemies import ENEMY_ART
 from game.art_world import MARGIN, ground_tile, light_map
-from game.boss_defs import BOSS_SHAPES
+from game.boss_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
 from game.boss_gen import generate_boss
+from game.boss_looks import BossLook, Traits
 from game.enemy_defs import ENEMY_DEFS
 from game.sprites import Sprite, SpriteBank
 from game.validation import DefinitionError
@@ -109,19 +110,44 @@ def test_boss_robes_come_from_the_palette():
     assert {generate_boss(lvl).color for lvl in range(10, 1001, 10)} <= robes
 
 
+ALL_SHAPES = (*BOSS_SHAPES, *SPECIAL_SHAPES)
+
+
 def test_every_silhouette_draws_with_every_tier_accessory():
     # Corona, alas y halo caben en el lienzo sobre cualquier forma, y cada forma es otra.
     masks = {}
     for lvl in BOSS_LEVELS:
-        for shape in BOSS_SHAPES:
-            img = boss_art(dataclasses.replace(generate_boss(lvl), shape=shape))
+        for shape in ALL_SHAPES:
+            look = BossLook(shape, Traits(2, 2, 2, 2, 1))  # la variante más ancha
+            img = boss_art(dataclasses.replace(generate_boss(lvl), look=look))
             w, h = img.get_size()
             border = [(x, y) for x in range(w) for y in (0, h - 1)]
             border += [(x, y) for y in range(h) for x in (0, w - 1)]
             assert all(img.get_at(p).a == 0 for p in border), (lvl, shape)
             assert len(_opaque_colors(img)) >= 3, (lvl, shape)
             masks[shape] = pygame.mask.from_surface(img).count()
-    assert len(set(masks.values())) == len(BOSS_SHAPES)
+    assert len(set(masks.values())) == len(ALL_SHAPES)
+
+
+@pytest.mark.parametrize("shape", ALL_SHAPES)
+def test_each_trait_changes_the_drawing(shape):
+    spec = generate_boss(10)
+    base = Traits()
+    plain = _boss_bytes(spec, BossLook(shape, base))
+    for name in TRAIT_NAMES:
+        for variant in range(1, TRAIT_VARIANTS):
+            look = BossLook(shape, dataclasses.replace(base, **{name: variant}))
+            assert _boss_bytes(spec, look) != plain, (shape, name, variant)
+
+
+def test_a_later_round_of_specials_tints_the_boss():
+    spec = generate_boss(50)
+    again = BossLook(spec.look.shape, spec.look.traits, tone=1)
+    assert _boss_bytes(spec, again) != _boss_bytes(spec, spec.look)
+
+
+def _boss_bytes(spec, look) -> bytes:
+    return pygame.image.tobytes(boss_art(dataclasses.replace(spec, look=look)), "RGBA")
 
 
 def test_boss_art_is_the_same_for_the_same_level():

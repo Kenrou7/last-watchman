@@ -1,221 +1,221 @@
-"""Siluetas de jefe (carta 38): un cuerpo por forma, teñido con el color del jefe.
+"""Siluetas comunes de jefe, figuras humanoides (carta 38): espectro, momia, necrófago, vampiro.
 
-Cada forma dibuja en un lienzo de medio lado `HALF * r` y devuelve dónde va la
-corona (game/art_bosses.py pone corona, alas y halo sobre cualquier forma). Las
-medidas van en fracciones del radio: el mismo dibujo sirve para todos los tamaños.
+Firma común: (r, color, traits) -> Body. Medidas en radios desde el centro; los
+rasgos (cuernos, ojos, extremidades, marcas, proporciones) cambian por semilla.
 """
 
 import math
-from collections.abc import Callable
-from dataclasses import dataclass
 
-import pygame
-
-from game import boss_defs
 from game import palette as pal
-from game.art_common import Point, canvas, circle, ellipse, line, mirrored, polygon, shade
-from game.palette import Color
-from game.validation import require
-
-HALF = 1.3  # medio lado del lienzo del cuerpo, en radios
-
-
-@dataclass(frozen=True)
-class Body:
-    surface: pygame.Surface
-    crown_y: float  # altura de la base de la corona, en radios desde el centro (< 0 = arriba)
-
-
-def lich(r: float, robe: Color) -> Body:
-    """Lich: túnica larga, cráneo encapuchado, báculo con orbe y aura."""
-    dark = shade(robe)
-    surf, c = canvas(r * HALF)
-    pygame.draw.circle(surf, pal.SPECTRAL_AURA, (round(c), round(c)), round(1.25 * r))
-    staff_x = c + 0.78 * r
-    line(surf, pal.OUTLINE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 7)
-    line(surf, pal.BONE_SHADE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 3)
-    robe_pts = [(-0.35, -0.35), (0.35, -0.35), (0.85, 0.95), (-0.85, 0.95)]
-    polygon(surf, robe, _at(c, r, robe_pts))
-    for dx in (-0.4, 0.0, 0.4):  # pliegues
-        line(surf, dark, (c + dx * 0.4 * r, c - 0.1 * r), (c + dx * r, c + 0.9 * r), 3)
-    sleeve = _at(c, r, [(0.3, -0.2), (0.85, 0.05), (0.7, 0.25), (0.25, 0.15)])
-    polygon(surf, dark, sleeve)
-    polygon(surf, dark, mirrored(sleeve, c))
-    circle(surf, pal.SPECTRAL, (staff_x, c - 0.9 * r), 0.15 * r)  # orbe
-    circle(surf, dark, (c, c - 0.45 * r), 0.45 * r)  # capucha
-    circle(surf, pal.BONE, (c, c - 0.4 * r), 0.3 * r, outline=False)
-    _eyes(surf, (c, c - 0.43 * r), 0.12 * r, 0.07 * r)
-    return Body(surf, crown_y=-0.72)
-
-
-def golem(r: float, stone: Color) -> Body:
-    """Gólem: torso de bloques, brazos enormes con puños, runa en el pecho."""
-    dark, light = shade(stone), pal.STONE_LIGHT
-    surf, c = canvas(r * HALF)
-    for side in (-1, 1):  # piernas
-        polygon(surf, dark, _at(c, r, _box(side * 0.35, 0.75, 0.22, 0.22)))
-    polygon(surf, stone, _at(c, r, [(-0.75, -0.5), (0.75, -0.5), (0.55, 0.62), (-0.55, 0.62)]))
-    for side in (-1, 1):  # brazos y puños
-        polygon(surf, dark, _at(c, r, _box(side * 0.92, 0.0, 0.18, 0.5)))
-        circle(surf, light, (c + side * 0.92 * r, c + 0.6 * r), 0.24 * r)
-    polygon(surf, stone, _at(c, r, _box(0.0, -0.68, 0.24, 0.2)))  # cabeza
-    line(surf, pal.CRACK, (c - 0.5 * r, c - 0.3 * r), (c - 0.2 * r, c + 0.1 * r), 3)
-    line(surf, pal.CRACK, (c + 0.45 * r, c + 0.05 * r), (c + 0.2 * r, c + 0.45 * r), 3)
-    circle(surf, pal.SPECTRAL, (c, c + 0.05 * r), 0.16 * r)  # runa
-    circle(surf, light, (c, c + 0.05 * r), 0.07 * r, outline=False)
-    _eyes(surf, (c, c - 0.7 * r), 0.1 * r, 0.06 * r)
-    return Body(surf, crown_y=-0.86)
-
-
-def spider(r: float, hide: Color) -> Body:
-    """Araña: cuatro pares de patas articuladas, abdomen con calavera, racimo de ojos."""
-    dark = shade(hide)
-    surf, c = canvas(r * HALF)
-    for i, y in enumerate((-0.45, -0.2, 0.05, 0.3)):  # patas: hombro, rodilla, pie
-        knee = (0.85, y - 0.45 + 0.12 * i)
-        foot = (1.18, y + 0.35 + 0.15 * i)
-        for side in (-1, 1):
-            pts = [(c + side * x * r, c + yy * r) for x, yy in ((0.25, y), knee, foot)]
-            for color, width in ((pal.OUTLINE, 9), (dark, 5)):
-                line(surf, color, pts[0], pts[1], width)
-                line(surf, color, pts[1], pts[2], width)
-    ellipse(surf, hide, (c, c + 0.35 * r), (1.15 * r, 1.05 * r))  # abdomen
-    circle(surf, pal.BONE, (c, c + 0.32 * r), 0.2 * r, outline=False)  # marca de calavera
-    _eyes(surf, (c, c + 0.3 * r), 0.08 * r, 0.05 * r, color=pal.OUTLINE)
-    circle(surf, dark, (c, c - 0.3 * r), 0.36 * r)  # cefalotórax
-    _eyes(surf, (c, c - 0.38 * r), 0.12 * r, 0.07 * r)  # racimo de ojos
-    _eyes(surf, (c, c - 0.26 * r), 0.22 * r, 0.05 * r)
-    _eyes(surf, (c, c - 0.5 * r), 0.05 * r, 0.04 * r)
-    for side in (-1, 1):  # colmillos
-        fang = [(side * 0.06, -0.08), (side * 0.16, -0.08), (side * 0.1, 0.08)]
-        polygon(surf, pal.BONE, _at(c, r, fang))
-    return Body(surf, crown_y=-0.6)
-
-
-def eye(r: float, iris: Color) -> Body:
-    """Ojo flotante: globo con venas, iris del color del jefe y tentáculos colgando."""
-    dark = shade(iris)
-    surf, c = canvas(r * HALF)
-    for i, x in enumerate((-0.5, -0.25, 0.0, 0.25, 0.5)):  # tentáculos: cadena de círculos
-        for j in range(7):
-            sway = 0.12 * math.sin(j * 0.9 + i * 1.7)
-            size = 0.13 * (1 - j / 9)
-            px, py = c + (x * (1 + j * 0.08) + sway) * r, c + (0.4 + j * 0.12) * r
-            circle(surf, iris if j % 2 else dark, (px, py), size * r)
-    circle(surf, pal.BONE, (c, c - 0.15 * r), 0.72 * r)  # globo
-    for a in (0.4, 1.3, 2.4, 3.6, 4.6, 5.5):  # venas
-        start = (c + math.cos(a) * 0.66 * r, c - 0.15 * r + math.sin(a) * 0.66 * r)
-        end = (c + math.cos(a + 0.3) * 0.42 * r, c - 0.15 * r + math.sin(a + 0.3) * 0.42 * r)
-        line(surf, dark, start, end, 2)
-    circle(surf, iris, (c, c - 0.12 * r), 0.36 * r)
-    circle(surf, pal.OUTLINE, (c, c - 0.12 * r), 0.16 * r, outline=False)
-    circle(surf, pal.SPECTRAL, (c - 0.1 * r, c - 0.24 * r), 0.06 * r, outline=False)  # brillo
-    return Body(surf, crown_y=-0.8)
-
-
-def knight(r: float, tabard: Color) -> Body:
-    """Caballero: armadura, yelmo con visera brillante, escudo y espada en alto."""
-    steel, dark = pal.STONE_LIGHT, shade(tabard)
-    surf, c = canvas(r * HALF)
-    blade = _at(c, r, [(0.68, -1.15), (0.8, -1.15), (0.8, 0.25), (0.74, 0.35), (0.68, 0.25)])
-    polygon(surf, pal.BONE, blade)  # espada
-    polygon(surf, pal.LICH_CROWN, _at(c, r, _box(0.74, 0.3, 0.2, 0.05)))  # guarda
-    for side in (-1, 1):  # piernas
-        polygon(surf, steel, _at(c, r, _box(side * 0.22, 0.75, 0.16, 0.22)))
-    polygon(surf, steel, _at(c, r, [(-0.55, -0.4), (0.55, -0.4), (0.42, 0.55), (-0.42, 0.55)]))
-    polygon(surf, tabard, _at(c, r, [(-0.28, -0.3), (0.28, -0.3), (0.24, 0.62), (-0.24, 0.62)]))
-    line(surf, dark, (c, c - 0.25 * r), (c, c + 0.55 * r), 3)
-    for side in (-1, 1):  # hombreras
-        circle(surf, steel, (c + side * 0.55 * r, c - 0.38 * r), 0.2 * r)
-    circle(surf, steel, (c + 0.72 * r, c + 0.35 * r), 0.12 * r)  # mano en la empuñadura
-    shield = [(-0.95, -0.2), (-0.45, -0.2), (-0.45, 0.35), (-0.7, 0.62), (-0.95, 0.35)]
-    polygon(surf, tabard, _at(c, r, shield))
-    circle(surf, pal.BONE, (c - 0.7 * r, c + 0.15 * r), 0.11 * r)  # emblema
-    polygon(surf, steel, _at(c, r, [(-0.26, -0.95), (0.26, -0.95), (0.3, -0.42), (-0.3, -0.42)]))
-    polygon(surf, pal.OUTLINE, _at(c, r, _box(0.0, -0.68, 0.22, 0.05)), outline=False)
-    _eyes(surf, (c, c - 0.68 * r), 0.1 * r, 0.045 * r)
-    return Body(surf, crown_y=-0.92)
-
-
-def slime(r: float, goo: Color) -> Body:
-    """Rey slime: una gota enorme con huesos adentro, ojos saltones y gotas que caen."""
-    dark = shade(goo)
-    surf, c = canvas(r * HALF)
-    steps = 16  # cúpula: media elipse apoyada en el suelo
-    blob = [
-        (math.cos(math.pi * i / steps), 0.95 - math.sin(math.pi * i / steps) * 1.3)
-        for i in range(steps + 1)
-    ]
-    polygon(surf, goo, _at(c, r, blob))
-    ellipse(surf, dark, (c, c + 0.85 * r), (1.9 * r, 0.25 * r), outline=False)  # base
-    line(surf, pal.BONE_SHADE, (c - 0.45 * r, c + 0.5 * r), (c + 0.05 * r, c + 0.62 * r), 5)
-    circle(surf, pal.BONE_SHADE, (c + 0.4 * r, c + 0.45 * r), 0.12 * r)  # cráneo tragado
-    ellipse(surf, pal.BONE, (c - 0.55 * r, c - 0.05 * r), (0.2 * r, 0.32 * r), outline=False)
-    for side in (-1, 1):
-        circle(surf, pal.BONE, (c + side * 0.3 * r, c - 0.05 * r), 0.2 * r)
-        circle(surf, pal.OUTLINE, (c + side * 0.26 * r, c - 0.02 * r), 0.09 * r, outline=False)
-    polygon(surf, dark, _at(c, r, [(-0.3, 0.25), (0.3, 0.25), (0.15, 0.38), (-0.15, 0.38)]))
-    for x in (-0.7, 0.55):  # gotas
-        circle(surf, goo, (c + x * r, c + 1.08 * r), 0.08 * r)
-    return Body(surf, crown_y=-0.3)
-
-
-def serpent(r: float, scales: Color) -> Body:
-    """Serpiente: anillos enroscados, cuello alzado, cabeza con colmillos y cuernos."""
-    dark = shade(scales)
-    surf, c = canvas(r * HALF)
-    for y, w, h in ((0.72, 2.0, 0.55), (0.4, 1.55, 0.5), (0.1, 1.1, 0.45)):  # anillos
-        ellipse(surf, scales, (c, c + y * r), (w * r, h * r))
-        line(surf, dark, (c - w * 0.35 * r, c + y * r), (c + w * 0.35 * r, c + y * r), 3)
-    neck = [(-0.18, 0.05), (0.2, 0.05), (0.32, -0.45), (0.0, -0.5)]
-    polygon(surf, scales, _at(c, r, neck))
-    for i in range(3):  # escamas del vientre
-        y = -0.05 - i * 0.14
-        start, end = (c + (i * 0.04 - 0.08) * r, c + y * r), (c + 0.18 * r, c + y * r)
-        line(surf, pal.BONE_SHADE, start, end, 2)
-    hx = 0.15  # la cabeza mira un poco a la derecha
-    for side in (-1, 1):  # cuernos
-        horn = [(hx + side * 0.18, -0.72), (hx + side * 0.32, -1.0), (hx + side * 0.08, -0.76)]
-        polygon(surf, pal.BONE, _at(c, r, horn))
-    ellipse(surf, dark, (c + hx * r, c - 0.6 * r), (0.62 * r, 0.42 * r))  # cabeza
-    for side in (-1, 1):  # colmillos
-        fang = [(hx + side * 0.14, -0.45), (hx + side * 0.06, -0.45), (hx + side * 0.1, -0.3)]
-        polygon(surf, pal.BONE, _at(c, r, fang))
-    _eyes(surf, (c + hx * r, c - 0.65 * r), 0.14 * r, 0.06 * r)
-    return Body(surf, crown_y=-0.76)
-
-
-ShapeArt = Callable[[float, Color], Body]
-SHAPE_ART: dict[str, ShapeArt] = {
-    "lich": lich,
-    "golem": golem,
-    "spider": spider,
-    "eye": eye,
-    "knight": knight,
-    "slime": slime,
-    "serpent": serpent,
-}
-
-require(
-    set(SHAPE_ART) == set(boss_defs.BOSS_SHAPES),
-    "jefes",
-    "cada silueta de BOSS_SHAPES necesita su dibujo (y viceversa)",
+from game.art_boss_parts import (
+    Body,
+    Pen,
+    aura,
+    claws,
+    eyes,
+    horns,
+    marks,
+    maw,
+    mix,
+    tattered,
+    thick,
 )
+from game.art_common import circle, line, polygon, shade
+from game.boss_looks import Traits
+from game.palette import Color
 
 
-def _at(c: float, r: float, points: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Puntos en radios relativos al centro -> píxeles del lienzo."""
-    return [(c + x * r, c + y * r) for x, y in points]
+def wraith(r: float, color: Color, t: Traits) -> Body:
+    """Espectro (banshee): manto rasgado que flota, cara de vacío que grita, brazos de garra."""
+    pen = Pen.new(r, t.build)
+    dark = shade(color, 0.5)
+    aura(pen, 1.3)
+    _wraith_arms(pen, dark, t.limbs)
+    robe = pen.layer()
+    shape = [(-0.32, -0.7), (0.32, -0.7), (0.62, -0.3), (0.9, 0.55)]
+    shape += tattered(-0.9, 0.9, 0.62, 6, 0.42) + [(-0.62, -0.3)]
+    polygon(robe.surf, color, robe.ps(shape))
+    for dx in (-0.45, 0.0, 0.45):  # jirones
+        line(robe.surf, dark, robe.p(dx * 0.5, -0.1), robe.p(dx, 0.85), 3)
+    pen.blit(robe, 225)
+    marks(pen, 0.0, 0.05, 0.7, 0.55, t.marks)
+    hood = [(0.0, -1.08), (0.42, -0.62), (0.4, -0.25), (-0.4, -0.25), (-0.42, -0.62)]
+    polygon(pen.surf, dark, pen.ps(hood))
+    horns(pen, 0.0, -0.66, 0.34, t.horns)
+    void = [(0.0, -0.9), (0.27, -0.6), (0.2, -0.3), (-0.2, -0.3), (-0.27, -0.6)]
+    polygon(pen.surf, pal.EYE_SOCKET, pen.ps(void), outline=False)
+    eyes(pen, 0.0, -0.62, 0.11, 0.07, t.eyes)
+    maw(pen, 0.0, -0.42, 0.2, 0.2)
+    return pen.body(-0.95)
 
 
-def _box(x: float, y: float, half_w: float, half_h: float) -> list[tuple[float, float]]:
-    left, right, top, bottom = x - half_w, x + half_w, y - half_h, y + half_h
-    return [(left, top), (right, top), (right, bottom), (left, bottom)]
-
-
-def _eyes(
-    surf: pygame.Surface, center: Point, gap: float, size: float, color: Color = pal.SPECTRAL
-) -> None:
-    """Par de ojos simétricos sin contorno, a `gap` px a cada lado de `center`."""
+def _wraith_arms(pen: Pen, sleeve: Color, limbs: int) -> None:
     for side in (-1, 1):
-        circle(surf, color, (center[0] + side * gap, center[1]), size, outline=False)
+        arm = [(side * 0.5, -0.3), (side * 0.98, 0.0), (side * 0.9, 0.42)]
+        thick(pen, sleeve, arm, 0.13)
+        claws(pen, side * 0.9, 0.45, side, 0.12)
+        if limbs == 1:  # segundo par, en alto
+            high = [(side * 0.45, -0.45), (side * 0.95, -0.6), (side * 1.12, -0.98)]
+            thick(pen, sleeve, high, 0.1)
+            claws(pen, side * 1.12, -1.0, side, 0.1, down=False)
+        elif limbs == 2:  # grilletes con cadena
+            for i in range(5):
+                link = pen.p(side * (0.92 + i * 0.05), 0.55 + i * 0.12)
+                circle(pen.surf, pal.STONE_LIGHT, link, pen.d(0.045))
+            circle(pen.surf, pal.STONE_DARK, pen.p(side * 1.15, 1.18), pen.d(0.11))
+
+
+def mummy(r: float, color: Color, t: Traits) -> Body:
+    """Momia señor: vendas viejas, tocado de faraón muerto, jirones colgando."""
+    pen = Pen.new(r, t.build)
+    wrap = mix(pal.BANDAGE, color, 0.2)
+    lines = shade(wrap, 0.7)
+    nemes = [
+        (-0.3, -1.0),
+        (0.3, -1.0),
+        (0.62, -0.25),
+        (0.42, -0.15),
+        (-0.42, -0.15),
+        (-0.62, -0.25),
+    ]
+    polygon(pen.surf, color, pen.ps(nemes))
+    for i in range(1, 4):  # franjas del tocado
+        y = -1.0 + i * 0.2
+        line(
+            pen.surf,
+            pal.LICH_CROWN,
+            pen.p(-0.3 - i * 0.08, y),
+            pen.p(-0.35 - i * 0.08, y + 0.15),
+            3,
+        )
+        line(
+            pen.surf, pal.LICH_CROWN, pen.p(0.3 + i * 0.08, y), pen.p(0.35 + i * 0.08, y + 0.15), 3
+        )
+    for side in (-1, 1):  # piernas
+        polygon(
+            pen.surf,
+            wrap,
+            pen.ps(
+                [(side * 0.08, 0.45), (side * 0.4, 0.45), (side * 0.36, 1.0), (side * 0.1, 1.0)]
+            ),
+        )
+    polygon(pen.surf, wrap, pen.ps([(-0.5, -0.4), (0.5, -0.4), (0.42, 0.55), (-0.42, 0.55)]))
+    for i in range(7):  # vendas en diagonal
+        y = -0.32 + i * 0.19
+        line(pen.surf, lines, pen.p(-0.46, y), pen.p(0.46, y - 0.12), 2)
+    collar = [(-0.5, -0.4), (0.5, -0.4), (0.32, -0.18), (0.0, -0.1), (-0.32, -0.18)]
+    polygon(pen.surf, shade(color, 0.8), pen.ps(collar))
+    marks(pen, 0.0, 0.12, 0.7, 0.55, t.marks)
+    _mummy_arms(pen, wrap, lines, t.limbs)
+    circle(pen.surf, wrap, pen.p(0.0, -0.66), pen.d(0.27))
+    horns(pen, 0.0, -0.72, 0.28, t.horns)
+    band = [(-0.26, -0.76), (0.26, -0.76), (0.26, -0.58), (-0.26, -0.58)]
+    polygon(pen.surf, pal.EYE_SOCKET, pen.ps(band), outline=False)
+    eyes(pen, 0.0, -0.67, 0.11, 0.06, t.eyes)
+    line(pen.surf, lines, pen.p(-0.22, -0.5), pen.p(0.22, -0.46), 2)
+    return pen.body(-0.98)
+
+
+def _mummy_arms(pen: Pen, wrap: Color, lines: Color, limbs: int) -> None:
+    for side in (-1, 1):
+        if limbs == 1:  # brazos cruzados sobre el pecho
+            thick(pen, wrap, [(side * 0.5, -0.32), (side * 0.6, 0.05), (-side * 0.2, -0.12)], 0.15)
+            continue
+        reach = -0.15 if limbs == 0 else 0.4  # 2: brazos colgando, encorvada
+        arm = [(side * 0.5, -0.32), (side * 0.92, -0.2), (side * 1.12, reach)]
+        thick(pen, wrap, arm, 0.15)
+        claws(pen, side * 1.12, reach, side, 0.11, down=limbs == 0)
+        strip = [(side * 0.9, -0.12), (side * 0.95, 0.12), (side * 0.88, 0.3)]
+        thick(pen, lines, strip, 0.04)
+
+
+def ghoul(r: float, color: Color, t: Traits) -> Body:
+    """Necrófago gigante: jorobado y famélico, brazos hasta el piso, fauces enormes."""
+    pen = Pen.new(r, t.build)
+    skin = mix(pal.UNDEAD_SKIN, color, 0.3)
+    dark = shade(skin, 0.6)
+    for side in (-1, 1):  # piernas flexionadas
+        thick(pen, dark, [(side * 0.3, 0.4), (side * 0.6, 0.7), (side * 0.45, 1.0)], 0.13)
+    arc = _steps(-0.35, math.pi + 0.35, 13)
+    hump = [(math.cos(a) * 0.78, 0.15 - math.sin(a) * 0.95) for a in arc]
+    polygon(pen.surf, skin, pen.ps([*hump, (-0.45, 0.55), (0.45, 0.55)]))
+    for i in range(5):  # vértebras de la joroba
+        a = math.pi * (0.3 + i * 0.1)
+        x, y = math.cos(a) * 0.6, 0.1 - math.sin(a) * 0.82
+        polygon(pen.surf, pal.BONE_SHADE, pen.ps([(x - 0.05, y), (x, y - 0.13), (x + 0.05, y)]))
+    marks(pen, 0.0, 0.2, 0.8, 0.45, t.marks)
+    rag = [(-0.45, 0.35), (0.45, 0.35), *tattered(-0.45, 0.45, 0.6, 3, 0.22)]
+    polygon(pen.surf, shade(color, 0.7), pen.ps(rag))
+    _ghoul_arms(pen, skin, t.limbs)
+    head = [(-0.24, -0.5), (0.24, -0.5), (0.3, -0.2), (0.2, 0.12), (-0.2, 0.12), (-0.3, -0.2)]
+    polygon(pen.surf, dark, pen.ps(head))  # cabeza baja, metida entre los hombros
+    horns(pen, 0.0, -0.36, 0.24, t.horns)
+    eyes(pen, 0.0, -0.32, 0.12, 0.06, t.eyes)
+    maw(pen, 0.0, -0.02, 0.36, 0.3)
+    return pen.body(-1.02)
+
+
+def _steps(start: float, end: float, n: int) -> list[float]:
+    return [start + (end - start) * i / (n - 1) for i in range(n)]
+
+
+def _ghoul_arms(pen: Pen, skin: Color, limbs: int) -> None:
+    for side in (-1, 1):
+        if limbs == 1 and side == 1:  # zarpazo en alto
+            thick(pen, skin, [(0.6, -0.45), (1.0, -0.75), (0.9, -1.12)], 0.12)
+            claws(pen, 0.9, -1.15, 1, 0.13, down=False)
+            continue
+        thick(pen, skin, [(side * 0.6, -0.45), (side * 1.02, 0.1), (side * 1.05, 0.85)], 0.12)
+        claws(pen, side * 1.05, 0.88, side, 0.14)
+        if limbs == 2:  # brazos de más, más chicos, desde las costillas
+            thick(pen, skin, [(side * 0.45, 0.05), (side * 0.78, 0.3), (side * 0.7, 0.6)], 0.08)
+            claws(pen, side * 0.7, 0.62, side, 0.08)
+
+
+def vampire(r: float, color: Color, t: Traits) -> Body:
+    """Vampiro: capa de cuello alto abierta como alas de murciélago, rostro pálido y colmillos."""
+    pen = Pen.new(r, t.build)
+    lining = shade(color, 0.45)
+    spread = 0.75 if t.limbs == 1 else 1.12
+    cape = [(-0.5, -1.0), (-0.3, -0.5), (0.3, -0.5), (0.5, -1.0), (spread, -0.35)]
+    cape += tattered(-spread, spread, 0.85, 4, 0.22) + [(-spread, -0.35)]
+    polygon(pen.surf, color, pen.ps(cape))
+    polygon(pen.surf, lining, pen.ps([(-0.3, -0.5), (0.3, -0.5), (0.52, 0.85), (-0.52, 0.85)]))
+    suit = [(-0.3, -0.45), (0.3, -0.45), (0.22, 0.95), (-0.22, 0.95)]
+    polygon(pen.surf, pal.EYE_SOCKET, pen.ps(suit))
+    marks(pen, 0.0, 0.05, 0.5, 0.6, t.marks)
+    for side in (-1, 1):
+        hand = (side * (spread - 0.05), -0.3) if t.limbs != 1 else (side * 0.55, -0.7)
+        thick(pen, lining, [(side * 0.28, -0.4), hand], 0.08)
+        claws(pen, hand[0], hand[1], side, 0.1, down=t.limbs != 1)
+    face = [(-0.2, -0.85), (0.2, -0.85), (0.22, -0.62), (0.0, -0.4), (-0.22, -0.62)]
+    for side in (-1, 1):  # orejas en punta
+        polygon(
+            pen.surf,
+            pal.PALE_SKIN,
+            pen.ps([(side * 0.18, -0.75), (side * 0.38, -0.88), (side * 0.2, -0.6)]),
+        )
+    polygon(pen.surf, pal.PALE_SKIN, pen.ps(face))
+    hair = [(-0.22, -0.88), (0.22, -0.88), (0.2, -0.76), (0.0, -0.66), (-0.2, -0.76)]
+    polygon(pen.surf, pal.EYE_SOCKET, pen.ps(hair), outline=False)
+    horns(pen, 0.0, -0.78, 0.24, t.horns)
+    eyes(pen, 0.0, -0.62, 0.09, 0.05, t.eyes)
+    line(pen.surf, pal.GASH, pen.p(-0.09, -0.5), pen.p(0.09, -0.5), 3)
+    for side in (-1, 1):  # colmillos
+        polygon(
+            pen.surf,
+            pal.BONE,
+            pen.ps([(side * 0.08, -0.5), (side * 0.03, -0.5), (side * 0.055, -0.4)]),
+        )
+    if t.limbs == 2:
+        _bats(pen)
+    return pen.body(-0.98)
+
+
+def _bats(pen: Pen) -> None:
+    """Murciélagos que rodean al vampiro."""
+    for x, y in ((-0.95, -0.9), (0.9, -1.05), (1.1, 0.3), (-1.12, 0.15)):
+        wing = [(x - 0.16, y - 0.05), (x - 0.06, y + 0.02), (x, y - 0.04), (x + 0.06, y + 0.02)]
+        wing += [(x + 0.16, y - 0.05), (x + 0.04, y + 0.08), (x - 0.04, y + 0.08)]
+        polygon(pen.surf, pal.BAT_WING, pen.ps(wing))
+        circle(pen.surf, pal.SPECTRAL, pen.p(x, y), pen.d(0.015), outline=False)
