@@ -3,8 +3,7 @@
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 FPS = 60
-TITLE = "El último sereno"
-SUBTITLE = "Una necrópolis, un farol y la noche que no termina"
+# Título, subtítulo y demás textos visibles: game/i18n (es.py, en.py).
 # Tope de dt por frame: evita saltos enormes si el navegador pausa la pestaña.
 MAX_DT = 0.1
 
@@ -83,7 +82,6 @@ SHOP_ROW_GAP = 12
 MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
-CONTROLS_TEXT = "Flechas: moverse · Q, W, E: habilidades · Esc o P: pausa"
 
 # Modo debug (game/debug.py): F1 lo prende fuera de producción
 DEBUG_PRODUCTION_HOSTS = ("rpg-survival-game.pages.dev",)

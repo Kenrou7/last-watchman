@@ -6,8 +6,8 @@ desktop y uno en memoria para los tests. El JSON lleva `version`; los formatos
 viejos se migran al cargar (`MIGRATIONS`).
 
 Además del perfil (monedas y tienda) lleva, opcionales, el punto de guardado y
-el progreso del jugador (game/progress.py), y el volumen de la música
-(game/audio_settings.py).
+el progreso del jugador (game/progress.py), el volumen de la música
+(game/audio_settings.py) y el idioma elegido (game/i18n).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
 se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
@@ -24,12 +24,13 @@ from typing import Any, Protocol
 
 from game import config
 from game.audio_settings import AudioSettings
+from game.i18n import LANGUAGES
 from game.progress import Checkpoint, RunProgress, bosses_defeated
 from game.skills import recalled_skills
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 4
+SAVE_VERSION = 5
 
 
 @dataclass
@@ -39,6 +40,7 @@ class SaveData:
     checkpoint: Checkpoint | None = None  # último jefe vencido
     progress: RunProgress | None = None  # nivel, XP, mejoras y armas del jugador
     audio: AudioSettings = field(default_factory=AudioSettings)
+    language: str | None = None  # None = todavía no eligió: el del navegador o sistema
     version: int = SAVE_VERSION
 
     def clear_run(self) -> None:
@@ -139,11 +141,17 @@ def _skills_v4(progress: dict[str, Any], checkpoint: object) -> dict[str, Any]:
     }
 
 
+def _migrate_v4(raw: dict[str, Any]) -> dict[str, Any]:
+    """v4 → v5: suma el idioma, sin elegir (se detecta del navegador o sistema)."""
+    return {**raw, "version": 5, "language": None}
+
+
 # versión de origen → función que la lleva a la siguiente
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v1,
     2: _migrate_v2,
     3: _migrate_v3,
+    4: _migrate_v4,
 }
 
 
@@ -182,6 +190,14 @@ def _progress(raw: dict[str, Any]) -> RunProgress:
     )
 
 
+def _language(raw: object) -> str | None:
+    """Un idioma que ya no existe (o corrupto) se descarta: se vuelve a detectar."""
+    if raw is None or (isinstance(raw, str) and raw in LANGUAGES):
+        return raw
+    log.warning("Idioma guardado desconocido (%r): se descarta", raw)
+    return None
+
+
 def parse(text: str) -> SaveData:
     """Texto JSON → SaveData. Falla con CorruptSave si el perfil no cierra."""
     try:
@@ -201,6 +217,7 @@ def parse(text: str) -> SaveData:
         progress=_optional(raw.get("progress"), _progress, "Progreso del jugador"),
         audio=_optional(raw.get("audio"), lambda d: AudioSettings(**d), "Volumen")
         or AudioSettings(),
+        language=_language(raw.get("language")),
     )
 
 
@@ -213,6 +230,7 @@ def dump(data: SaveData) -> str:
             "shop_levels": data.shop_levels,
             "checkpoint": None if cp is None else {"boss_level": cp.boss_level},
             "audio": {"volume": audio.volume, "muted": audio.muted},
+            "language": data.language,
             "progress": None
             if pr is None
             else {

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from game import boss_defs, wave_defs
 from game.boss_defs import BossTierDef
+from game.i18n import t
 from game.palette import Color
 from game.waves import is_boss_level, wave_for_level
 
@@ -17,7 +18,8 @@ from game.waves import is_boss_level, wave_for_level
 class BossSpec:
     level: int
     tier: BossTierDef
-    name: str
+    title_key: str  # clave de `boss.title.<x>` (game/i18n)
+    place_key: str  # clave de `boss.place.<x>`; "" = sin lugar
     color: Color
     radius: float
     hp: float
@@ -28,14 +30,20 @@ class BossSpec:
     minion: str  # tipo de enemigo que invoca (de los que ya salen en su nivel)
 
     @property
+    def name(self) -> str:
+        """ "Señor de los osarios" / "Lord of the Ossuaries", en el idioma activo."""
+        title = t(f"boss.title.{self.title_key}")
+        return f"{title} {t(f'boss.place.{self.place_key}')}" if self.place_key else title
+
+    @property
     def label(self) -> str:
         """Nombre y categoría, para la barra de vida."""
-        return f"{self.name} · {self.tier.label}"
+        return f"{self.name} · {self.tier.name}"
 
     @property
     def title(self) -> str:
         """Aviso de entrada: "Nivel 50 · Super jefe: Señor de los osarios"."""
-        return f"Nivel {self.level} · {self.tier.label}: {self.name}"
+        return t("boss.intro", level=self.level, tier=self.tier.name, name=self.name)
 
 
 def tier_for_level(level: int) -> BossTierDef:
@@ -61,7 +69,9 @@ def generate_boss(level: int) -> BossSpec:
     return BossSpec(
         level=level,
         tier=tier,
-        name=f"{rng.choice(tier.titles)} {place}".strip(),
+        # Mismo orden de tiradas que cuando el nombre era texto: mismos jefes por nivel.
+        title_key=rng.choice(tier.titles),
+        place_key=place,
         color=rng.choice(tier.robes),
         radius=tier.radius * rng.uniform(1 - jitter, 1 + jitter),
         hp=tier.hp * (1 + s.hp_per_level * steps),

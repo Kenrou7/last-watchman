@@ -16,6 +16,7 @@ números de daño (`damage_stats`) y lo de `per_level` a los demás.
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 
+from game.i18n import require_formats, require_keys
 from game.validation import require, require_known, require_positive
 
 
@@ -96,17 +97,17 @@ SkillParams = CoilParams | MortarParams | BellParams
 
 @dataclass(frozen=True)
 class SkillDef:
-    name: str
-    description: str
+    """Nombre, descripción y lo que gana por nivel (con {campo} de per_level) están
+    en game/i18n: `skill.<id>.name`, `.desc` y `.level`."""
+
     effect: str
     cooldown: float  # s
     params: SkillParams
     damage_stats: tuple[str, ...]  # campos de params que crecen con SKILL_LEVEL_DAMAGE
     per_level: Mapping[str, float] = field(default_factory=dict)  # campo → suma por nivel
-    level_text: str = ""  # qué gana por nivel además del daño, con {campo} de per_level
 
     def __post_init__(self) -> None:
-        owner = f"habilidad {self.name!r}"
+        owner = f"habilidad de {self.effect!r}"
         require_positive(owner, cooldown=self.cooldown)
         types = {f.name: f.type for f in fields(self.params)}
         require(bool(self.damage_stats), owner, "damage_stats no puede estar vacío")
@@ -116,7 +117,6 @@ class SkillDef:
             require(value > 0, owner, f"per_level.{stat} debe ser > 0")
             if types[stat] is int:
                 require(float(value).is_integer(), owner, f"{stat} es entero: per_level también")
-        self.level_text.format(**self.per_level)  # falla al cargar si nombra otro campo
 
 
 SKILL_LEVEL_EVERY = 5  # niveles de jugador entre subidas de habilidad (5, 10, 15…)
@@ -125,18 +125,13 @@ STARTING_SKILL = "coil"  # con la que arranca toda partida
 
 SKILL_DEFS: dict[str, SkillDef] = {
     "coil": SkillDef(
-        name="Bobina de descarga",
-        description="Rayo en cadena que aturde",
         effect="chain_lightning",
         cooldown=8.0,
         params=CoilParams(damage=25, range=420.0, jump_radius=180.0, targets=4, stun=1.5),
         damage_stats=("damage",),
         per_level={"targets": 1},
-        level_text="salta a {targets:.0f} enemigo más",
     ),
     "mortar": SkillDef(
-        name="Mortero de aceite",
-        description="Frasco a la masa de enemigos: explota y deja fuego",
         effect="mortar",
         cooldown=12.0,
         params=MortarParams(
@@ -153,24 +148,20 @@ SKILL_DEFS: dict[str, SkillDef] = {
         ),
         damage_stats=("damage", "fire_dps"),
         per_level={"blast_radius": 10.0, "fire_radius": 8.0},
-        level_text="+{blast_radius:.0f} px explosión, +{fire_radius:.0f} fuego",
     ),
     "bell": SkillDef(
-        name="Campana del sereno",
-        description="Onda que empuja a los que te rodean",
         effect="bell",
         cooldown=10.0,
         params=BellParams(damage=8, radius=220.0, knockback=220.0, knock_time=0.3),
         damage_stats=("damage",),
         per_level={"knockback": 20.0, "radius": 12.0},
-        level_text="+{knockback:.0f} empuje, +{radius:.0f} px onda",
     ),
 }
 
 
 def params_at(d: SkillDef, level: int, damage_step: float = SKILL_LEVEL_DAMAGE) -> SkillParams:
     """Los params de la habilidad en `level` (1 = los de la definición)."""
-    require(level >= 1, f"habilidad {d.name!r}", f"nivel {level} (debe ser >= 1)")
+    require(level >= 1, f"habilidad de {d.effect!r}", f"nivel {level} (debe ser >= 1)")
     extra = level - 1
     types = {f.name: f.type for f in fields(d.params)}
     values: dict[str, float] = {}
@@ -192,3 +183,6 @@ def level_damage_gain(level: int, damage_step: float = SKILL_LEVEL_DAMAGE) -> fl
 require(SKILL_LEVEL_EVERY >= 1, "habilidades", "SKILL_LEVEL_EVERY debe ser >= 1")
 require(SKILL_LEVEL_DAMAGE >= 0, "habilidades", "SKILL_LEVEL_DAMAGE debe ser >= 0")
 require_known("habilidades", "STARTING_SKILL", STARTING_SKILL, SKILL_DEFS)
+for _sid, _d in SKILL_DEFS.items():
+    require_keys(f"habilidad {_sid!r}", (f"skill.{_sid}.name", f"skill.{_sid}.desc"))
+    require_formats(f"skill.{_sid}.level", **_d.per_level)  # falla si nombra otro campo

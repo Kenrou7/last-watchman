@@ -12,6 +12,7 @@ import pygame
 
 from game import config
 from game import palette as pal
+from game.i18n import t
 from game.input import SKILL_KEYS
 from game.render_menus import Fonts
 from game.skill_defs import SKILL_DEFS
@@ -57,7 +58,8 @@ def slot_views(skills: SkillSlots) -> list[SlotView]:
             views.append(SlotView(keys[i], None, "", "", 0.0, ""))
             continue
         seconds = "" if s.ready else f"{math.ceil(s.cooldown_left)}"
-        views.append(SlotView(keys[i], s.id, s.d.name, f"Nv {s.level}", s.charge, seconds))
+        name, level = t(f"skill.{s.id}.name"), t("skill.level_short", level=s.level)
+        views.append(SlotView(keys[i], s.id, name, level, s.charge, seconds))
     return views
 
 
@@ -97,8 +99,6 @@ def draw_skill_hud(screen: pygame.Surface, skills: SkillSlots, font: pygame.font
         screen.blit(key, key.get_rect(midbottom=(rect.centerx, rect.top - 2)))
 
 
-WELCOME_TITLE = "El sereno recuerda sus batallas"
-WELCOME_HINT = "Enter o clic para seguir"
 WELCOME_ROW_H = 64  # px por habilidad en la bienvenida
 
 
@@ -114,14 +114,19 @@ class WelcomeView:
 
 def welcome_view(bosses: int, skills: SkillSlots) -> WelcomeView:
     if bosses == 0:
-        beaten = "Todavía no venciste jefes: arrancás con una habilidad"
+        beaten = t("welcome.no_bosses")
+    elif bosses == 1:
+        beaten = t("welcome.one_boss")
     else:
-        beaten = f"Venciste a {bosses} jefe{'s' if bosses != 1 else ''}: recuperás tus habilidades"
+        beaten = t("welcome.bosses", bosses=bosses)
     owned = [v for v in slot_views(skills) if v.skill is not None]
     names = [v.key for v in owned]
-    keys = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} y {names[-1]}"
-    hint = f"Usalas con {keys} cuando estén cargadas · las flechas mueven"
-    return WelcomeView(WELCOME_TITLE, beaten, owned, hint)
+    keys = (
+        names[0]
+        if len(names) == 1
+        else t("welcome.keys_and", first=", ".join(names[:-1]), last=names[-1])
+    )
+    return WelcomeView(t("welcome.title"), beaten, owned, t("welcome.keys", keys=keys))
 
 
 def draw_welcome(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
@@ -143,7 +148,7 @@ def draw_welcome(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None
         screen.blit(text, text.get_rect(midleft=(icon.right + 16, icon.centery)))
     bottom = y + rows_h + 30
     _center(screen, fonts.small.render(view.keys, True, pal.TEXT), (cx, bottom))
-    _center(screen, fonts.small.render(WELCOME_HINT, True, pal.TEXT_DIM), (cx, bottom + 40))
+    _center(screen, fonts.small.render(t("welcome.hint"), True, pal.TEXT_DIM), (cx, bottom + 40))
 
 
 def _center(screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]) -> None:

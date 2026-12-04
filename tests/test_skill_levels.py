@@ -8,7 +8,7 @@ from typing import TypeVar
 import pygame
 import pytest
 
-from game import config, wave_defs
+from game import config, i18n, wave_defs
 from game.controls import handle_event
 from game.level_up import LevelUpChoices
 from game.progress import RunProgress, bosses_defeated
@@ -87,14 +87,11 @@ def test_skill_levels_have_no_cap():
         {"damage_stats": ()},
         {"per_level": {"targets": 0.5}},
         {"per_level": {"stun": -1.0}},
-        {"per_level": {"stun": 1.0}, "level_text": "{radius}"},
     ],
 )
 def test_skill_growth_definitions_are_validated(kwargs):
     d = SKILL_DEFS["coil"]
     base = {
-        "name": d.name,
-        "description": d.description,
         "effect": d.effect,
         "cooldown": d.cooldown,
         "params": d.params,
@@ -145,7 +142,7 @@ def test_skill_level_up_card_tells_what_it_gains():
     r = SkillReward(random.Random(0), SkillSlots())
     r.skills.learn("coil", level=1)
     card = r.card(UPGRADE + "coil")
-    assert card.title == SKILL_DEFS["coil"].name
+    assert card.title == "Bobina de descarga"
     assert f"+{round(100 * SKILL_LEVEL_DAMAGE)} % daño" in card.description
     assert "Nv 1 a 2" in card.description and "enemigo" in card.level
 
@@ -167,10 +164,13 @@ def test_skill_cards_only_use_glyphs_of_the_default_font():
     r = SkillReward(random.Random(0), SkillSlots())
     for sid in SKILL_DEFS:
         r.skills.learn(sid, level=1)
-    for option in [LEARN + sid for sid in SKILL_DEFS] + [UPGRADE + sid for sid in SKILL_DEFS]:
-        card = r.card(option)
-        text = card.title + card.description + card.level
-        assert not missing_glyphs(font, text), option
+    options = [LEARN + sid for sid in SKILL_DEFS] + [UPGRADE + sid for sid in SKILL_DEFS]
+    for code in i18n.LANGUAGES:
+        i18n.set_language(code)
+        for option in options:
+            card = r.card(option)
+            text = card.title + card.description + card.level
+            assert not missing_glyphs(font, text), (code, option)
 
 
 def test_old_skill_upgrades_are_not_in_the_level_up_pool():
@@ -415,7 +415,7 @@ def test_v2_save_migrates_all_the_way_with_skills():
     del v2["audio"]
     data = parse(json.dumps(v2))
     assert data.progress is not None and len(data.progress.skills) == 2
-    assert json.loads(dump(data))["version"] == SAVE_VERSION == 4
+    assert json.loads(dump(data))["version"] == SAVE_VERSION == 5
 
 
 def welcomed_state(store: SaveStore) -> GameState:

@@ -8,6 +8,7 @@ from game import palette as pal
 from game.boss_fight import BossFight
 from game.boss_gen import tier_for_level
 from game.game_level import GameLevel
+from game.i18n import t
 from game.state import GameState
 
 
@@ -17,8 +18,8 @@ def format_time(seconds: float) -> str:
 
 
 def game_level_text(level: GameLevel) -> str:
-    suffix = f" · {tier_for_level(level.level).label}" if level.boss_level else ""
-    return f"Nivel de juego {level.level}{suffix}"
+    text = t("hud.game_level", level=level.level)
+    return f"{text} · {tier_for_level(level.level).name}" if level.boss_level else text
 
 
 def hud_texts(state: GameState) -> dict[str, str]:
@@ -26,7 +27,7 @@ def hud_texts(state: GameState) -> dict[str, str]:
     p = state.player
     return {
         "hp": f"{p.hp}/{p.max_hp}",
-        "level": f"Nivel de jugador {state.experience.level}",
+        "level": t("hud.player_level", level=state.experience.level),
         "game_level": game_level_text(state.game_level),
         "time": format_time(state.elapsed),
         "coins": str(state.run_coins),
@@ -96,10 +97,7 @@ def _draw_boss_bar(screen: pygame.Surface, fight: BossFight, font: pygame.font.F
     screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
 
 
-CHECKPOINT_TEXT = "Punto de guardado"
-
-
 def draw_checkpoint_notice(screen: pygame.Surface, font: pygame.font.Font) -> None:
     """Aviso breve al vencer un jefe, debajo de la barra de nivel."""
-    label = font.render(CHECKPOINT_TEXT, True, pal.ACCENT)
+    label = font.render(t("hud.checkpoint"), True, pal.ACCENT)
     screen.blit(label, label.get_rect(midtop=(screen.get_width() // 2, 96)))

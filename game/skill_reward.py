@@ -13,6 +13,7 @@ import random
 from enum import Enum
 
 from game import config
+from game.i18n import t
 from game.skill_defs import SKILL_LEVEL_EVERY, level_damage_gain
 from game.skills import SkillSlots
 from game.upgrades import CardText
@@ -111,9 +112,10 @@ class SkillReward:
 
     def card(self, option: str) -> CardText:
         if option.startswith(LEARN):
-            d = self.skills.defs[option.removeprefix(LEARN)]
-            return CardText(d.name, d.description, "Habilidad nueva")
+            sid = option.removeprefix(LEARN)
+            return CardText(t(f"skill.{sid}.name"), t(f"skill.{sid}.desc"), t("skill.new"))
         s = self.skills.skill(option.removeprefix(UPGRADE))
         gain = round(100 * level_damage_gain(s.level))
-        extra = s.d.level_text.format(**s.d.per_level)
-        return CardText(s.d.name, f"Nv {s.level} a {s.level + 1} · +{gain} % daño", extra)
+        desc = t("skill.card.level", level=s.level, next=s.level + 1, gain=gain)
+        extra = t(f"skill.{s.id}.level", **s.d.per_level)
+        return CardText(t(f"skill.{s.id}.name"), desc, extra)
