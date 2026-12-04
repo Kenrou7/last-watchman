@@ -6,7 +6,7 @@ import random
 import pygame
 import pytest
 
-from game.audio import configure_mixer
+from game.audio import PygameAudio, SilentAudio, configure_mixer, create_director
 from game.menu import Screen
 from game.music import MusicDirector, MusicInput, active_situations, choose_situation
 from game.music_defs import (
@@ -327,3 +327,21 @@ def test_mixer_uses_a_big_buffer_before_init(monkeypatch: pytest.MonkeyPatch):
     )
     assert calls == [expected]
     assert MUSIC_SETTINGS.mixer_buffer >= 2048
+
+
+@pytest.mark.parametrize(
+    ("mixer", "adapter"), [(None, SilentAudio), ((44100, -16, 2), PygameAudio)]
+)
+def test_director_falls_back_to_silence_without_audio_device(
+    monkeypatch: pytest.MonkeyPatch, mixer: tuple[int, int, int] | None, adapter: type
+):
+    """Sin dispositivo de audio el juego sigue en silencio en vez de fallar."""
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: mixer)
+    assert isinstance(create_director().audio, adapter)
+
+
+def test_silent_audio_accepts_every_call():
+    audio = SilentAudio()
+    audio.play(MUSIC_TRACKS[0])
+    audio.set_volume(0.5)
+    audio.stop()
