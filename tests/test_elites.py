@@ -136,6 +136,20 @@ def test_common_enemy_does_not_heal_when_hitting():
     assert e.hp == 1
 
 
+def test_elite_without_vampiric_does_not_heal_when_hitting():
+    e = elite(ArmoredDef, RegenDef)
+    e.hp = 1
+    drain(e)
+    assert e.hp == 1
+
+
+def test_vampiric_heals_once_alongside_other_affixes():
+    e = elite(ArmoredDef, VampiricDef)
+    e.hp = 1
+    drain(e)
+    assert e.hp == pytest.approx(1 + e.max_hp * effect_of(VampiricDef).heal)
+
+
 # --- Explosivo: aviso antes del daño ---------------------------------------------------
 
 
