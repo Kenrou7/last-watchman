@@ -219,6 +219,91 @@ def test_boss_reward_with_every_skill_only_offers_level_ups():
     assert r.skills.levels["mortar"] == 2
 
 
+def test_boss_reward_without_skill_defs_drops_the_pending_rewards():
+    r = SkillReward(random.Random(0), SkillSlots(defs={}))
+    r.queue()
+    r.queue()
+    r.next_offer()
+    assert not r.choosing and r.pending == 0
+
+
+def test_skill_level_up_without_owned_skills_is_dropped():
+    r = SkillReward(random.Random(0), SkillSlots())
+    r.on_player_level(SKILL_LEVEL_EVERY)
+    r.next_level_offer()
+    assert not r.choosing and r.level_ups == 0
+
+
+def test_skill_level_up_choice_raises_the_skill_and_shows_the_next_one():
+    slots = SkillSlots()
+    slots.learn("coil")
+    r = SkillReward(random.Random(0), slots)
+    r.on_player_level(SKILL_LEVEL_EVERY)
+    r.on_player_level(2 * SKILL_LEVEL_EVERY)
+    r.next_level_offer()
+    assert r.kind is OfferKind.LEVEL and r.offer == [UPGRADE + "coil"]
+    r.choose(0)
+    assert slots.levels["coil"] == 2 and r.level_ups == 1 and r.choosing
+    r.choose(0)
+    assert slots.levels["coil"] == 3 and r.level_ups == 0 and not r.choosing
+
+
+def test_skill_reward_selection_wraps_around():
+    r = reward("coil")
+    assert r.offer is not None
+    n = len(r.offer)
+    r.move_selection(-1)
+    assert r.selected == n - 1
+    r.move_selection(1)
+    assert r.selected == 0
+    r.select(2)
+    assert r.selected == 2
+
+
+def test_skill_reward_selection_without_offer_does_nothing():
+    r = SkillReward(random.Random(0), SkillSlots())
+    r.move_selection(1)
+    assert r.selected == 0
+
+
+def test_skill_reward_choose_without_offer_raises():
+    r = SkillReward(random.Random(0), SkillSlots())
+    with pytest.raises(RuntimeError):
+        r.choose(0)
+
+
+@pytest.mark.parametrize("index", [-1, config.SKILL_REWARD_CHOICES])
+def test_skill_reward_choose_out_of_range_keeps_the_offer(index: int):
+    r = reward("coil")
+    offer = list(r.offer or [])
+    r.choose(index)
+    assert r.offer == offer and r.pending == 1 and r.skills.owned == ["coil"]
+
+
+def test_new_skill_card_shows_its_definition():
+    r = reward("coil")
+    card = r.card(LEARN + "bell")
+    d = SKILL_DEFS["bell"]
+    assert (card.title, card.description, card.level) == (d.name, d.description, "Habilidad nueva")
+
+
+def test_skill_of_a_missing_slot_raises():
+    with pytest.raises(KeyError):
+        SkillSlots().skill("coil")
+
+
+def test_skill_level_below_one_is_rejected():
+    with pytest.raises(ValueError):
+        Skill("coil", level=0)
+
+
+def test_level_up_card_describes_the_offered_upgrade():
+    choices = LevelUpChoices(random.Random(0))
+    uid = next(iter(UPGRADE_DEFS))
+    card = choices.card(uid)
+    assert card.title == UPGRADE_DEFS[uid].name and card.level.startswith("Nivel 1 de")
+
+
 def test_boss_defeat_queues_reward_before_level_up_offer():
     s = GameState(seed=1)
     s._on_boss_defeated(1)
@@ -356,3 +441,18 @@ def test_new_save_never_shows_the_welcome():
     s = GameState(seed=0, store=store)
     s._save_progress()
     assert not welcomed_state(store).welcoming
+
+
+def test_dismiss_welcome_without_welcome_does_not_save():
+    storage = MemoryStorage()
+    s = GameState(seed=0, store=SaveStore(storage))
+    before = storage.text
+    s.dismiss_welcome()
+    assert storage.text == before and not s.welcoming
+
+
+def test_continue_without_saved_progress_starts_a_fresh_run():
+    s = GameState(seed=0, store=SaveStore(MemoryStorage()))
+    s.continue_run()
+    assert s.game_level.level == 1 and s.experience.level == 1
+    assert s.skills.levels == {STARTING_SKILL: 1} and not s.welcoming

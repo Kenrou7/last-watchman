@@ -335,3 +335,11 @@ def test_hold_by_status_slides_knocked_enemy():
     e.knock_back(100, 0, 0.5)
     assert hold_by_status(e, s.obstacles, 0.25)
     assert e.x == pytest.approx(525) and e.knock_left == pytest.approx(0.25)
+
+
+def test_hold_by_status_with_still_knock_keeps_enemy_in_place():
+    s = quiet_state()
+    e = foe(500, 500)
+    e.knock_back(0, 0, 0.5)
+    assert hold_by_status(e, s.obstacles, 0.25)
+    assert (e.x, e.y) == (500, 500) and e.knock_left == pytest.approx(0.25)
