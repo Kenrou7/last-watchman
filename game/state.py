@@ -11,7 +11,7 @@ Acá solo se guarda el estado de la partida y se llama a cada uno.
 import random
 from functools import partial
 
-from game import config
+from game import config, i18n
 from game.boss_fight import BossFight
 from game.boss_patterns import FightContext
 from game.camera import Camera
@@ -251,7 +251,7 @@ class GameState:
         self.restart(self.debug.play_level)
 
     def _menu_options(self) -> list[MenuOption]:
-        options = [MenuOption.PLAY, MenuOption.SHOP]
+        options = [MenuOption.PLAY, MenuOption.SHOP, MenuOption.LANGUAGE]
         return [MenuOption.CONTINUE, *options] if self.has_progress else options
 
     # --- Enemigos (game/horde.py) ----------------------------------------------
@@ -341,6 +341,16 @@ class GameState:
             self.pause_menu.reset()
 
     # --- Música (volumen y silencio, guardados en el perfil) ---------------------
+
+    def apply_language(self, detected: str) -> None:
+        """Activa el idioma guardado; si el jugador nunca eligió, `detected`."""
+        i18n.set_language(self.profile.language or detected)
+
+    def cycle_language(self) -> None:
+        """Selector del menú: pasa al idioma siguiente y lo guarda."""
+        self.profile.language = i18n.next_language(i18n.language())
+        i18n.set_language(self.profile.language)
+        self.store.save(self.profile)
 
     def toggle_mute(self) -> None:
         self.profile.audio.toggle_mute()
