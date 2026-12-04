@@ -2,7 +2,7 @@
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
-(game_level.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
+(game_level.py, level_break.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
 (shop.py, guardada con save.py), punto de guardado y progreso (progress.py),
 habilidades (skills.py, skill_effects.py, skill_reward.py) y menús (menu.py).
 Acá solo se guarda el estado de la partida y se llama a cada uno.
@@ -23,6 +23,7 @@ from game.enemy_attacks import update_enemy_projectiles
 from game.enemy_movement import MoveContext
 from game.game_level import GameLevel
 from game.horde import Horde
+from game.level_break import LevelBreak
 from game.level_up import LevelUpChoices
 from game.loot import Coin
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen, Selection
@@ -40,6 +41,7 @@ from game.skill_effects import SkillContext, SkillField
 from game.skill_reward import SkillReward
 from game.skills import starting_slots
 from game.spawner import Spawner, spawn_position
+from game.wave_defs import LEVEL_BREAK
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
 
@@ -108,6 +110,7 @@ class GameState:
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
         self.game_level = GameLevel(game_level)
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
+        self.level_break = LevelBreak(LEVEL_BREAK)
         self.camera.follow(self.player.x, self.player.y)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
@@ -137,7 +140,9 @@ class GameState:
         self.camera.follow(p.x, p.y)
         self.flow.update(p.x, p.y, dt)
 
-        self.horde.update_spawns(dt, self.game_level, self._spawn_point)
+        self.level_break.tick(dt)
+        if not self.level_break.active:  # durante el corte no aparece nadie, ni el jefe
+            self.horde.update_spawns(dt, self.game_level, self._spawn_point)
         self.horde.tick(dt)
         ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
         self.horde.move(ctx, dt)
@@ -408,15 +413,31 @@ class GameState:
         self.reap_dead()
 
     def reap_dead(self) -> None:
-        """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda."""
+        """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda.
+
+        Al pasar de nivel arranca el corte (game/level_break.py): mueren todos los
+        que quedan, con su botín, y esas muertes ya no cuentan para la cuota.
+        """
         boss = self.boss
-        dead, gems, coins = self.horde.reap(
-            config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
-        )
+        scaling = self.game_level.scaling
+        dead, gems, coins = self.horde.reap(config.GEM_RADIUS, config.COIN_RADIUS, scaling)
         for e in dead:
             self.kills += 1
-            if self.game_level.on_kill(e is boss) and e is boss:
+            if self.level_break.active or not self.game_level.on_kill(e is boss):
+                continue
+            if e is boss:
                 self._on_boss_defeated(self.game_level.level - 1)
+            self.level_break.start(self.game_level.level)
+        if self.level_break.active:
+            dead, more_gems, more_coins = self.horde.clear(
+                config.GEM_RADIUS, config.COIN_RADIUS, scaling
+            )
+            self.kills += len(dead)
+            gems, coins = gems + more_gems, coins + more_coins
+            self.enemy_projectiles = []
+        self._drop(gems, coins)
+
+    def _drop(self, gems: list[Gem], coins: list[Coin]) -> None:
         self.obstacles.settle(gems)
         self.obstacles.settle(coins)
         self.gems.extend(gems)
@@ -438,6 +459,8 @@ class GameState:
     def _update_pickups(self, dt: float) -> None:
         radius = config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
         speed = config.GEM_ATTRACT_SPEED
+        if self.level_break.active:  # imán global: el botín del corte vuela al jugador
+            radius, speed = float("inf"), self.level_break.spec.magnet_speed
         self.gems, xp = collect_pickups(self.gems, config.MAX_GEMS, self.player, radius, speed, dt)
         if xp:
             self.experience.add(xp)

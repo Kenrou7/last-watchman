@@ -16,7 +16,7 @@ Un sereno de época recorre una necrópolis en ruinas; la luz de su farol es lo 
 
 Hay tres niveles distintos:
 
-- **Nivel de juego** (arriba al centro, con su barra): qué tan adentro de la necrópolis estás. Sube al matar la cuota de enemigos del nivel, que crece con cada nivel. Define qué enemigos salen (arqueros desde el 3, lobos desde el 6, gólems desde el 8), cada cuánto y qué tan fuertes son (vida, daño y velocidad, con tope). Los niveles múltiplos de 10 son de jefe: no se pasan hasta matarlo.
+- **Nivel de juego** (arriba al centro, con su barra): qué tan adentro de la necrópolis estás. Sube al matar la cuota de enemigos del nivel: 7 kills en los niveles 1 a 10, 14 en el 11 a 20, y así (+7 cada 10 niveles). Cada nivel trae una cantidad fija de enemigos (la cuota más un margen); al completarlo mueren los que quedan, el botín vuela hacia el jugador y aparece el cartel "Nivel N" antes del siguiente. Define qué enemigos salen (arqueros desde el 3, lobos desde el 6, gólems desde el 8), cada cuánto y qué tan fuertes son (vida, daño y velocidad, con tope). Los niveles múltiplos de 10 son de jefe: no se pasan hasta matarlo.
 - **Nivel de jugador** (arriba a la derecha, barra de XP): sube juntando almas y da a elegir mejoras.
 - **Nivel de cada mejora**: cuántas veces se eligió.
 

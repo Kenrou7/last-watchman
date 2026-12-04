@@ -46,14 +46,36 @@ class WaveDef:
 
 @dataclass(frozen=True)
 class QuotaDef:
-    """Kills para pasar el nivel n: round(base * growth ** (n - 1))."""
+    """Cuota de kills y enemigos por nivel, fija dentro de cada tramo de niveles.
 
-    base: float
-    growth: float
+    per_tier:      kills que suma cada tramo (tramo 1 → per_tier, tramo 2 → 2 × per_tier…)
+    tier_size:     niveles por tramo
+    enemy_margin:  enemigos que aparecen en el nivel = cuota × margen (redondeado hacia arriba)
+    """
+
+    per_tier: int
+    tier_size: int
+    enemy_margin: float
 
     def __post_init__(self) -> None:
-        require(self.base >= 1, "cuota", "base debe ser >= 1")
-        require(self.growth >= 1, "cuota", "growth debe ser >= 1")
+        require(self.per_tier >= 1, "cuota", "per_tier debe ser >= 1")
+        require(self.tier_size >= 1, "cuota", "tier_size debe ser >= 1")
+        require(self.enemy_margin >= 1, "cuota", "enemy_margin debe ser >= 1")
+
+
+@dataclass(frozen=True)
+class LevelBreakDef:
+    """Corte al pasar de nivel: mueren los que quedan, el botín vuela al jugador y cartel.
+
+    duration:      s del cartel "Nivel N" sin enemigos antes de arrancar el nivel siguiente
+    magnet_speed:  px/s a los que gemas y monedas van solas hacia el jugador durante el corte
+    """
+
+    duration: float
+    magnet_speed: float
+
+    def __post_init__(self) -> None:
+        require_positive("corte de nivel", duration=self.duration, magnet_speed=self.magnet_speed)
 
 
 @dataclass(frozen=True)
@@ -113,7 +135,9 @@ WAVES: list[WaveDef] = [
 ENDLESS_INTERVAL_FACTOR = 0.93  # el intervalo se multiplica por esto en cada nivel extra
 MIN_SPAWN_INTERVAL = 0.08
 
-QUOTA = QuotaDef(base=10, growth=1.2)
+QUOTA = QuotaDef(per_tier=7, tier_size=10, enemy_margin=1.4)
+
+LEVEL_BREAK = LevelBreakDef(duration=1.5, magnet_speed=1400.0)
 
 SCALING = ScalingDef(
     hp_per_level=0.12,

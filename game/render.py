@@ -24,6 +24,7 @@ from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
 from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
+from game.render_level_break import draw_level_break
 from game.render_menus import (
     Fonts,
     draw_confirm_new,
@@ -124,10 +125,7 @@ class Renderer:
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         draw_skill_hud(screen, state.skills, self.font)
-        if state.boss_fight is not None:
-            draw_boss_intro(screen, state.boss_fight, self.mid_font)
-        if state.checkpoint_notice > 0:
-            draw_checkpoint_notice(screen, self.mid_font)
+        self._draw_notices(screen, state)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
@@ -139,6 +137,16 @@ class Renderer:
             draw_welcome(screen, state, self.fonts)
         elif state.choosing:
             self._draw_upgrade_choice(screen, state)
+
+    def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
+        """Avisos sobre el mundo: jefe, corte de nivel y punto de guardado."""
+        if state.boss_fight is not None:
+            draw_boss_intro(screen, state.boss_fight, self.mid_font)
+        if state.level_break.active:
+            center = state.camera.world_to_screen(state.player.x, state.player.y)
+            draw_level_break(screen, state.level_break, center, self.big_font)
+        if state.checkpoint_notice > 0:
+            draw_checkpoint_notice(screen, self.mid_font)
 
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_ground(screen, state)
