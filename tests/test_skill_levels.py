@@ -283,8 +283,8 @@ def test_skill_reward_choose_out_of_range_keeps_the_offer(index: int):
 def test_new_skill_card_shows_its_definition():
     r = reward("coil")
     card = r.card(LEARN + "bell")
-    d = SKILL_DEFS["bell"]
-    assert (card.title, card.description, card.level) == (d.name, d.description, "Habilidad nueva")
+    expected = (i18n.t("skill.bell.name"), i18n.t("skill.bell.desc"), "Habilidad nueva")
+    assert (card.title, card.description, card.level) == expected
 
 
 def test_skill_of_a_missing_slot_raises():
@@ -301,7 +301,7 @@ def test_level_up_card_describes_the_offered_upgrade():
     choices = LevelUpChoices(random.Random(0))
     uid = next(iter(UPGRADE_DEFS))
     card = choices.card(uid)
-    assert card.title == UPGRADE_DEFS[uid].name and card.level.startswith("Nivel 1 de")
+    assert card.title == i18n.t(f"upgrade.{uid}.name") and card.level.startswith("Nivel 1 de")
 
 
 def test_boss_defeat_queues_reward_before_level_up_offer():
