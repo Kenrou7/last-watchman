@@ -119,3 +119,4 @@ BOSS_BAR_FG: Color = SPECTRAL
 LEVEL_BAR_BG: Color = STONE_DARK  # nivel de juego: qué tan adentro de la necrópolis
 LEVEL_BAR_FG: Color = BONE
 MAP_BORDER: Color = STONE_DARK
+HURT_VIGNETTE: Color = (150, 14, 18)  # borde de la pantalla al recibir un golpe

@@ -5,7 +5,13 @@ import asyncio
 import pygame
 
 from game import config
-from game.audio import configure_mixer, create_director, music_input
+from game.audio import (
+    configure_mixer,
+    create_director,
+    create_effects,
+    music_input,
+    play_effects,
+)
 from game.controls import handle_event
 from game.debug import DebugState, current_host, debug_allowed
 from game.i18n import detect_language, t
@@ -29,6 +35,7 @@ async def run(max_frames: int | None = None) -> GameState:
         state.show_menu()
         renderer = Renderer()
         music = create_director()
+        effects = create_effects()
         caption = ""
 
         while state.running:
@@ -38,6 +45,7 @@ async def run(max_frames: int | None = None) -> GameState:
             move = direction_from_keys(pygame.key.get_pressed())
             state.update(dt, move)
             music.update(dt, music_input(state))
+            play_effects(effects, state)
             if caption != (caption := t("game.title")):  # al elegir otro idioma en el menú
                 pygame.display.set_caption(caption)
             renderer.draw(screen, state)
