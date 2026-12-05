@@ -1,5 +1,6 @@
 """Dibujado de menú de inicio, pausa y Game over. No modifica el estado."""
 
+import math
 from dataclasses import dataclass
 
 import pygame
@@ -47,6 +48,8 @@ def volume_label(audio: AudioSettings) -> str:
 def pause_labels(state: GameState) -> dict[PauseOption, str]:
     return {
         PauseOption.RESUME: t("pause.resume"),
+        PauseOption.UPGRADES: t("pause.upgrades", count=state.pending_count),
+        PauseOption.SHOP: t("pause.shop"),
         PauseOption.VOLUME: volume_label(state.profile.audio),
         PauseOption.MENU: t("pause.menu"),
     }
@@ -134,10 +137,17 @@ def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
 
 
+def countdown_text(state: GameState) -> str:
+    """ "Reiniciando en 3…": segundos enteros que faltan, sin bajar de 1."""
+    return t("game_over.countdown", seconds=max(1, math.ceil(state.restart_timer)))
+
+
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
+    """ "Caíste": resumen y cuenta hasta reiniciar solo desde el punto de guardado."""
     cx, cy = screen.get_rect().center
-    _blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 150))
-    y = cy - 80
+    _blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 190))
+    _blit_center(screen, _text(fonts.mid, countdown_text(state)), (cx, cy - 130))
+    y = cy - 70
     for line in summary_lines(state):
         _blit_center(screen, _text(fonts.mid, line), (cx, y))
         y += 44

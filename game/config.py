@@ -72,6 +72,7 @@ MAX_COINS = 100  # si hay más en el piso, se fusionan como las gemas
 SAVE_KEY = "survivor_save_v1"  # clave de localStorage en el navegador
 SAVE_FILE = "save.json"  # archivo en desktop, relativo a donde se corre el juego
 CHECKPOINT_NOTICE_TIME = 2.5  # s que se ve "Punto de guardado" al vencer un jefe
+RESTART_DELAY = 3.0  # s del aviso "Caíste" antes de reiniciar solo desde el punto de guardado
 
 # Tienda de mejoras permanentes (definiciones en game/shop_defs.py)
 SHOP_ROW_W = 640

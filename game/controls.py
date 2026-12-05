@@ -132,6 +132,7 @@ def _handle_main_menu(state: GameState, event: pygame.event.Event) -> None:
 
 
 def _handle_game_over(state: GameState, event: pygame.event.Event) -> None:
+    """ "Caíste": durante la cuenta, Esc va al menú, T a la tienda y R/Enter sigue ya."""
     if _is_key(event, SHOP_KEYS):
         state.open_shop()
     elif _is_key(event, MENU_KEYS):
@@ -158,15 +159,15 @@ def _handle_confirm_new(state: GameState, event: pygame.event.Event) -> None:
 
 
 def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
-    if state.paused:
+    if state.choosing:
+        _handle_choice(state, event)
+    elif state.paused:
         _handle_pause(state, event)
     elif state.welcoming:
         if _is_key(event, CONFIRM_KEYS) or (
             event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
         ):
             state.dismiss_welcome()
-    elif state.choosing:
-        _handle_choice(state, event)
     elif _is_key(event, PAUSE_KEYS):
         state.toggle_pause()
     elif _is_key(event, SKILL_KEYS):
@@ -191,6 +192,9 @@ def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
     offer = menu.offer
     if offer is None:
         return
+    if _is_key(event, PAUSE_KEYS):  # vuelve a la pausa: lo que falta queda pendiente
+        state.close_pending()
+        return
     if _is_key(event, CHOICE_KEYS):
         state.choose(CHOICE_KEYS[event.key])
         return
@@ -204,7 +208,7 @@ def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
 def _handle_shop(state: GameState, event: pygame.event.Event) -> None:
     shop = state.shop
     if _is_key(event, SHOP_BACK_KEYS):
-        state.show_menu()
+        state.close_shop()
     elif _is_key(event, SHOP_BUY_KEYS) and SHOP_BUY_KEYS[event.key] < len(shop.items):
         shop.select(SHOP_BUY_KEYS[event.key])
         state.buy_permanent(shop.current)
@@ -225,6 +229,8 @@ _CONFIRM_ACTIONS: dict[ConfirmOption, Callable[[GameState], None]] = {
 }
 _PAUSE_ACTIONS: dict[PauseOption, Callable[[GameState], None]] = {
     PauseOption.RESUME: GameState.toggle_pause,
+    PauseOption.UPGRADES: GameState.open_pending,
+    PauseOption.SHOP: GameState.open_run_shop,
     PauseOption.VOLUME: GameState.cycle_volume,
     PauseOption.MENU: GameState.abandon_run,
 }
