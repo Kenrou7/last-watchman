@@ -14,6 +14,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from game import config, wave_defs
+from game.blessing_defs import BLESSING_DEFS
+from game.blessings import Blessings
 from game.level_up import LevelUpChoices
 from game.player import Player
 from game.skill_defs import SKILL_DEFS, STARTING_SKILL, SkillDef
@@ -67,6 +69,8 @@ class RunProgress:
     skill_rewards: int = 0
     skill_level_ups: int = 0
     welcome_bosses: int | None = None
+    blessings: tuple[str, ...] = ()  # bendiciones del farol elegidas (se repiten)
+    blessing_choices: int = 0  # bendiciones ganadas todavía sin elegir
 
     def validate(
         self,
@@ -96,6 +100,9 @@ class RunProgress:
         if self.welcome_bosses is not None:
             _require_int(owner, "welcome_bosses", self.welcome_bosses, minimum=0)
         validate_skills(owner, self.skills)
+        for bid in self.blessings:
+            require_known(owner, "bendición", bid, BLESSING_DEFS)
+        _require_int(owner, "blessing_choices", self.blessing_choices, minimum=0)
 
     def __post_init__(self) -> None:
         self.validate()
@@ -129,12 +136,13 @@ def apply_upgrade_levels(
             apply_upgrade(uid, player, mods, into, defs)
 
 
-def snapshot(
+def snapshot(  # noqa: PLR0913, PLR0917 - cada parte de la partida que guarda el progreso
     experience: Experience,
     choices: LevelUpChoices,
     weapons: list[Weapon],
     skills: SkillSlots,
     reward: SkillReward,
+    blessings: Blessings,
     welcome_bosses: int | None = None,
 ) -> RunProgress:
     """El progreso del jugador en este momento de la partida."""
@@ -148,6 +156,8 @@ def snapshot(
         skill_rewards=reward.pending,
         skill_level_ups=reward.level_ups,
         welcome_bosses=welcome_bosses,
+        blessings=tuple(blessings.owned),
+        blessing_choices=blessings.pending,
     )
 
 
@@ -158,11 +168,12 @@ def restore(  # noqa: PLR0913, PLR0917 - cada parte de la partida que guarda el 
     choices: LevelUpChoices,
     skills: SkillSlots,
     reward: SkillReward,
+    blessings: Blessings,
 ) -> list[Weapon]:
     """Aplica el progreso a una partida recién creada y devuelve sus armas.
 
     Va después de las mejoras permanentes. Termina con vida llena y las
-    habilidades listas para usar.
+    habilidades listas para usar. Las bendiciones se vuelven a aplicar, como las mejoras.
     """
     experience.level, experience.xp = progress.player_level, progress.xp
     apply_upgrade_levels(progress.upgrades, player, choices.mods, choices.levels, choices.defs)
@@ -170,5 +181,7 @@ def restore(  # noqa: PLR0913, PLR0917 - cada parte de la partida que guarda el 
     skills.reset(progress.skills)
     reward.pending = progress.skill_rewards
     reward.level_ups = progress.skill_level_ups
+    blessings.restore(progress.blessings, player, choices.mods)
+    blessings.pending = progress.blessing_choices
     player.hp = player.max_hp
     return [create_weapon(wid) for wid in progress.weapons]

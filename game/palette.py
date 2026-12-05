@@ -119,3 +119,7 @@ BOSS_BAR_FG: Color = SPECTRAL
 LEVEL_BAR_BG: Color = STONE_DARK  # nivel de juego: qué tan adentro de la necrópolis
 LEVEL_BAR_FG: Color = BONE
 MAP_BORDER: Color = STONE_DARK
+# Historia de los jefes (game/render_story.py)
+LANTERN_UNLIT: Color = (58, 60, 74)  # gran farol todavía apagado
+DAWN: Color = (56, 26, 14)  # se suma al fondo: el alba del final y del menú completado
+PAGE: Color = (44, 40, 52)  # papel del libro de guardia, a la luz del farol

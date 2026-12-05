@@ -137,6 +137,34 @@ def _handle_intro(state: GameState, event: pygame.event.Event) -> None:
         state.skip_intro()
 
 
+def _handle_finale(state: GameState, event: pygame.event.Event) -> None:
+    """Cualquier tecla o clic saltea el final: la partida sigue."""
+    if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+        state.skip_finale()
+
+
+def _handle_book(state: GameState, event: pygame.event.Event) -> None:
+    """Libro de guardia: flechas hojean, clic pasa a la siguiente, Esc vuelve al menú."""
+    if _is_key(event, MENU_KEYS):
+        state.show_menu()
+    elif event.type == pygame.KEYDOWN and event.key in PREV_KEYS:
+        state.book.move_selection(-1)
+    elif (
+        event.type == pygame.KEYDOWN
+        and event.key in NEXT_KEYS
+        or event.type == pygame.MOUSEBUTTONDOWN
+        and event.button == 1
+    ):
+        state.book.move_selection(1)
+
+
+def _is_dismiss(event: pygame.event.Event) -> bool:
+    """Enter, Espacio o clic izquierdo: cierra un cartel (bienvenida, página del libro)."""
+    return _is_key(event, CONFIRM_KEYS) or (
+        event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+    )
+
+
 def _handle_game_over(state: GameState, event: pygame.event.Event) -> None:
     if _is_key(event, SHOP_KEYS):
         state.open_shop()
@@ -167,10 +195,11 @@ def _handle_playing(state: GameState, event: pygame.event.Event) -> None:
     if state.paused:
         _handle_pause(state, event)
     elif state.welcoming:
-        if _is_key(event, CONFIRM_KEYS) or (
-            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
-        ):
+        if _is_dismiss(event):
             state.dismiss_welcome()
+    elif state.reading:
+        if _is_dismiss(event):
+            state.close_page()
     elif state.choosing:
         _handle_choice(state, event)
     elif _is_key(event, PAUSE_KEYS):
@@ -224,6 +253,7 @@ _MENU_ACTIONS: dict[MenuOption, Callable[[GameState], None]] = {
     MenuOption.PLAY: GameState.play,
     MenuOption.SHOP: GameState.open_shop,
     MenuOption.STORY: GameState.show_intro,
+    MenuOption.BOOK: GameState.open_book,
     MenuOption.LANGUAGE: GameState.cycle_language,
 }
 _CONFIRM_ACTIONS: dict[ConfirmOption, Callable[[GameState], None]] = {
@@ -243,4 +273,6 @@ _HANDLERS: dict[Screen, Callable[[GameState, pygame.event.Event], None]] = {
     Screen.SHOP: _handle_shop,
     Screen.CONFIRM_NEW: _handle_confirm_new,
     Screen.INTRO: _handle_intro,
+    Screen.BOOK: _handle_book,
+    Screen.FINALE: _handle_finale,
 }

@@ -232,6 +232,8 @@ def commons_spawned_in(s: GameState, seconds: float) -> int:
     for _ in range(int(seconds / DT)):
         if s.choosing:  # subir de nivel congela la partida hasta elegir
             s.choose(0)
+        if s.reading:  # la página del libro de guardia también (carta 44)
+            s.close_page()
         s.update(DT)
     return s.horde.spawned - before
 

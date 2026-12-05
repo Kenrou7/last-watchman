@@ -307,10 +307,14 @@ def test_level_up_card_describes_the_offered_upgrade():
 def test_boss_defeat_queues_reward_before_level_up_offer():
     s = GameState(seed=1)
     s._on_boss_defeated(1)
+    s.chronicle.animation = 0.0  # la recompensa sale después de la animación de victoria
     s.experience.add(s.experience.needed - s.experience.xp)
     s.update(1 / 60)
     assert s.skill_reward.choosing and s.active_offer is s.skill_reward
     s.choose(0)
+    s.update(1 / 60)
+    assert s.reading  # después, la página del libro de guardia (carta 44)
+    s.close_page()
     s.update(1 / 60)
     assert s.upgrades.choosing
 
@@ -415,7 +419,7 @@ def test_v2_save_migrates_all_the_way_with_skills():
     del v2["audio"]
     data = parse(json.dumps(v2))
     assert data.progress is not None and len(data.progress.skills) == 2
-    assert json.loads(dump(data))["version"] == SAVE_VERSION == 6
+    assert json.loads(dump(data))["version"] == SAVE_VERSION == 7
 
 
 def welcomed_state(store: SaveStore) -> GameState:

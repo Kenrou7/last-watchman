@@ -25,6 +25,7 @@ class Player:
         self.regen = 0.0  # vida por segundo (mejora Regeneración)
         self._regen_carry = 0.0  # fracción de vida acumulada: hp es entero
         self.armor = 0.0  # fracción del daño que se descarta (mejora Armadura)
+        self.damage_taken = 1.0  # multiplicador del daño recibido (bendición del farol)
         self.god = False  # modo debug (game/debug.py): no recibe daño de nada
 
     @property
@@ -59,13 +60,13 @@ class Player:
         self.hp = min(self.max_hp, self.hp + amount)
 
     def take_damage(self, amount: int) -> bool:
-        """Aplica daño (reducido por la armadura, mínimo 1) si no está invulnerable.
+        """Aplica daño (reducido por armadura y bendiciones, mínimo 1) si no está invulnerable.
 
         Devuelve True si lo recibió.
         """
         if self.god or self.invulnerable_for > 0 or not self.alive:
             return False
-        reduced = max(1, round(amount * (1 - self.armor)))
+        reduced = max(1, round(amount * (1 - self.armor) * self.damage_taken))
         self.hp = max(0, self.hp - reduced)
         self.invulnerable_for = self.invulnerability
         return True

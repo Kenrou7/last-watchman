@@ -157,4 +157,100 @@ STRINGS: dict[str, str] = {
     "boss.place.ossuary": "del osario",
     "boss.place.tombstones": "de las lápidas",
     "boss.place.mausoleum": "del mausoleo",
+    # Recompensas de historia de los jefes (game/chronicle.py, canon en docs/historia.md)
+    "menu.book": "Libro de guardia",
+    "menu.record": "Récord: nivel {level}",
+    "menu.dawn": "El alba volvió. La ronda sigue",
+    "story.lantern": "Se encendió un gran farol ({lit} de {total})",
+    "book.title": "Libro de guardia",
+    "book.page_title": "Libro de guardia · nivel {level}",
+    "book.position": "Página {index} de {total}",
+    "book.hint": "Flechas: hojear · clic: siguiente · Esc: volver",
+    "book.page_hint": "Enter, Espacio o clic para seguir",
+    "book.heart": "Una mitad del corazón de la necrópolis ({halves} de {total})",
+    "book.blank": (
+        "Las páginas siguientes están manchadas de niebla.\n"
+        "Apenas se lee una palabra, al pie: más abajo."
+    ),
+    "book.page.10": (
+        "Anselmo Ruiz, sereno, 1851.\n"
+        "Esta noche crucé la verja del camposanto. Los muertos no duermen: caminan en fila, "
+        "como si alguien los llamara desde abajo.\n"
+        "Mañana sigo la fila."
+    ),
+    "book.page.20": (
+        "Anselmo Ruiz.\n"
+        "La fila baja hacia las criptas. Ahí la niebla es más espesa y el farol pesa el doble.\n"
+        "Oigo una campana que nadie toca. Voy a buscarla."
+    ),
+    "book.page.30": (
+        "Tomás Ibarra, sereno, 1863.\n"
+        "Encontré este libro junto a un farol apagado. De Anselmo, ni la gorra. Sigo sus pasos.\n"
+        "Las lápidas de más adentro tienen fechas que todavía no llegaron."
+    ),
+    "book.page.40": (
+        "Tomás Ibarra.\n"
+        "Los custodios no tienen cara. Guardan algo que late bajo la tierra, despacio, "
+        "como un corazón dormido. Cada latido apaga un farol del pueblo.\n"
+        "Si hay faroles abajo, también se pueden encender."
+    ),
+    "book.page.50": (
+        "Tomás Ibarra.\n"
+        "Encendí el gran farol de la plaza de los muertos. Por un rato, todos callaron.\n"
+        "La luz se puede devolver. Pero hay más faroles, y están más hondo."
+    ),
+    "book.page.60": (
+        "Ramón Quiroga, sereno, 1878.\n"
+        "Los de antes no eran tontos: eran pocos. Traje aceite para tres noches.\n"
+        "Abajo no hay noches. Hay una sola, larga, que no termina."
+    ),
+    "book.page.70": (
+        "Ramón Quiroga.\n"
+        "Un barón de túnica me habló. La necrópolis no roba por hambre: roba por miedo. "
+        "Teme el día en que nadie la recuerde, y guardó el alba para no morir del todo.\n"
+        "Dijo que su corazón no está entero."
+    ),
+    "book.page.80": (
+        "Ramón Quiroga.\n"
+        "Es cierto. El corazón está partido en dos, y dos Divinidades guardan las mitades.\n"
+        "Quien junte las dos devuelve el alba. Yo no llego. Alguien tendrá que llegar."
+    ),
+    "book.page.90": (
+        "Ramón Quiroga.\n"
+        "Se me acaba el aceite. Dejo el libro donde lo encontré, abierto.\n"
+        "Al que venga: no apagues el farol para descansar. Ahí te esperan."
+    ),
+    "book.page.100": (
+        "Sin firma.\n"
+        "Si leés esto, sos el último. Los de antes no volvimos, pero la luz que dejamos "
+        "sigue acá: tomala.\n"
+        "Lo que viene ya no es un custodio. Es un rey, y sabe tu nombre."
+    ),
+    "blessing.title": "Bendición del farol",
+    "blessing.hint": "Elegí una, dura toda la partida: clic, 1/2/3 o flechas + Enter",
+    "blessing.card": "Bendición",
+    "blessing.card_owned": "Bendición · ya la tenés x{count}",
+    "blessing.steady_flame.name": "La llama no tiembla",
+    "blessing.steady_flame.desc": "{percent} % menos de daño recibido",
+    "blessing.noon_glow.name": "El mediodía en la mano",
+    "blessing.noon_glow.desc": "+{percent} % de daño",
+    "blessing.quick_hours.name": "Horas ligeras",
+    "blessing.quick_hours.desc": "+{percent} % de cadencia de disparo",
+    "blessing.night_round.name": "Paso de ronda",
+    "blessing.night_round.desc": "+{percent} % de velocidad",
+    "blessing.long_vigil.name": "Vela larga",
+    "blessing.long_vigil.desc": "Recuperás {value:.0f} de vida por segundo",
+    "blessing.calling_light.name": "Luz que llama",
+    "blessing.calling_light.desc": "+{percent} % de radio para juntar gemas y monedas",
+    # Final (nivel 1000): game/intro.py → FINALE
+    "finale.1": "Las dos mitades del corazón laten juntas en tus manos.\nLa necrópolis calla.",
+    "finale.2": "Por una grieta del cielo entra una luz gris, después rosa.\nEl alba vuelve.",
+    "finale.3": (
+        "En el libro de guardia, por fin, un sereno escribe una palabra que nadie había escrito:\n"
+        "volví."
+    ),
+    "finale.4": (
+        "Pero la niebla no olvida.\nMientras quede un muerto en pie, el sereno sigue su ronda."
+    ),
+    "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
 }

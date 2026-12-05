@@ -36,6 +36,21 @@ def wrap_lines(text: str, max_width: int, measure: Callable[[str], int]) -> list
     return lines
 
 
+def text_block(
+    font: pygame.font.Font, text: str, width: int, color: pal.Color = pal.TEXT
+) -> pygame.Surface:
+    """El texto cortado en líneas de hasta `width` px, centradas, en una superficie con alfa."""
+    lines = wrap_lines(text, width, lambda s: font.size(s)[0])
+    rendered = [font.render(line, True, color) for line in lines]
+    height = sum(r.get_height() for r in rendered) + LINE_GAP * (len(rendered) - 1)
+    surf = pygame.Surface((width, height), pygame.SRCALPHA)
+    y = 0
+    for r in rendered:
+        surf.blit(r, r.get_rect(midtop=(width // 2, y)))
+        y += r.get_height() + LINE_GAP
+    return surf
+
+
 class IntroRenderer:
     def __init__(self, font: pygame.font.Font, hint_font: pygame.font.Font) -> None:
         self.font = font
@@ -45,15 +60,7 @@ class IntroRenderer:
     def _frame_surface(self, key: str, width: int) -> pygame.Surface:
         cache_key = (language(), key)
         if cache_key not in self._cache:
-            lines = wrap_lines(t(key), width, lambda s: self.font.size(s)[0])
-            rendered = [self.font.render(line, True, pal.TEXT) for line in lines]
-            height = sum(r.get_height() for r in rendered) + LINE_GAP * (len(rendered) - 1)
-            surf = pygame.Surface((width, height), pygame.SRCALPHA)
-            y = 0
-            for r in rendered:
-                surf.blit(r, r.get_rect(midtop=(width // 2, y)))
-                y += r.get_height() + LINE_GAP
-            self._cache[cache_key] = surf
+            self._cache[cache_key] = text_block(self.font, t(key), width)
         return self._cache[cache_key]
 
     def draw(self, screen: pygame.Surface, intro: Intro) -> None:

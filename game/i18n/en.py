@@ -157,4 +157,108 @@ STRINGS: dict[str, str] = {
     "boss.place.ossuary": "of the Ossuary",
     "boss.place.tombstones": "of the Tombstones",
     "boss.place.mausoleum": "of the Mausoleum",
+    # Story rewards from bosses (game/chronicle.py, canon in docs/historia.md)
+    "menu.book": "The Watch Book",
+    "menu.record": "Record: level {level}",
+    "menu.dawn": "The dawn is back. The watch goes on",
+    "story.lantern": "A great lantern is lit ({lit} of {total})",
+    "book.title": "The Watch Book",
+    "book.page_title": "The Watch Book · level {level}",
+    "book.position": "Page {index} of {total}",
+    "book.hint": "Arrows: turn pages · click: next · Esc: back",
+    "book.page_hint": "Enter, Space or click to go on",
+    "book.heart": "One half of the heart of the necropolis ({halves} of {total})",
+    "book.blank": (
+        "The next pages are stained with mist.\nOnly one word can be read, at the bottom: deeper."
+    ),
+    "book.page.10": (
+        "Anselmo Ruiz, watchman, 1851.\n"
+        "Tonight I crossed the graveyard gate. The dead do not sleep: they walk in a line, "
+        "as if someone were calling them from below.\n"
+        "Tomorrow I follow the line."
+    ),
+    "book.page.20": (
+        "Anselmo Ruiz.\n"
+        "The line goes down to the crypts. The mist is thicker there, "
+        "and the lantern weighs twice as much.\n"
+        "I hear a bell that no one rings. I will look for it."
+    ),
+    "book.page.30": (
+        "Tomás Ibarra, watchman, 1863.\n"
+        "I found this book beside a dead lantern. Of Anselmo, not even his cap. "
+        "I follow his steps.\n"
+        "The deeper tombstones bear dates that have not come yet."
+    ),
+    "book.page.40": (
+        "Tomás Ibarra.\n"
+        "The keepers have no faces. They guard something that beats under the earth, slowly, "
+        "like a sleeping heart. Each beat puts out a lamp in town.\n"
+        "If there are lanterns below, they can be lit too."
+    ),
+    "book.page.50": (
+        "Tomás Ibarra.\n"
+        "I lit the great lantern in the square of the dead. For a while, they all fell silent.\n"
+        "Light can be given back. But there are more lanterns, and they lie deeper."
+    ),
+    "book.page.60": (
+        "Ramón Quiroga, watchman, 1878.\n"
+        "The ones before me were not fools: they were few. I brought oil for three nights.\n"
+        "Down here there are no nights. There is only one, long, and it never ends."
+    ),
+    "book.page.70": (
+        "Ramón Quiroga.\n"
+        "A robed baron spoke to me. The necropolis does not steal out of hunger, but out of fear. "
+        "It dreads the day no one remembers it, and it kept the dawn so as not to die "
+        "entirely.\n"
+        "He said its heart is not whole."
+    ),
+    "book.page.80": (
+        "Ramón Quiroga.\n"
+        "It is true. The heart is split in two, and two Divinities guard the halves.\n"
+        "Whoever joins them brings back the dawn. I will not make it. Someone will have to."
+    ),
+    "book.page.90": (
+        "Ramón Quiroga.\n"
+        "My oil is running out. I leave the book where I found it, open.\n"
+        "To whoever comes next: do not put out the lantern to rest. That is when they come."
+    ),
+    "book.page.100": (
+        "Unsigned.\n"
+        "If you read this, you are the last. We who came before did not return, "
+        "but the light we left is still here: take it.\n"
+        "What comes next is no keeper. It is a king, and it knows your name."
+    ),
+    "blessing.title": "Blessing of the Lantern",
+    "blessing.hint": "Pick one, it lasts the whole run: click, 1/2/3 or arrows + Enter",
+    "blessing.card": "Blessing",
+    "blessing.card_owned": "Blessing · you have it x{count}",
+    "blessing.steady_flame.name": "The Flame Holds Still",
+    "blessing.steady_flame.desc": "{percent}% less damage taken",
+    "blessing.noon_glow.name": "Noon in Hand",
+    "blessing.noon_glow.desc": "+{percent}% damage",
+    "blessing.quick_hours.name": "Light Hours",
+    "blessing.quick_hours.desc": "+{percent}% fire rate",
+    "blessing.night_round.name": "The Night Round",
+    "blessing.night_round.desc": "+{percent}% speed",
+    "blessing.long_vigil.name": "Long Vigil",
+    "blessing.long_vigil.desc": "Recover {value:.0f} health per second",
+    "blessing.calling_light.name": "The Calling Light",
+    "blessing.calling_light.desc": "+{percent}% radius to gather gems and coins",
+    # Ending (level 1000): game/intro.py → FINALE
+    "finale.1": (
+        "Both halves of the heart beat together in your hands.\nThe necropolis falls silent."
+    ),
+    "finale.2": (
+        "Through a crack in the sky comes a grey light, then a pink one.\nThe dawn returns."
+    ),
+    "finale.3": (
+        "In the watch book, at last, a watchman writes a word no one had written before:\nreturned."
+    ),
+    "finale.4": (
+        "But the mist does not forget.\n"
+        "While one dead man still stands, the watchman keeps his round."
+    ),
+    "finale.credits": (
+        "The Last Watchman\nMade with Python and Pygame\nThank you for keeping the watch"
+    ),
 }

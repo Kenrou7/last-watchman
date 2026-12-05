@@ -37,8 +37,16 @@ def menu_labels(state: GameState) -> dict[MenuOption, str]:
         MenuOption.PLAY: _play_label(state),
         MenuOption.SHOP: t("menu.shop"),
         MenuOption.STORY: t("menu.story"),
+        MenuOption.BOOK: t("menu.book"),
         MenuOption.LANGUAGE: t("menu.language", name=t("language.name")),
     }
+
+
+def menu_status(state: GameState) -> str:
+    """Monedas y, si ya pasó del nivel 1, el récord: "Monedas: 120 · Récord: nivel 37"."""
+    coins = t("menu.coins", coins=compact(state.total_coins))
+    best = state.profile.best_level
+    return coins if best <= 1 else f"{coins} · {t('menu.record', level=best)}"
 
 
 def volume_label(audio: AudioSettings) -> str:
@@ -120,12 +128,13 @@ def draw_main_menu(
     labels = menu_labels(state)
     buttons = _draw_buttons(screen, state.main_menu, labels, fonts, main_menu_rects)
     title = fonts.big.render(t("game.title"), True, pal.ACCENT)
-    title_y = buttons.top - 120
+    title_y = buttons.top - 106  # arriba queda lugar para la fila de grandes faroles
     _blit_center(screen, title, (cx, title_y))
     _blit_center(screen, hero, (cx, title_y - title.get_height() // 2 - hero.get_height() // 2))
-    subtitle = fonts.small.render(t("game.subtitle"), True, pal.TEXT_DIM)
+    subtitle_key = "menu.dawn" if state.profile.completed else "game.subtitle"
+    subtitle = fonts.small.render(t(subtitle_key), True, pal.TEXT_DIM)
     _blit_center(screen, subtitle, (cx, title_y + 50))
-    coins = fonts.small.render(t("menu.coins", coins=compact(state.total_coins)), True, pal.GOLD)
+    coins = fonts.small.render(menu_status(state), True, pal.GOLD)
     _blit_center(screen, coins, (cx, buttons.top - 30))
     _blit_center(screen, _text(fonts.small, t("menu.hint")), (cx, buttons.bottom + 40))
     _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
