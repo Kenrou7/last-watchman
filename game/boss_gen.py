@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from game import boss_defs, wave_defs
 from game.boss_defs import BossTierDef
+from game.boss_looks import BossLook, look_for_level
 from game.i18n import t
 from game.palette import Color
 from game.waves import is_boss_level, wave_for_level
@@ -20,6 +21,7 @@ class BossSpec:
     tier: BossTierDef
     title_key: str  # clave de `boss.title.<x>` (game/i18n)
     place_key: str  # clave de `boss.place.<x>`; "" = sin lugar
+    look: BossLook  # silueta y rasgos (game/boss_looks.py)
     color: Color
     radius: float
     hp: float
@@ -72,6 +74,7 @@ def generate_boss(level: int) -> BossSpec:
         # Mismo orden de tiradas que cuando el nombre era texto: mismos jefes por nivel.
         title_key=rng.choice(tier.titles),
         place_key=place,
+        look=look_for_level(level),
         color=rng.choice(tier.robes),
         radius=tier.radius * rng.uniform(1 - jitter, 1 + jitter),
         hp=tier.hp * (1 + s.hp_per_level * steps),

@@ -1,74 +1,80 @@
-"""Jefes: un lich con el color de su túnica y los accesorios de su categoría.
+"""Jefes: la silueta y el color del jefe, con los accesorios de su categoría.
 
-Jefe: lich encapuchado. Super jefe: corona y un par de alas. Mega jefe: además
-halo. Divinidad: dos pares de alas. El color y el tamaño salen del `BossSpec`
-(game/boss_gen.py). Se dibuja una vez por jefe (game/sprites.py), nunca por frame.
+Siluetas comunes en game/art_boss_shapes.py y game/art_boss_beasts.py; las de
+jefes especiales, en game/art_boss_specials.py. Super jefe: corona y un par de
+alas. Mega jefe: además halo. Divinidad: dos pares de alas. Aspecto, color y
+tamaño salen del `BossSpec` (game/boss_gen.py). Se dibuja una vez por jefe
+(game/sprites.py), nunca por frame.
 """
 
 import math
+from collections.abc import Callable
 
 import pygame
 
+from game import art_boss_beasts as beasts
+from game import art_boss_shapes as shapes
+from game import art_boss_specials as specials
+from game import boss_defs
 from game import palette as pal
-from game.art_common import Point, canvas, circle, line, mirrored, polygon, shade
+from game.art_boss_parts import Body, mix
+from game.art_common import Point, canvas, mirrored, polygon
 from game.boss_gen import BossSpec
+from game.boss_looks import Traits
 from game.palette import Color
+from game.validation import require
+
+HALO_ABOVE_CROWN = 0.53  # radios entre la base de la corona y el halo
+CANVAS_HALF = 1.95  # radios: entra el halo sobre la corona de la forma más alta
+GOLDEN = (math.sqrt(5) - 1) / 2  # matices bien repartidos, vuelta a vuelta
+MAX_TONE_MIX = 0.35
+
+ShapeArt = Callable[[float, Color, Traits], Body]
+SHAPE_ART: dict[str, ShapeArt] = {
+    "wraith": shapes.wraith,
+    "mummy": shapes.mummy,
+    "ghoul": shapes.ghoul,
+    "vampire": shapes.vampire,
+    "bone_golem": beasts.bone_golem,
+    "naga": beasts.naga,
+    "ooze": beasts.ooze,
+    "dracolich": specials.dracolich,
+    "death_knight": specials.death_knight,
+    "archlich": specials.archlich,
+}
+require(
+    set(SHAPE_ART) == {*boss_defs.BOSS_SHAPES, *boss_defs.SPECIAL_SHAPES},
+    "jefes",
+    "cada silueta de BOSS_SHAPES y SPECIAL_SHAPES necesita su dibujo (y viceversa)",
+)
 
 
 def boss_art(spec: BossSpec) -> pygame.Surface:
-    r, tier = spec.radius, spec.tier
-    surf, c = canvas(r * 1.75)
+    r, tier, look = spec.radius, spec.tier, spec.look
+    body = SHAPE_ART[look.shape](r, tone_color(spec.color, look.tone), look.traits)
+    surf, c = canvas(r * CANVAS_HALF)
     if tier.halo:
-        _halo(surf, c, r)
+        _halo(surf, c, r, c + (body.crown_y - HALO_ABOVE_CROWN) * r)
     for pair in range(tier.wings):
         _wings(surf, c, r, pair)
-    body = lich(r, spec.color, tier.crown)
-    surf.blit(body, body.get_rect(center=(round(c), round(c))))
+    surf.blit(body.surface, body.surface.get_rect(center=(round(c), round(c))))
+    if tier.crown:
+        _crown(surf, c, r, c + body.crown_y * r)
     return surf
 
 
-def lich(r: float, robe: Color, crown: bool) -> pygame.Surface:
-    """Lich: túnica larga, cráneo encapuchado (con corona), báculo con orbe y aura."""
-    dark = shade(robe)
-    surf, c = canvas(r * 1.3)
-    pygame.draw.circle(surf, pal.SPECTRAL_AURA, (round(c), round(c)), round(1.25 * r))
-    staff_x = c + 0.78 * r
-    line(surf, pal.OUTLINE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 7)
-    line(surf, pal.BONE_SHADE, (staff_x, c - 0.85 * r), (staff_x, c + 0.95 * r), 3)
-    robe_pts = [
-        (c - 0.35 * r, c - 0.35 * r),
-        (c + 0.35 * r, c - 0.35 * r),
-        (c + 0.85 * r, c + 0.95 * r),
-        (c - 0.85 * r, c + 0.95 * r),
-    ]
-    polygon(surf, robe, robe_pts)
-    for dx in (-0.4, 0.0, 0.4):  # pliegues
-        line(surf, dark, (c + dx * 0.4 * r, c - 0.1 * r), (c + dx * r, c + 0.9 * r), 3)
-    sleeve = [
-        (c + 0.3 * r, c - 0.2 * r),
-        (c + 0.85 * r, c + 0.05 * r),
-        (c + 0.7 * r, c + 0.25 * r),
-        (c + 0.25 * r, c + 0.15 * r),
-    ]
-    polygon(surf, dark, sleeve)
-    polygon(surf, dark, mirrored(sleeve, c))
-    circle(surf, pal.SPECTRAL, (staff_x, c - 0.9 * r), 0.15 * r)  # orbe
-    circle(surf, dark, (c, c - 0.45 * r), 0.45 * r)  # capucha
-    circle(surf, pal.BONE, (c, c - 0.4 * r), 0.3 * r, outline=False)
-    for side in (-1, 1):
-        circle(surf, pal.SPECTRAL, (c + side * 0.12 * r, c - 0.43 * r), 0.07 * r, outline=False)
-    if crown:
-        points = [
-            (c - 0.32 * r, c - 0.72 * r),
-            (c - 0.32 * r, c - 1.02 * r),
-            (c - 0.16 * r, c - 0.86 * r),
-            (c, c - 1.08 * r),
-            (c + 0.16 * r, c - 0.86 * r),
-            (c + 0.32 * r, c - 1.02 * r),
-            (c + 0.32 * r, c - 0.72 * r),
-        ]
-        polygon(surf, pal.LICH_CROWN, points)
-    return surf
+def tone_color(color: Color, tone: int) -> Color:
+    """Color del jefe corrido hacia el verde espectral según su vuelta (0 = sin cambio)."""
+    if tone == 0:
+        return color
+    return mix(color, pal.SPECTRAL, ((tone * GOLDEN) % 1) * MAX_TONE_MIX + 0.02)
+
+
+def _crown(surf: pygame.Surface, c: float, r: float, base: float) -> None:
+    """Corona de cinco puntas con la base en la altura `base` (píxeles)."""
+    points = [(-0.32, 0.0), (-0.32, -0.3), (-0.16, -0.14), (0.0, -0.36), (0.16, -0.14)]
+    points += [(0.32, -0.3), (0.32, 0.0)]
+    polygon(surf, pal.LICH_CROWN, [(c + x * r, base + y * r) for x, y in points])
 
 
 def _wings(surf: pygame.Surface, c: float, r: float, pair: int) -> None:
@@ -85,9 +91,9 @@ def _wings(surf: pygame.Surface, c: float, r: float, pair: int) -> None:
     polygon(surf, pal.BOSS_WING, mirrored(wing, c))
 
 
-def _halo(surf: pygame.Surface, c: float, r: float) -> None:
+def _halo(surf: pygame.Surface, c: float, r: float, y: float) -> None:
     rect = pygame.Rect(0, 0, round(0.9 * r), round(0.32 * r))
-    rect.center = (round(c), round(c - 1.25 * r))
+    rect.center = (round(c), round(y))
     pygame.draw.ellipse(surf, pal.OUTLINE, rect.inflate(4, 4), 5)
     pygame.draw.ellipse(surf, pal.BOSS_HALO, rect, 3)
 

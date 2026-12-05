@@ -23,6 +23,7 @@ Patrones (lógica en game/boss_patterns.py, por nombre):
           durante `duration` s.
 """
 
+import math
 from dataclasses import dataclass
 
 from game import palette, wave_defs
@@ -275,6 +276,22 @@ BOSS_SCALING = BossScalingDef(hp_per_level=0.1, damage_per_level=0.03)
 # Semilla del jefe = nivel * esto. Cambiarla cambia los jefes de todos los niveles.
 BOSS_SEED_SALT = 22_000_003
 SIZE_JITTER = 0.1  # ± fracción del radio: jefes de la misma categoría no miden igual
+# Aspecto (game/boss_looks.py; dibujo en game/art_boss_*.py). Los jefes comunes
+# van en bloques de len(BOSS_SHAPES) seguidos que usan cada silueta una vez, en un
+# orden que sale de BOSS_SHAPE_SALT: dos jefes seguidos nunca comparten silueta.
+BOSS_SHAPES = ("wraith", "mummy", "bone_golem", "naga", "ooze", "ghoul", "vampire")
+BOSS_SHAPE_SALT = 7_000_013
+# Siluetas solo de jefes especiales (super jefe, mega jefe y divinidad): ningún
+# jefe común las usa, y cada especial tiene una combinación propia de silueta y rasgos.
+SPECIAL_SHAPES = ("dracolich", "death_knight", "archlich")
+# Rasgos que varían dentro de una silueta, cada uno con TRAIT_VARIANTS opciones.
+TRAIT_NAMES = ("horns", "eyes", "limbs", "marks", "build")
+TRAIT_VARIANTS = 3
+BOSS_LOOK_SALT = 31_000_037  # rasgos de los jefes comunes
+# El especial número k usa la combinación (k * SPECIAL_STRIDE) % combinaciones:
+# coprimo con ese total, recorre todas sin repetir; si no es múltiplo de la
+# cantidad de siluetas especiales, dos especiales seguidos cambian de silueta.
+SPECIAL_STRIDE = 589
 INTRO_TIME = 3.0  # s del aviso de entrada en pantalla
 FIRST_ATTACK = 1.5  # s hasta el primer patrón; cada slot siguiente espera `SLOT_STAGGER` más
 SLOT_STAGGER = 0.8
@@ -295,6 +312,29 @@ def _validate() -> None:
         FIRST_ATTACK=FIRST_ATTACK,
     )
     require(0 <= SIZE_JITTER < 1, "jefes", "SIZE_JITTER fuera de [0, 1)")
+    validate_shapes(BOSS_SHAPES)
+    validate_shapes(SPECIAL_SHAPES)
+    require(not set(BOSS_SHAPES) & set(SPECIAL_SHAPES), "jefes", "silueta común y especial")
+    require(TRAIT_VARIANTS >= 2, "jefes", "TRAIT_VARIANTS < 2")
+    validate_special_stride(SPECIAL_STRIDE, special_combinations())
+    special = [t.every for t in TIERS[:-1]]
+    require(all(e % special[-1] == 0 for e in special), "jefes", "every especiales no múltiplos")
+
+
+def special_combinations() -> int:
+    """Combinaciones de silueta especial y rasgos: especiales distintos por vuelta."""
+    return len(SPECIAL_SHAPES) * TRAIT_VARIANTS ** len(TRAIT_NAMES)
+
+
+def validate_special_stride(stride: int, combinations: int) -> None:
+    require(math.gcd(stride, combinations) == 1, "jefes", "SPECIAL_STRIDE repetiría especiales")
+    require(stride % len(SPECIAL_SHAPES) != 0, "jefes", "SPECIAL_STRIDE repetiría silueta")
+
+
+def validate_shapes(shapes: tuple[str, ...]) -> None:
+    # Con menos de 3, el arreglo entre bloques (game/boss_gen.py) movería el último.
+    require(len(shapes) >= 3, "jefes", "hacen falta al menos 3 siluetas")
+    require(len(set(shapes)) == len(shapes), "jefes", "siluetas repetidas")
 
 
 _validate()
