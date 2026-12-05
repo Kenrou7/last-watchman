@@ -1,7 +1,8 @@
 # Configuración del proyecto para kanbot.
-name = "rpg-survival-game"
+name = "last_watchman"
 mode = "prod"
-hosting = "cloudflare"  # proyecto de Pages: rpg-survival-game (por defecto, el nombre)
+hosting = "cloudflare"
+pages_project = "last-watchman"  # Pages no acepta guiones bajos
 
 [trello]
 board = "6b0b09110603d967805cf117"
