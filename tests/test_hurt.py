@@ -1,17 +1,14 @@
 """Feedback de daño (#48): viñeta roja y golpe sonoro, una vez por golpe real."""
 
-import io
-import wave
-
 import pygame
 import pytest
 
 from game import config
-from game.audio import PygameSound, SilentSound, create_effects, play_effects
+from game.audio import PygameSound, SilentSound, _hurt_sound, create_effects, play_effects
 from game.enemy import Enemy
 from game.hurt import HURT_SETTINGS, HurtFeedback, HurtSettings
 from game.player import Player
-from game.sfx import HURT_SOUND, PCM_MAX, SoundEffects, ThumpSettings, thump_samples, wav_bytes
+from game.sfx import HURT_SOUND, PCM_MAX, SoundEffects, ThumpSettings, pcm_frames, thump_samples
 from game.state import GameState
 from game.validation import DefinitionError
 
@@ -170,11 +167,17 @@ def test_thump_is_short_low_and_in_range():
     assert thump_samples(HURT_SOUND, RATE) == samples  # el mismo en cada carga
 
 
-def test_wav_bytes_is_a_valid_mono_wav():
-    samples = thump_samples(HURT_SOUND, RATE)
-    with wave.open(io.BytesIO(wav_bytes(samples, RATE))) as w:
-        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, RATE)
-        assert w.getnframes() == len(samples)
+def test_pcm_frames_repeats_each_sample_per_channel():
+    from array import array
+
+    samples = array("h", [1, -2, 3])
+    assert pcm_frames(samples, 1) == samples.tobytes()
+    assert pcm_frames(samples, 2) == array("h", [1, 1, -2, -2, 3, 3]).tobytes()
+
+
+def test_unexpected_mixer_format_is_silent():
+    assert isinstance(_hurt_sound(None), SilentSound)
+    assert isinstance(_hurt_sound((RATE, 32, 2)), SilentSound)
 
 
 @pytest.mark.parametrize(

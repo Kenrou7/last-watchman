@@ -1,14 +1,13 @@
 """Efectos de sonido generados por código: se sintetizan una vez al cargar.
 
 La síntesis es Python puro (el juego no depende de numpy): devuelve muestras
-mono de 16 bits y un `.wav` en memoria que el mixer convierte a su formato. Qué
+mono de 16 bits que se le pasan al mixer en crudo, en su formato (pygbag no
+puede cargar un `Sound` desde un archivo en memoria). Qué
 suena y cuándo lo decide `SoundEffects` con un adaptador, así se testea sin audio.
 """
 
-import io
 import math
 import random
-import wave
 from array import array
 from dataclasses import dataclass
 from typing import Protocol
@@ -69,15 +68,14 @@ def thump_samples(settings: ThumpSettings, sample_rate: int) -> array:
     return out
 
 
-def wav_bytes(samples: array, sample_rate: int) -> bytes:
-    """Un `.wav` mono de 16 bits en memoria."""
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(sample_rate)
-        w.writeframes(samples.tobytes())
-    return buf.getvalue()
+def pcm_frames(samples: array, channels: int) -> bytes:
+    """Muestras de 16 bits con signo intercaladas para el mixer (la misma en cada canal)."""
+    if channels == 1:
+        return samples.tobytes()
+    out = array("h", bytes(len(samples) * channels * samples.itemsize))
+    for ch in range(channels):
+        out[ch::channels] = samples
+    return out.tobytes()
 
 
 class SoundAdapter(Protocol):
