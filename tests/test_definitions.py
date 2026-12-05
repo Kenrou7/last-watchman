@@ -8,7 +8,7 @@ from game.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.upgrade_defs import UPGRADE_DEFS, UpgradeDef
 from game.upgrades import validate_effects
 from game.validation import DefinitionError
-from game.wave_defs import WAVES, QuotaDef, ScalingDef, WaveDef, validate_table
+from game.wave_defs import WAVES, LevelBreakDef, QuotaDef, ScalingDef, WaveDef, validate_table
 from game.weapon_defs import WEAPON_DEFS, WeaponDef
 from game.weapons import validate_kinds
 
@@ -99,8 +99,11 @@ def test_unknown_weapon_kind_fails():
 @pytest.mark.parametrize(
     ("factory", "message"),
     [
-        (lambda: QuotaDef(base=0, growth=1.2), "base debe ser >= 1"),
-        (lambda: QuotaDef(base=10, growth=0.9), "growth debe ser >= 1"),
+        (lambda: QuotaDef(0, 10, 1.4), "per_tier debe ser >= 1"),
+        (lambda: QuotaDef(7, 0, 1.4), "tier_size debe ser >= 1"),
+        (lambda: QuotaDef(7, 10, 0.9), "enemy_margin debe ser >= 1"),
+        (lambda: LevelBreakDef(0, 1400), "duration debe ser > 0"),
+        (lambda: LevelBreakDef(1.5, 0), "magnet_speed debe ser > 0"),
         (lambda: ScalingDef(-0.1, 0, 0, 290), "hp_per_level debe ser >= 0"),
         (lambda: ScalingDef(0, 0, 0, 0), "speed_cap debe ser > 0"),
     ],

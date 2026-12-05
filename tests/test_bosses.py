@@ -257,6 +257,7 @@ def test_spawns_return_to_the_normal_rate_when_the_boss_dies(monkeypatch):
     s.update(DT)
     assert s.boss_fight is None and s.game_level.level == 11
     assert s.spawner.timer < s.game_level.wave.spawn_interval  # no arrastra el de la pelea
+    assert commons_spawned_in(s, s.level_break.remaining) == 0  # corte de nivel: nadie
     interval = s.game_level.wave.spawn_interval
     assert commons_spawned_in(s, 10 * interval) == pytest.approx(10, abs=1)
     assert s.spawner.interval == pytest.approx(interval)
