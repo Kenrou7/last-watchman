@@ -1,4 +1,4 @@
-"""Adaptadores de audio del director de música (game/music.py)."""
+"""Adaptadores de audio: música (game/music.py) y efectos (game/sfx.py)."""
 
 import logging
 import random
@@ -7,6 +7,7 @@ import pygame
 
 from game.music import AudioAdapter, MusicDirector, MusicInput
 from game.music_defs import MUSIC_SETTINGS, MusicSettings, MusicTrack, require_files
+from game.sfx import HURT_SOUND, SoundAdapter, SoundEffects, pcm_frames, thump_samples
 from game.state import GameState
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,25 @@ class SilentAudio:
         pass
 
 
+PCM16 = -16  # formato del mixer que pide configure_mixer (16 bits con signo)
+
+
+class PygameSound:
+    """Un efecto pre-generado en un `pygame.mixer.Sound`, en el formato del mixer."""
+
+    def __init__(self, pcm: bytes) -> None:
+        self.sound = pygame.mixer.Sound(buffer=pcm)
+
+    def play(self, volume: float) -> None:
+        self.sound.set_volume(volume)
+        self.sound.play()
+
+
+class SilentSound:
+    def play(self, volume: float) -> None:
+        pass
+
+
 def configure_mixer(settings: MusicSettings = MUSIC_SETTINGS) -> None:
     """Fija frecuencia y buffer del mixer. Va antes de `pygame.init()`, que lo abre."""
     pygame.mixer.pre_init(
@@ -57,6 +77,30 @@ def create_director() -> MusicDirector:
         log.warning("No hay dispositivo de audio: el juego sigue sin música")
         audio = SilentAudio()
     return MusicDirector(audio, random.Random())
+
+
+def create_effects() -> SoundEffects:
+    """Sintetiza los efectos una vez (después de `pygame.init()`) a la frecuencia del mixer.
+
+    Sin dispositivo de audio, o con un formato de mixer que no es el pedido, quedan mudos.
+    """
+    return SoundEffects(_hurt_sound(pygame.mixer.get_init()))
+
+
+def _hurt_sound(mixer: tuple[int, int, int] | None) -> SoundAdapter:
+    if mixer is None:
+        return SilentSound()
+    rate, size, channels = mixer
+    if size != PCM16:
+        log.warning("Mixer con formato %s (se esperaba %s): sin efectos de sonido", size, PCM16)
+        return SilentSound()
+    return PygameSound(pcm_frames(thump_samples(HURT_SOUND, rate), channels))
+
+
+def play_effects(effects: SoundEffects, state: GameState) -> None:
+    """Hace sonar lo que pidió la partida en este frame, con el volumen del perfil."""
+    if state.hurt.take_sound():
+        effects.on_hurt(state.profile.audio.effective)
 
 
 def music_input(state: GameState) -> MusicInput:

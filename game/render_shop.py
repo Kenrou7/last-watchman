@@ -41,5 +41,5 @@ def draw_shop(
             surf = font.render(text, True, color)
             screen.blit(surf, (rect.x + 18, y))
 
-    hint = font.render(t("shop.hint"), True, pal.TEXT)
+    hint = font.render(t("shop.hint_run" if state.shop_in_run else "shop.hint"), True, pal.TEXT)
     screen.blit(hint, hint.get_rect(midtop=(w // 2, rects[-1].bottom + 24)))
