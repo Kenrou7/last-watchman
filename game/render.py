@@ -36,10 +36,12 @@ from game.render_menus import (
 )
 from game.render_shop import draw_shop
 from game.render_skills import SkillFxRenderer, draw_skill_hud, draw_welcome
+from game.render_touch import TouchRenderer
 from game.scene import light_layout, visible_tiles
 from game.skill_reward import OfferKind
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
+from game.touch import hint
 from game.ui import upgrade_card_rects
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
@@ -96,6 +98,7 @@ class Renderer:
         self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
         self.skill_fx = SkillFxRenderer()
+        self.touch = TouchRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -109,6 +112,7 @@ class Renderer:
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_screen(screen, state)
+        self.touch.draw(screen, state, self.fonts)
         if state.debug.active:
             draw_debug(screen, state.debug, self.font)
 
@@ -309,6 +313,6 @@ def offer_texts(state: GameState) -> tuple[str, str]:
     reward = state.skill_reward
     if reward.choosing:
         if reward.kind is OfferKind.LEVEL:
-            return t("skill_level_up.title"), t("skill_level_up.hint")
-        return t("boss_reward.title"), t("boss_reward.hint")
-    return t("level_up.title", count=state.pending_count), t("level_up.hint")
+            return t("skill_level_up.title"), hint(state.touch, "skill_level_up.hint")
+        return t("boss_reward.title"), hint(state.touch, "boss_reward.hint")
+    return t("level_up.title", count=state.pending_count), hint(state.touch, "level_up.hint")

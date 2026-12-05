@@ -5,6 +5,9 @@ STRINGS: dict[str, str] = {
     "game.title": "The Last Watchman",
     "game.subtitle": "One necropolis, one lantern, and a night that never ends",
     "game.controls": "Arrows: move · Q, W, E: skills · Esc or P: pause",
+    "game.controls.touch": "Drag to move · tap the buttons: skills and pause",
+    "touch.rotate": "Turn your phone",
+    "touch.rotate_hint": "The game is played in landscape",
     "language.name": "English",
     # Main menu
     "menu.continue": "Continue (stage {game_level} · player {player_level})",
@@ -15,6 +18,7 @@ STRINGS: dict[str, str] = {
     "menu.start_level": " < stage {level} >",
     "menu.coins": "Coins: {coins}",
     "menu.hint": "Click or Enter to choose · T: shop · L: language · M: mute music",
+    "menu.hint.touch": "Tap a button to choose",
     # New game?
     "confirm.title": "Start over?",
     "confirm.cancel": "Cancel",
@@ -28,12 +32,14 @@ STRINGS: dict[str, str] = {
     "pause.shop": "Shop",
     "pause.menu": "Back to menu",
     "pause.hint": "Esc or P to resume · going back to the menu keeps the coins you found",
+    "pause.hint.touch": "Going back to the menu keeps the coins you found",
     "music.volume": "Music: {percent} %",
     "music.muted": "Music: muted (M)",
     # Game over
     "game_over.title": "YOU FELL",
     "game_over.countdown": "Restarting in {seconds}…",
     "game_over.hint": "Esc: menu · R or Enter: go now · T: shop",
+    "game_over.hint.touch": "Tap the screen to go now",
     "summary.time": "Time survived: {time}",
     "summary.game_level": "Stage reached: {level}",
     "summary.player_level": "Player level: {level}",
@@ -48,6 +54,7 @@ STRINGS: dict[str, str] = {
     # Level up
     "level_up.title": "Pending upgrades: {count}",
     "level_up.hint": "Pick an upgrade: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "level_up.hint.touch": "Tap an upgrade to pick it",
     "card.level": "Level {level} of {max}",
     "card.extra": "Bonus level",
     "card.extra_capped": "Bonus level (max {cap})",
@@ -55,8 +62,10 @@ STRINGS: dict[str, str] = {
     # Skills (game/skill_defs.py): .level is what each level adds besides damage
     "boss_reward.title": "Boss defeated!",
     "boss_reward.hint": "Pick a reward: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "boss_reward.hint.touch": "Tap a reward to pick it",
     "skill_level_up.title": "Skill up",
     "skill_level_up.hint": "Pick a skill to level up: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "skill_level_up.hint.touch": "Tap the skill to level up",
     "skill.new": "New skill",
     "skill.level_short": "Lv {level}",
     "skill.card.level": "Lv {level} to {next} · +{gain} % damage",
@@ -75,7 +84,9 @@ STRINGS: dict[str, str] = {
     "welcome.bosses": "You beat {bosses} bosses: your skills come back to you",
     "welcome.keys_and": "{first} and {last}",
     "welcome.keys": "Use them with {keys} once charged · arrows move",
+    "welcome.keys.touch": "Tap their buttons once charged · drag to move",
     "welcome.hint": "Enter or click to continue",
+    "welcome.hint.touch": "Tap to continue",
     # Level-up upgrades (game/upgrade_defs.py)
     "upgrade.damage.name": "Might",
     "upgrade.damage.desc": "+{value:.0%} damage",
@@ -102,7 +113,10 @@ STRINGS: dict[str, str] = {
     # Shop (game/shop_defs.py)
     "shop.title": "SHOP",
     "shop.hint": "1-4 or Enter to buy · arrows to choose · T or Esc: menu",
+    "shop.hint.touch": "Tap an upgrade to buy it",
+    "shop.back": "Back",
     "shop.hint_run": "1-4 or Enter to buy · applies to this run right away · T or Esc: pause",
+    "shop.hint_run.touch": "Tap an upgrade to buy it · applies to this run right away",
     "shop.level": "Level {level}",
     "shop.cost": "Cost: {cost}",
     "shop.max_hp.name": "Health",

@@ -33,3 +33,11 @@ def menu_button_rects(screen_w: int, screen_h: int, n: int) -> list[pygame.Rect]
     """Botones del menú de inicio y de la pausa."""
     row = (config.MENU_BUTTON_W, config.MENU_BUTTON_H, config.MENU_BUTTON_GAP)
     return _column_rects(screen_w, screen_h, n, row)
+
+
+def shop_back_rect(screen_w: int, screen_h: int, n: int) -> pygame.Rect:
+    """Botón "Volver" debajo de las filas de la tienda (para mouse y celular)."""
+    w, h = config.SHOP_BACK_BUTTON
+    rect = pygame.Rect(0, 0, w, h)
+    rect.midtop = (screen_w // 2, shop_row_rects(screen_w, screen_h, n)[-1].bottom + 20)
+    return rect
