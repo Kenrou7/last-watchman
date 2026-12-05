@@ -4,7 +4,7 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 
 ## Temática
 
-**El último sereno.** Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
+**The Last Watchman** (en español, **El último sereno**). Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
 
 | Elemento | Figura | Código |
 |----------|--------|--------|
@@ -15,7 +15,7 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Rápido | murciélago | `art_enemies.bat` |
 | Lobo espectral (interceptor) | lobo gris azulado, bajo y alargado | `art_enemies.wolf` |
 | Tanque | gólem de lápidas | `art_enemies.golem` |
-| Jefes (cada 10 niveles) | lich con aura espectral; túnica de un color de su categoría y tamaño ±10 %. Jefe: encapuchado. Super jefe: corona y un par de alas óseas. Mega jefe: además halo verde espectral. Divinidad: dos pares de alas | `art_bosses.boss_art` |
+| Jefes (cada 10 niveles) | no-muertos de cripta, teñidos con un color de su categoría y tamaño ±10 %. Comunes: espectro, momia, gólem de huesos, naga de huesos, cieno negro translúcido (con huesos adentro), necrófago y vampiro; dos seguidos nunca comparten forma. Especiales (super, mega, divinidad): dracolich, caballero de la muerte y archilich, cada uno con una combinación propia que no se repite. Rasgos por semilla: cuernos, ojos, extremidades, marcas del torso y proporciones. Ojos sin pupila que brillan y fauces con dientes, nunca ojos saltones ni sonrisas. Super jefe: corona y un par de alas óseas. Mega jefe: además halo verde espectral. Divinidad: dos pares de alas | `art_bosses.boss_art`, formas en `art_boss_shapes`, `art_boss_beasts`, `art_boss_specials` |
 | Peligros del jefe | todo en magenta maldito: zonas y círculos de invocación (aviso = borde, activo = relleno), líneas de embestida y ráfaga punteadas, rayo como fila de destellos | `art_bosses.hazard_area`, `hazard_dot` |
 | Aviso de entrada | "Nivel 50 · Super jefe: …" en magenta, al centro, unos segundos | `render_boss.draw_boss_intro` |
 | Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
@@ -53,7 +53,7 @@ Cada tipo se reconoce por la forma, no solo por el color:
 - murciélago: ancho, alas en punta;
 - lobo: horizontal y alargado, con cola;
 - gólem: bloque de lápidas, macizo y cuadrado;
-- Lich: triángulo de túnica con corona y aura;
+- jefes: cada forma con su silueta propia (manto rasgado, vendas, mole de huesos, anillos de serpiente, masa translúcida, joroba, capa de murciélago; alas de dragón, armadura con mandoble, túnica con llamas);
 - sereno: capa en campana + farol a un costado, que también ilumina.
 
 ## Reglas

@@ -19,11 +19,13 @@ from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, light_map
 from game.boss_defs import BOSS_KIND
+from game.i18n import t
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
 from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
+from game.render_level_break import draw_level_break
 from game.render_menus import (
     Fonts,
     draw_confirm_new,
@@ -97,8 +99,8 @@ class Renderer:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
         surf = pygame.Surface(size)
         tile = config.GROUND_TILE
-        for t in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
-            surf.blit(self.tiles[t.variant], t.dest)
+        for tl in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
+            surf.blit(self.tiles[tl.variant], tl.dest)
         surf.blit(self.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
         surf.blit(self.overlay, (0, 0))
         return surf
@@ -124,10 +126,7 @@ class Renderer:
         self._draw_world(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         draw_skill_hud(screen, state.skills, self.font)
-        if state.boss_fight is not None:
-            draw_boss_intro(screen, state.boss_fight, self.mid_font)
-        if state.checkpoint_notice > 0:
-            draw_checkpoint_notice(screen, self.mid_font)
+        self._draw_notices(screen, state)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
@@ -139,6 +138,15 @@ class Renderer:
             draw_welcome(screen, state, self.fonts)
         elif state.choosing:
             self._draw_upgrade_choice(screen, state)
+
+    def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
+        """Avisos sobre el mundo: jefe, corte de nivel y punto de guardado."""
+        if state.boss_fight is not None:
+            draw_boss_intro(screen, state.boss_fight, self.mid_font)
+        if state.level_break.active:
+            draw_level_break(screen, state.level_break, self.big_font)
+        if state.checkpoint_notice > 0:
+            draw_checkpoint_notice(screen, self.mid_font)
 
     def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_ground(screen, state)
@@ -166,8 +174,8 @@ class Renderer:
             config.GROUND_TILE,
             config.GROUND_VARIANTS,
         )
-        for t in tiles:
-            screen.blit(self.tiles[t.variant], t.dest, (0, 0, *t.size))
+        for tl in tiles:
+            screen.blit(self.tiles[tl.variant], tl.dest, (0, 0, *tl.size))
         pygame.draw.rect(screen, pal.MAP_BORDER, map_rect, 6)
 
     def _draw_obstacles(self, screen: pygame.Surface, state: GameState) -> None:
@@ -288,10 +296,9 @@ class Renderer:
 
 def offer_texts(state: GameState) -> tuple[str, str]:
     """Título y ayuda de la oferta en pantalla (jefe, mejora de nivel o subida de habilidad)."""
-    keys = "clic, 1/2/3 o flechas + Enter"
     reward = state.skill_reward
     if reward.choosing:
         if reward.kind is OfferKind.LEVEL:
-            return "Subí una habilidad", f"Elegí cuál sube de nivel: {keys}"
-        return "¡Jefe vencido!", f"Elegí una recompensa: {keys}"
-    return f"¡Nivel {state.experience.level}!", f"Elegí una mejora: {keys}"
+            return t("skill_level_up.title"), t("skill_level_up.hint")
+        return t("boss_reward.title"), t("boss_reward.hint")
+    return t("level_up.title", level=state.experience.level), t("level_up.hint")

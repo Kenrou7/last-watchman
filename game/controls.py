@@ -16,6 +16,7 @@ from game.input import (
     CONFIRM_KEYS,
     DEBUG_HELP_KEYS,
     DEBUG_TOGGLE_KEYS,
+    LANGUAGE_KEYS,
     MENU_KEYS,
     MUTE_KEYS,
     NEXT_KEYS,
@@ -118,6 +119,9 @@ def _handle_main_menu(state: GameState, event: pygame.event.Event) -> None:
     if _is_key(event, SHOP_KEYS):
         state.open_shop()
         return
+    if _is_key(event, LANGUAGE_KEYS):
+        state.cycle_language()
+        return
     menu = state.main_menu
     _navigate(
         event,
@@ -213,6 +217,7 @@ _MENU_ACTIONS: dict[MenuOption, Callable[[GameState], None]] = {
     MenuOption.CONTINUE: GameState.continue_run,
     MenuOption.PLAY: GameState.play,
     MenuOption.SHOP: GameState.open_shop,
+    MenuOption.LANGUAGE: GameState.cycle_language,
 }
 _CONFIRM_ACTIONS: dict[ConfirmOption, Callable[[GameState], None]] = {
     ConfirmOption.CANCEL: GameState.show_menu,

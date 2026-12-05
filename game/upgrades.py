@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from game.i18n import t
 from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS, FillerDef, UpgradeDef
 from game.validation import require, require_known
 
@@ -168,11 +169,14 @@ def card_text(
     """Texto de la tarjeta: "Poder" / "Nivel 3 de 5" o, pasado el techo blando, "Poder +6"."""
     if uid in fillers:
         f = fillers[uid]
-        return CardText(f.name, f.description, "Relleno")
+        desc = t(f"filler.{uid}.desc", heal=f.heal, coins=f.coins)
+        return CardText(t(f"filler.{uid}.name"), desc, t("card.filler"))
     d = defs[uid]
+    name = t(f"upgrade.{uid}.name")
     nxt = levels.get(uid, 0) + 1
-    desc = d.describe(d.value_at(nxt))
+    desc = t(f"upgrade.{uid}.desc", value=d.value_at(nxt))
     if nxt <= d.max_level:
-        return CardText(d.name, desc, f"Nivel {nxt} de {d.max_level}")
-    cap = f" (tope {d.hard_max_level})" if d.hard_max_level is not None else ""
-    return CardText(f"{d.name} +{nxt}", desc, f"Nivel extra{cap}")
+        return CardText(name, desc, t("card.level", level=nxt, max=d.max_level))
+    if d.hard_max_level is None:
+        return CardText(f"{name} +{nxt}", desc, t("card.extra"))
+    return CardText(f"{name} +{nxt}", desc, t("card.extra_capped", cap=d.hard_max_level))

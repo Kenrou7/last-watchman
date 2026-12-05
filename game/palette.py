@@ -53,6 +53,16 @@ BOSS_WING: Color = BONE_SHADE
 BOSS_HALO: ColorA = (110, 240, 170, 170)  # verde espectral, como el aura
 SPECTRAL: Color = (110, 240, 170)  # ojos y auras
 SPECTRAL_AURA: ColorA = (110, 240, 170, 46)
+# Jefes (carta 38): rasgos que no dependen del color de cada jefe
+EYE_GLOW: ColorA = (110, 240, 170, 90)  # halo alrededor de los ojos
+EYE_SOCKET: Color = (14, 10, 18)  # cuencas y fauces
+GASH: Color = (86, 22, 30)  # tajos: sangre seca, nunca magenta
+BANDAGE: Color = (168, 156, 124)  # vendas de momia
+UNDEAD_SKIN: Color = (122, 132, 118)  # piel de necrófago, gris verdosa
+PALE_SKIN: Color = (196, 200, 210)  # vampiro
+SPECTRAL_CORE: Color = (220, 255, 236)  # centro de las llamas espectrales
+GOO_ALPHA = 175  # cieno translúcido: los huesos de adentro se ven
+MEMBRANE_ALPHA = 150  # membranas rotas del dracolich
 # Ataques enemigos: magenta maldito, el único tono que no aparece en el suelo ni en los enemigos
 CURSE: Color = (255, 64, 170)
 CURSE_CORE: Color = (255, 225, 245)

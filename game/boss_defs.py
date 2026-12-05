@@ -23,9 +23,11 @@ Patrones (lógica en game/boss_patterns.py, por nombre):
           durante `duration` s.
 """
 
+import math
 from dataclasses import dataclass
 
 from game import palette, wave_defs
+from game.i18n import require_keys, t
 from game.palette import Color
 from game.validation import require, require_known, require_non_negative, require_positive
 
@@ -64,7 +66,8 @@ class PatternDef:
 
 @dataclass(frozen=True)
 class BossTierDef:
-    label: str  # "Jefe", "Super jefe"…
+    label: str  # id interno ("Jefe", "Super jefe"…): mensajes de validación y música
+    key: str  # su nombre visible es el texto `boss.tier.<key>` (game/i18n)
     every: int  # niveles múltiplos de esto son de esta categoría (gana el mayor)
     hp: float  # vida en el nivel `BOSS_EVERY`; después escala con BOSS_SCALING
     damage: int  # daño de contacto base
@@ -75,8 +78,8 @@ class BossTierDef:
     phases: tuple[float, ...]
     tempo: float
     patterns: tuple[str, ...]
-    titles: tuple[str, ...]  # nombre = título + lugar
-    places: tuple[str, ...]  # "" = solo el título ("Archilich")
+    titles: tuple[str, ...]  # claves `boss.title.<x>`; nombre = título + lugar
+    places: tuple[str, ...]  # claves `boss.place.<x>`; "" = solo el título ("Archilich")
     robes: tuple[Color, ...]  # color de túnica: uno por jefe
     crown: bool = False
     wings: int = 0  # pares de alas
@@ -117,6 +120,19 @@ class BossTierDef:
         )
         require(bool(self.titles) and bool(self.places) and bool(self.robes), owner, "sin nombres")
         require(0 <= self.spawn_rate <= 1, owner, "spawn_rate fuera de [0, 1]")
+        require_keys(
+            owner,
+            (
+                f"boss.tier.{self.key}",
+                *(f"boss.title.{x}" for x in self.titles),
+                *(f"boss.place.{x}" for x in self.places if x),
+            ),
+        )
+
+    @property
+    def name(self) -> str:
+        """Nombre visible de la categoría, en el idioma activo."""
+        return t(f"boss.tier.{self.key}")
 
 
 @dataclass(frozen=True)
@@ -164,6 +180,7 @@ _BASIC_PATTERNS = ("ring", "burst", "charge", "summon", "zone")
 TIERS: tuple[BossTierDef, ...] = (
     BossTierDef(
         label="Divinidad",
+        key="divine",
         spawn_rate=0.0,
         every=500,
         hp=30000,
@@ -175,8 +192,8 @@ TIERS: tuple[BossTierDef, ...] = (
         phases=(0.66, 0.33),
         tempo=1.5,
         patterns=(*_BASIC_PATTERNS, "beam"),
-        titles=("Dios", "Diosa", "Deidad"),
-        places=("de la última noche", "del eterno velorio", "de la niebla sin alba"),
+        titles=("god", "goddess", "deity"),
+        places=("last_night", "endless_wake", "dawnless_mist"),
         robes=palette.BOSS_ROBES_DIVINE,
         crown=True,
         wings=2,
@@ -187,6 +204,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Mega jefe",
+        key="mega",
         spawn_rate=0.0,
         every=100,
         hp=12000,
@@ -198,8 +216,8 @@ TIERS: tuple[BossTierDef, ...] = (
         phases=(0.66, 0.33),
         tempo=1.3,
         patterns=(*_BASIC_PATTERNS, "beam"),
-        titles=("Archilich", "Rey lich", "Nigromante supremo"),
-        places=("", "de la necrópolis", "del sepulcro negro"),
+        titles=("archlich", "lich_king", "necromancer"),
+        places=("", "necropolis", "black_sepulchre"),
         robes=palette.BOSS_ROBES_MEGA,
         crown=True,
         wings=1,
@@ -210,6 +228,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Super jefe",
+        key="super",
         spawn_rate=0.05,
         every=50,
         hp=6000,
@@ -221,8 +240,8 @@ TIERS: tuple[BossTierDef, ...] = (
         phases=(0.5,),
         tempo=1.15,
         patterns=_BASIC_PATTERNS,
-        titles=("Señor", "Barón", "Conde"),
-        places=("de los osarios", "de las criptas hondas", "del camposanto"),
+        titles=("lord", "baron", "count"),
+        places=("ossuaries", "deep_crypts", "graveyard"),
         robes=palette.BOSS_ROBES_SUPER,
         crown=True,
         wings=1,
@@ -232,6 +251,7 @@ TIERS: tuple[BossTierDef, ...] = (
     ),
     BossTierDef(
         label="Jefe",
+        key="boss",
         spawn_rate=0.1,
         every=10,
         hp=2500,
@@ -243,8 +263,8 @@ TIERS: tuple[BossTierDef, ...] = (
         phases=(),
         tempo=1.0,
         patterns=_BASIC_PATTERNS,
-        titles=("Guardián", "Carcelero", "Centinela", "Custodio"),
-        places=("de la cripta", "del osario", "de las lápidas", "del mausoleo"),
+        titles=("warden", "jailer", "sentinel", "keeper"),
+        places=("crypt", "ossuary", "tombstones", "mausoleum"),
         robes=palette.BOSS_ROBES,
         coins=25,
         death_gems=30,
@@ -256,6 +276,22 @@ BOSS_SCALING = BossScalingDef(hp_per_level=0.1, damage_per_level=0.03)
 # Semilla del jefe = nivel * esto. Cambiarla cambia los jefes de todos los niveles.
 BOSS_SEED_SALT = 22_000_003
 SIZE_JITTER = 0.1  # ± fracción del radio: jefes de la misma categoría no miden igual
+# Aspecto (game/boss_looks.py; dibujo en game/art_boss_*.py). Los jefes comunes
+# van en bloques de len(BOSS_SHAPES) seguidos que usan cada silueta una vez, en un
+# orden que sale de BOSS_SHAPE_SALT: dos jefes seguidos nunca comparten silueta.
+BOSS_SHAPES = ("wraith", "mummy", "bone_golem", "naga", "ooze", "ghoul", "vampire")
+BOSS_SHAPE_SALT = 7_000_013
+# Siluetas solo de jefes especiales (super jefe, mega jefe y divinidad): ningún
+# jefe común las usa, y cada especial tiene una combinación propia de silueta y rasgos.
+SPECIAL_SHAPES = ("dracolich", "death_knight", "archlich")
+# Rasgos que varían dentro de una silueta, cada uno con TRAIT_VARIANTS opciones.
+TRAIT_NAMES = ("horns", "eyes", "limbs", "marks", "build")
+TRAIT_VARIANTS = 3
+BOSS_LOOK_SALT = 31_000_037  # rasgos de los jefes comunes
+# El especial número k usa la combinación (k * SPECIAL_STRIDE) % combinaciones:
+# coprimo con ese total, recorre todas sin repetir; si no es múltiplo de la
+# cantidad de siluetas especiales, dos especiales seguidos cambian de silueta.
+SPECIAL_STRIDE = 589
 INTRO_TIME = 3.0  # s del aviso de entrada en pantalla
 FIRST_ATTACK = 1.5  # s hasta el primer patrón; cada slot siguiente espera `SLOT_STAGGER` más
 SLOT_STAGGER = 0.8
@@ -276,6 +312,29 @@ def _validate() -> None:
         FIRST_ATTACK=FIRST_ATTACK,
     )
     require(0 <= SIZE_JITTER < 1, "jefes", "SIZE_JITTER fuera de [0, 1)")
+    validate_shapes(BOSS_SHAPES)
+    validate_shapes(SPECIAL_SHAPES)
+    require(not set(BOSS_SHAPES) & set(SPECIAL_SHAPES), "jefes", "silueta común y especial")
+    require(TRAIT_VARIANTS >= 2, "jefes", "TRAIT_VARIANTS < 2")
+    validate_special_stride(SPECIAL_STRIDE, special_combinations())
+    special = [t.every for t in TIERS[:-1]]
+    require(all(e % special[-1] == 0 for e in special), "jefes", "every especiales no múltiplos")
+
+
+def special_combinations() -> int:
+    """Combinaciones de silueta especial y rasgos: especiales distintos por vuelta."""
+    return len(SPECIAL_SHAPES) * TRAIT_VARIANTS ** len(TRAIT_NAMES)
+
+
+def validate_special_stride(stride: int, combinations: int) -> None:
+    require(math.gcd(stride, combinations) == 1, "jefes", "SPECIAL_STRIDE repetiría especiales")
+    require(stride % len(SPECIAL_SHAPES) != 0, "jefes", "SPECIAL_STRIDE repetiría silueta")
+
+
+def validate_shapes(shapes: tuple[str, ...]) -> None:
+    # Con menos de 3, el arreglo entre bloques (game/boss_gen.py) movería el último.
+    require(len(shapes) >= 3, "jefes", "hacen falta al menos 3 siluetas")
+    require(len(set(shapes)) == len(shapes), "jefes", "siluetas repetidas")
 
 
 _validate()

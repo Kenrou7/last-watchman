@@ -64,7 +64,7 @@ CRITICAL_LABEL = "CRITICAL"
 
 WEEKLY_TARGET_PCT = 91.0
 DAILY_PCT = 13.0  # 91 / 7, acumulable día a día
-FIVE_HOUR_MAX_PCT = 25.0
+FIVE_HOUR_MAX_PCT = 35.0
 
 # Modo ocioso: como mucho 10 puntos de la ventana de 5 h, sin pasar FIVE_HOUR_MAX_PCT.
 # Si quedan menos de IDLE_MIN_HEADROOM puntos, no vale la pena arrancar.

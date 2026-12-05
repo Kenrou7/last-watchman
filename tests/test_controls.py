@@ -83,6 +83,18 @@ def test_restart_key_on_game_over_continues_the_run():
     assert not s.game_over and s.player.alive and s.elapsed == 0
 
 
+def test_welcome_ignores_other_keys_and_closes_with_left_click():
+    s = GameState(seed=0, store=SaveStore(MemoryStorage()))
+    s.welcome_bosses = 1
+    handle_event(s, key(pygame.K_q))  # habilidad: no se usa ni cierra la bienvenida
+    handle_event(s, key(pygame.K_ESCAPE))  # pausa: tampoco
+    handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=3))
+    handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(0, 0), button=1))
+    assert s.welcoming and not s.paused
+    handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(0, 0), button=1))
+    assert not s.welcoming
+
+
 def test_playing_ignores_keys_that_are_not_pause():
     s = GameState(seed=0)
     handle_event(s, key(pygame.K_k))  # Q y E son habilidades
