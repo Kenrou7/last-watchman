@@ -17,7 +17,7 @@ from game import palette as pal
 from game.affix_defs import AFFIX_DEFS
 from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
-from game.art_world import ground_tile, light_map
+from game.art_world import ground_tile, hurt_vignette, light_map
 from game.boss_defs import BOSS_KIND
 from game.i18n import t
 from game.menu import Screen
@@ -85,9 +85,11 @@ class Renderer:
             ground_tile(config.GROUND_TILE, seed) for seed in range(config.GROUND_VARIANTS)
         ]
         self.light = light_map(size, config.LIGHT_RADIUS, config.LIGHT_FALLOFF)
+        self.hurt = hurt_vignette(size, pal.HURT_VIGNETTE, config.HURT_VIGNETTE_INNER)
         if has_display:
             self.tiles = [t.convert() for t in self.tiles]
             self.light = self.light.convert()
+            self.hurt = self.hurt.convert_alpha()
         self.backdrop = self._menu_backdrop(size)
         # Imágenes de los obstáculos de la partida actual, armadas la primera vez que se ven.
         self._obstacle_map: ObstacleMap | None = None
@@ -124,6 +126,7 @@ class Renderer:
             draw_confirm_new(screen, state, self.fonts)
             return
         self._draw_world(screen, state)
+        self._draw_hurt(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         draw_skill_hud(screen, state.skills, self.font)
         self._draw_notices(screen, state)
@@ -159,6 +162,13 @@ class Renderer:
         self._draw_player(screen, state)
         self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemy_attacks(screen, state)
+
+    def _draw_hurt(self, screen: pygame.Surface, state: GameState) -> None:
+        """Viñeta roja al recibir daño: la superficie ya armada, solo cambia su opacidad."""
+        alpha = state.hurt.alpha
+        if alpha > 0:
+            self.hurt.set_alpha(alpha)
+            screen.blit(self.hurt, (0, 0))
 
     def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera

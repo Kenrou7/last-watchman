@@ -104,3 +104,27 @@ def light_map(size: tuple[int, int], radius: int, falloff: int) -> pygame.Surfac
         )
     pygame.draw.circle(surf, pal.LAMP_CORE, center, radius)
     return surf
+
+
+HURT_STEPS = 48  # anillos de la viñeta: más, degradé más suave (se arma una sola vez)
+HURT_OUTER = 1.45  # radio relativo que cubre las esquinas de la pantalla
+HURT_EDGE = 1.05  # radio relativo desde el que el rojo es pleno
+
+
+def hurt_vignette(size: tuple[int, int], color: Color, inner: float) -> pygame.Surface:
+    """Borde rojo de daño: transparente al centro y pleno en los bordes y esquinas.
+
+    Elipses del tamaño de la pantalla de afuera hacia adentro, cada una con menos
+    alfa (en SRCALPHA `draw` escribe el alfa, no mezcla). La opacidad del golpe se
+    aplica por frame con `set_alpha`.
+    """
+    w, h = size
+    surf = pygame.Surface(size, pygame.SRCALPHA)
+    surf.fill((*color, 255))
+    for i in range(HURT_STEPS + 1):
+        k = HURT_OUTER - (HURT_OUTER - inner) * i / HURT_STEPS
+        t = min(1.0, max(0.0, (k - inner) / (HURT_EDGE - inner)))
+        rect = pygame.Rect(0, 0, round(w * k), round(h * k))
+        rect.center = (w // 2, h // 2)
+        pygame.draw.ellipse(surf, (*color, round(255 * t * t)), rect)
+    return surf

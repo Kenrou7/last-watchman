@@ -1,5 +1,6 @@
-"""Adaptadores de audio del director de música (game/music.py)."""
+"""Adaptadores de audio: música (game/music.py) y efectos (game/sfx.py)."""
 
+import io
 import logging
 import random
 
@@ -7,6 +8,7 @@ import pygame
 
 from game.music import AudioAdapter, MusicDirector, MusicInput
 from game.music_defs import MUSIC_SETTINGS, MusicSettings, MusicTrack, require_files
+from game.sfx import HURT_SOUND, SoundAdapter, SoundEffects, thump_samples, wav_bytes
 from game.state import GameState
 
 log = logging.getLogger(__name__)
@@ -39,6 +41,22 @@ class SilentAudio:
         pass
 
 
+class PygameSound:
+    """Un efecto pre-generado en un `pygame.mixer.Sound` (el mixer lo convierte a su formato)."""
+
+    def __init__(self, wav: bytes) -> None:
+        self.sound = pygame.mixer.Sound(file=io.BytesIO(wav))
+
+    def play(self, volume: float) -> None:
+        self.sound.set_volume(volume)
+        self.sound.play()
+
+
+class SilentSound:
+    def play(self, volume: float) -> None:
+        pass
+
+
 def configure_mixer(settings: MusicSettings = MUSIC_SETTINGS) -> None:
     """Fija frecuencia y buffer del mixer. Va antes de `pygame.init()`, que lo abre."""
     pygame.mixer.pre_init(
@@ -57,6 +75,21 @@ def create_director() -> MusicDirector:
         log.warning("No hay dispositivo de audio: el juego sigue sin música")
         audio = SilentAudio()
     return MusicDirector(audio, random.Random())
+
+
+def create_effects(settings: MusicSettings = MUSIC_SETTINGS) -> SoundEffects:
+    """Sintetiza los efectos una vez (después de `pygame.init()`); sin audio, quedan mudos."""
+    hurt: SoundAdapter = SilentSound()
+    if pygame.mixer.get_init() is not None:
+        rate = settings.mixer_frequency
+        hurt = PygameSound(wav_bytes(thump_samples(HURT_SOUND, rate), rate))
+    return SoundEffects(hurt)
+
+
+def play_effects(effects: SoundEffects, state: GameState) -> None:
+    """Hace sonar lo que pidió la partida en este frame, con el volumen del perfil."""
+    if state.hurt.take_sound():
+        effects.on_hurt(state.profile.audio.effective)
 
 
 def music_input(state: GameState) -> MusicInput:

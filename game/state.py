@@ -23,6 +23,7 @@ from game.enemy_attacks import update_enemy_projectiles
 from game.enemy_movement import MoveContext
 from game.game_level import GameLevel
 from game.horde import Horde
+from game.hurt import HurtFeedback
 from game.level_break import LevelBreak
 from game.level_up import LevelUpChoices
 from game.loot import Coin
@@ -108,6 +109,7 @@ class GameState:
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
+        self.hurt = HurtFeedback()  # viñeta roja y golpe sonoro al recibir daño
         self.game_level = GameLevel(game_level)
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
         self.level_break = LevelBreak(LEVEL_BREAK)
@@ -155,6 +157,7 @@ class GameState:
         hitter = contact_damage(self.enemies, p)
         if hitter is not None:
             drain(hitter)
+        self.hurt.update(dt, p)
 
         if not p.alive:
             self._end_run()
