@@ -197,22 +197,23 @@ def test_next_boss_from_boss_level_goes_to_the_following_one():
     assert s.profile.checkpoint == Checkpoint(BOSS_EVERY)
 
 
-def test_level_up_opens_upgrade_choice():
+def test_level_up_queues_a_pending_upgrade():
     s = debug_state()
     cheat(s, Cheat.LEVEL_UP)
     assert s.experience.level == 2
-    assert s.choosing
+    assert s.upgrades.pending == 1 and not s.choosing
 
 
 def test_cheats_are_ignored_while_choosing_or_paused():
     s = debug_state()
     cheat(s, Cheat.LEVEL_UP)
-    cheat(s, Cheat.LEVEL_UP)
-    assert s.experience.level == 2
-    s.choose(0)
     s.toggle_pause()
+    cheat(s, Cheat.LEVEL_UP)
     cheat(s, Cheat.NEXT_LEVEL)
-    assert s.game_level.level == 1
+    s.open_pending()
+    assert s.choosing
+    cheat(s, Cheat.LEVEL_UP)
+    assert s.experience.level == 2 and s.game_level.level == 1
 
 
 def test_coins_go_to_saved_total():

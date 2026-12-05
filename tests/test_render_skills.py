@@ -79,6 +79,7 @@ def test_render_with_skills_and_effects_does_not_crash():
     r.draw(screen, s)  # bienvenida
     s.welcome_bosses = None
     s.skill_reward.level_ups = 1
-    s.update(1 / 60)
+    s.toggle_pause()
+    s.open_pending()
     assert s.skill_reward.choosing
     r.draw(screen, s)  # "Subí una habilidad"

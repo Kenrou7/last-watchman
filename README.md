@@ -39,10 +39,10 @@ Una partida guardada de antes de las habilidades, al continuar, muestra una sola
 ## Controles
 
 - **Menú:** clic o flechas + Enter (Jugar / Tienda / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
-- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa (desde la pausa se puede volver al menú, guardando las monedas juntadas).
-- **Subir de nivel / recompensa del jefe / subir una habilidad:** clic, `1`/`2`/`3` o flechas + Enter.
-- **Game over:** `R` o Enter juega de nuevo, `T` abre la tienda, `M` o `Esc` vuelve al menú.
-- **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú.
+- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa. Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
+- **Mejoras pendientes:** subir de nivel, vencer un jefe y la subida de habilidad no cortan la partida: quedan pendientes (el HUD muestra `+N` junto a las monedas) y se eligen desde la pausa, de a una, con clic, `1`/`2`/`3` o flechas + Enter. `Esc` vuelve a la pausa sin perder las que faltan. Se conservan al caer, al reiniciar y al guardar y continuar otro día (van en el progreso guardado).
+- **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
+- **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú. Abierta desde la pausa, primero deposita las monedas juntadas en la partida, lo comprado se nota ya en la partida actual y al salir se vuelve a la pausa.
 
 ## Requisitos
 

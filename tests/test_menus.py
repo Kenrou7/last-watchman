@@ -123,9 +123,11 @@ def test_pause_ignored_while_choosing_upgrade():
     s = GameState(seed=0)
     s.experience.add(s.experience.needed)
     s.update(DT)
-    assert s.choosing
     handle_event(s, key(pygame.K_ESCAPE))
-    assert not s.paused and s.choosing
+    s.open_pending()
+    assert s.choosing
+    s.toggle_pause()  # elegir no sale de la pausa
+    assert s.paused and s.choosing
 
 
 def test_pause_menu_resume_by_click():
@@ -242,6 +244,7 @@ def test_hud_shows_the_four_values_and_follows_state():
         "game_level": "Nivel de juego 1",
         "time": "00:00",
         "coins": "0",
+        "pending": "",
     }
     s.player.hp -= 10
     s.run_coins = 3
@@ -254,6 +257,7 @@ def test_hud_shows_the_four_values_and_follows_state():
     assert after["game_level"] == "Nivel de juego 1"  # subir de nivel de jugador no lo mueve
     assert after["time"] == "01:05"
     assert after["coins"] == str(s.run_coins)
+    assert after["pending"] == "+1"  # la subida de nivel queda pendiente, sin pausar
 
 
 # --- Selection -----------------------------------------------------------------

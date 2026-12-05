@@ -5,7 +5,7 @@
 - Cada SKILL_LEVEL_EVERY niveles de jugador, "Subí una habilidad": se elige cuál
   de las que se tienen sube un nivel (con una sola, igual se muestra).
 
-Mientras hay oferta el juego está pausado, como al subir de nivel. Las opciones
+Se acumulan y se eligen desde la pausa, como las mejoras de nivel. Las opciones
 son textos con prefijo: "learn:coil", "up:coil".
 """
 

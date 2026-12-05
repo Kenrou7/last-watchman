@@ -130,14 +130,14 @@ class Renderer:
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
+        elif state.choosing:  # se elige desde la pausa: va antes que ella
+            self._draw_upgrade_choice(screen, state)
         elif state.paused:
             screen.blit(self.overlay, (0, 0))
             draw_pause(screen, state, self.fonts)
         elif state.welcoming:
             screen.blit(self.choice_overlay, (0, 0))
             draw_welcome(screen, state, self.fonts)
-        elif state.choosing:
-            self._draw_upgrade_choice(screen, state)
 
     def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
         """Avisos sobre el mundo: jefe, corte de nivel y punto de guardado."""
@@ -301,4 +301,4 @@ def offer_texts(state: GameState) -> tuple[str, str]:
         if reward.kind is OfferKind.LEVEL:
             return t("skill_level_up.title"), t("skill_level_up.hint")
         return t("boss_reward.title"), t("boss_reward.hint")
-    return t("level_up.title", level=state.experience.level), t("level_up.hint")
+    return t("level_up.title", count=state.pending_count), t("level_up.hint")
