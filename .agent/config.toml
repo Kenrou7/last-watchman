@@ -1,8 +1,7 @@
 # Configuración del proyecto para kanbot.
-name = "last_watchman"
+name = "last-watchman"
 mode = "prod"
 hosting = "cloudflare"
-pages_project = "last-watchman"  # Pages no acepta guiones bajos
 
 [trello]
 board = "6b0b09110603d967805cf117"

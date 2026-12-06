@@ -1,6 +1,6 @@
 # The Last Watchman · El último sereno
 
-[![Test & deploy](https://github.com/Kenrou7/last_watchman/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/last_watchman/actions/workflows/deploy.yml)
+[![Test & deploy](https://github.com/Kenrou7/last-watchman/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/last-watchman/actions/workflows/deploy.yml)
 
 **Jugar:** https://last-watchman.pages.dev (Cloudflare Pages)
 
