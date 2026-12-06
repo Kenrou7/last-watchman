@@ -4,8 +4,8 @@ Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
 (game_level.py, level_break.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
 (shop.py, guardada con save.py), punto de guardado y progreso (progress.py),
-habilidades (skills.py, skill_effects.py, skill_reward.py), intro (intro.py) y
-menús (menu.py).
+habilidades (skills.py, skill_effects.py, skill_reward.py), historia de los jefes
+(chronicle.py, blessings.py), intro y final (intro.py) y menús (menu.py).
 Acá solo se guarda el estado de la partida y se llama a cada uno.
 """
 
@@ -13,9 +13,11 @@ import random
 from functools import partial
 
 from game import config, i18n
+from game.blessings import Blessings
 from game.boss_fight import BossFight
 from game.boss_patterns import FightContext
 from game.camera import Camera
+from game.chronicle import Chronicle, lanterns_lit, rewards_for
 from game.combat import contact_damage, update_projectiles
 from game.debug import DebugState
 from game.elites import drain
@@ -25,7 +27,7 @@ from game.enemy_movement import MoveContext
 from game.game_level import GameLevel
 from game.horde import Horde
 from game.hurt import HurtFeedback
-from game.intro import Intro
+from game.intro import FINALE, Intro
 from game.level_break import LevelBreak
 from game.level_up import LevelUpChoices
 from game.loot import Coin
@@ -78,6 +80,8 @@ class GameState:
         self.shop_in_run = False  # tienda abierta desde la pausa: al salir vuelve a la partida
         self.bosses_defeated = 0  # en toda la sesión: la música lo usa para la victoria
         self.intro = Intro()
+        self.finale = Intro(FINALE)
+        self.book = Selection([0])  # páginas del libro de guardia: se arma al abrirlo
         self.restart()
 
     def restart(self, game_level: int = 1) -> None:
@@ -111,6 +115,8 @@ class GameState:
         self.skill_field = SkillField()
         self.skill_reward = SkillReward(self.rng, self.skills)
         self.welcome_bosses: int | None = None  # bienvenida a las habilidades pendiente
+        self.chronicle = Chronicle()  # animación, páginas y final de los jefes vencidos
+        self.blessings = Blessings(self.rng)
         self.upgrades = LevelUpChoices(self.rng)
         apply_permanent(self.profile, self.player, self.upgrades.mods)
         self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
@@ -138,6 +144,8 @@ class GameState:
         self.frames += 1
         if self.screen is Screen.INTRO:
             self._update_intro(dt)
+        elif self.screen is Screen.FINALE:
+            self._update_finale(dt)
         if self.game_over:
             self._tick_restart(dt)
             return
@@ -145,6 +153,7 @@ class GameState:
             return
         self.elapsed += dt
         self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
+        self.chronicle.tick(dt)
 
         p = self.player
         p.god = self.debug.invulnerable
@@ -175,14 +184,27 @@ class GameState:
 
         if not p.alive:
             self._end_run()
+        else:
+            self._next_story()
+
+    def _next_story(self) -> None:
+        """Después de la animación de victoria: las páginas del libro y, al final, el final.
+
+        A diferencia de las recompensas (pendientes en la pausa), la historia se muestra sola.
+        """
+        if self.chronicle.animating or not self.in_play:
+            return
+        self.chronicle.next_page()
+        self._next_finale()
 
     def _next_offer(self) -> None:
-        """De a una: recompensa del jefe, mejora de nivel y después subida de habilidad.
+        """De a una: recompensa del jefe, bendición, mejora de nivel y subida de habilidad.
 
         Solo se llama eligiendo desde la pausa: subir de nivel no interrumpe la partida.
         """
         for offer in (
             self.skill_reward.next_offer,
+            self.blessings.next_offer,
             self.upgrades.next_offer,
             self.skill_reward.next_level_offer,
         ):
@@ -220,6 +242,7 @@ class GameState:
             self.weapons,
             self.skills,
             self.skill_reward,
+            self.blessings,
             self.welcome_bosses,
         )
         self.store.save(self.profile)
@@ -229,7 +252,55 @@ class GameState:
         self.profile.checkpoint = Checkpoint(boss_level)
         self.checkpoint_notice = config.CHECKPOINT_NOTICE_TIME
         self.skill_reward.queue()
+        self._grant_story(boss_level)
         self._save_progress()
+
+    # --- Historia de los jefes (game/chronicle.py) -------------------------------
+
+    def _grant_story(self, boss_level: int) -> None:
+        """Página (queda en el libro aunque no se llegue a leer), bendición y final."""
+        rewards = rewards_for(boss_level)
+        self.chronicle.on_boss(rewards)
+        if rewards.page and boss_level not in self.profile.book:
+            self.profile.book = tuple(sorted((*self.profile.book, boss_level)))
+        if rewards.blessing:
+            self.blessings.queue()
+        if rewards.finale:
+            self.profile.completed = True
+
+    @property
+    def lanterns(self) -> int:
+        """Grandes faroles encendidos en la partida (por el último jefe vencido)."""
+        cp = self.profile.checkpoint
+        return 0 if cp is None else lanterns_lit(cp.boss_level)
+
+    @property
+    def reading(self) -> bool:
+        """Una página del libro en pantalla: el juego espera."""
+        return self.chronicle.reading
+
+    def close_page(self) -> None:
+        self.chronicle.close_page()
+
+    def _next_finale(self) -> None:
+        if self.chronicle.take_finale():
+            self.screen = Screen.FINALE
+            self.finale = Intro(FINALE)
+
+    def skip_finale(self) -> None:
+        self.finale.skip()
+        self._update_finale(0.0)
+
+    def _update_finale(self, dt: float) -> None:
+        """Al terminar el final, la partida sigue: modo infinito."""
+        self.finale.tick(dt)
+        if self.finale.finished:
+            self.screen = Screen.PLAYING
+
+    def open_book(self) -> None:
+        if self.profile.book:
+            self.screen = Screen.BOOK
+            self.book = Selection(list(self.profile.book))
 
     @property
     def has_progress(self) -> bool:
@@ -252,6 +323,7 @@ class GameState:
                 self.upgrades,
                 self.skills,
                 self.skill_reward,
+                self.blessings,
             )
             self.welcome_bosses = self.profile.progress.welcome_bosses
 
@@ -281,7 +353,10 @@ class GameState:
         self.restart(self.debug.play_level)
 
     def _menu_options(self) -> list[MenuOption]:
-        options = [MenuOption.PLAY, MenuOption.SHOP, MenuOption.STORY, MenuOption.LANGUAGE]
+        options = [MenuOption.PLAY, MenuOption.SHOP, MenuOption.STORY]
+        if self.profile.book:
+            options.append(MenuOption.BOOK)
+        options.append(MenuOption.LANGUAGE)
         return [MenuOption.CONTINUE, *options] if self.has_progress else options
 
     # --- Enemigos (game/horde.py) ----------------------------------------------
@@ -428,7 +503,7 @@ class GameState:
 
     def toggle_pause(self) -> None:
         """Solo se pausa jugando, fuera de la elección de mejoras y de la bienvenida."""
-        if self.screen is Screen.PLAYING and not self.choosing and not self.welcoming:
+        if self.screen is Screen.PLAYING and not (self.choosing or self.welcoming or self.reading):
             self.paused = not self.paused
             self.pause_menu.reset()
 
@@ -463,24 +538,26 @@ class GameState:
 
     @property
     def in_play(self) -> bool:
-        """Jugando de verdad: sin pausa, sin elegir y sin la bienvenida en pantalla."""
+        """Jugando de verdad: sin pausa, sin elegir, sin leer y sin la bienvenida."""
         return (
             self.screen is Screen.PLAYING
             and not self.paused
             and not self.choosing
             and not self.welcoming
+            and not self.reading
         )
 
     @property
     def choosing(self) -> bool:
         """Eligiendo una mejora pendiente: solo después de pedirlo desde la pausa."""
-        return self.picking and (self.skill_reward.choosing or self.upgrades.choosing)
+        offers = (self.skill_reward, self.blessings, self.upgrades)
+        return self.picking and any(o.choosing for o in offers)
 
     @property
     def pending_count(self) -> int:
-        """Mejoras de nivel, recompensas de jefe y subidas de habilidad sin elegir."""
+        """Mejoras de nivel, recompensas de jefe, bendiciones y subidas sin elegir."""
         r = self.skill_reward
-        return self.upgrades.pending + r.pending + r.level_ups
+        return self.upgrades.pending + r.pending + r.level_ups + self.blessings.pending
 
     def open_pending(self) -> None:
         """Pausa → "Mejoras (N)": muestra las pendientes de a una hasta que no quede ninguna."""
@@ -493,9 +570,11 @@ class GameState:
         self.picking = False
 
     @property
-    def active_offer(self) -> SkillReward | LevelUpChoices:
-        """La oferta en pantalla: la recompensa del jefe o las mejoras de nivel."""
-        return self.skill_reward if self.skill_reward.choosing else self.upgrades
+    def active_offer(self) -> SkillReward | Blessings | LevelUpChoices:
+        """La oferta en pantalla: la recompensa del jefe, la bendición o las mejoras."""
+        if self.skill_reward.choosing:
+            return self.skill_reward
+        return self.blessings if self.blessings.choosing else self.upgrades
 
     def move_selection(self, delta: int) -> None:
         self.active_offer.move_selection(delta)
@@ -503,6 +582,8 @@ class GameState:
     def choose(self, index: int) -> None:
         if self.skill_reward.choosing:
             self.skill_reward.choose(index)
+        elif self.blessings.choosing:
+            self.blessings.choose(index, self.player, self.upgrades.mods)
         else:
             self.run_coins += self.upgrades.choose(index, self.player)
         if self.picking:  # sigue con la próxima pendiente; sin ninguna, vuelve a la pausa
@@ -548,6 +629,7 @@ class GameState:
             self.kills += 1
             if not self.game_level.on_kill(e is boss):
                 continue
+            self.profile.best_level = max(self.profile.best_level, self.game_level.level)
             if e is boss:
                 self._on_boss_defeated(self.game_level.level - 1)
             self.level_break.start(self.game_level.level)

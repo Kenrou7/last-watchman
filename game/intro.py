@@ -1,5 +1,7 @@
 """Intro de la historia (docs/historia.md): cuadros de texto con fundido. Sin dibujado.
 
+El final del juego (`FINALE`) usa los mismos cuadros.
+
 Cada cuadro aparece con un fundido, queda un rato y se apaga antes del
 siguiente. Se ve sola la primera vez (el perfil guarda que ya se vio), se
 saltea entera con cualquier tecla o clic y se repite desde "Historia" en el menú.
@@ -36,6 +38,13 @@ INTRO = IntroDef(
     frames=("intro.1", "intro.2", "intro.3", "intro.4", "intro.5"),
     hold=3.2,
     fade=0.8,
+)
+
+# El final (nivel 1000, game/chronicle.py): mismos cuadros con fundido, sobre el alba.
+FINALE = IntroDef(
+    frames=("finale.1", "finale.2", "finale.3", "finale.4", "finale.credits"),
+    hold=3.6,
+    fade=1.0,
 )
 
 

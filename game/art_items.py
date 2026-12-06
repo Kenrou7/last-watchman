@@ -114,3 +114,21 @@ def old_coin(radius: float) -> pygame.Surface:
     hole.center = (round(c), round(c))
     pygame.draw.rect(surf, pal.GOLD_DARK, hole)
     return surf
+
+
+def great_lantern(size: int, lit: bool) -> pygame.Surface:
+    """Ícono de un gran farol (fila de faroles del menú y la pausa): encendido o apagado."""
+    surf = pygame.Surface((size, size * 2), pygame.SRCALPHA)
+    c = size / 2
+    if lit:
+        pygame.draw.circle(surf, (*pal.LAMP_GLOW, 70), (round(c), round(size * 0.8)), round(c))
+    post = pygame.Rect(0, 0, max(2, size // 6), size)
+    post.midbottom = (round(c), size * 2)
+    pygame.draw.rect(surf, pal.LAMP_FRAME, post)
+    body = pygame.Rect(0, 0, round(size * 0.5), round(size * 0.7))
+    body.center = (round(c), round(size * 0.8))
+    pygame.draw.rect(surf, pal.OUTLINE, body.inflate(4, 4), border_radius=2)
+    pygame.draw.rect(surf, pal.LAMP_GLOW if lit else pal.LANTERN_UNLIT, body, border_radius=2)
+    if lit:
+        circle(surf, pal.LAMP_HOT, body.center, size * 0.12, outline=False)
+    return surf
