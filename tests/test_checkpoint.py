@@ -77,8 +77,7 @@ def test_checkpoint_notice_fades():
     kill_boss(s, BOSS_EVERY)
     s.enemies = []
     s.update(DT)
-    assert s.skill_reward.choosing  # la recompensa del jefe pausa el juego (carta 25)
-    s.choose(0)
+    assert not s.choosing and s.skill_reward.pending == 1  # queda pendiente (carta 47)
     for _ in range(round(config.CHECKPOINT_NOTICE_TIME / DT) + 5):
         s.update(DT)
     assert s.checkpoint_notice == 0
@@ -125,13 +124,16 @@ def test_continue_restores_upgrade_stats():
     assert s.player.speed == speed
 
 
-def test_pending_choices_are_offered_on_continue():
+def test_pending_choices_are_kept_on_continue():
     storage = MemoryStorage()
     s = state(storage)
     s.experience.add(s.experience.needed)  # sube y muere antes de elegir
     die(s)
     s.continue_run()
     s.update(DT)
+    assert s.pending_count >= 1 and not s.choosing
+    s.toggle_pause()
+    s.open_pending()
     assert s.choosing
 
 

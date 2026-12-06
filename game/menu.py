@@ -33,6 +33,8 @@ class ConfirmOption(Enum):
 
 class PauseOption(Enum):
     RESUME = auto()
+    UPGRADES = auto()  # "Mejoras (N)": elegir las pendientes de a una
+    SHOP = auto()  # tienda permanente en medio de la partida
     VOLUME = auto()  # pasa al siguiente volumen de la música
     MENU = auto()
 

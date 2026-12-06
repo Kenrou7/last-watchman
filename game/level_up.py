@@ -1,6 +1,6 @@
 """Elección de mejoras al subir de nivel: cola de elecciones y oferta en pantalla.
 
-Mientras haya una oferta (`choosing`) el juego está pausado. Sin dibujado.
+Las subidas de nivel se acumulan (`pending`) y se eligen desde la pausa. Sin dibujado.
 """
 
 import random
@@ -46,6 +46,8 @@ class LevelUpChoices:
 
     def next_offer(self) -> None:
         """Si hay elecciones pendientes, sortea la próxima oferta."""
+        if self.offer is not None:
+            return  # se cerró sin elegir: al volver se ve la misma (no se re-sortea)
         while self.pending > 0:
             offer = roll_offer(
                 self.rng, self.levels, config.UPGRADE_CHOICES, self.defs, self.fillers

@@ -29,6 +29,8 @@ def run_bot(
     """Juega una partida hasta morir, llegar al nivel de juego `max_level` o a `max_time` s."""
     state = GameState(seed=seed)
     while not state.game_over and state.game_level.level < max_level and state.elapsed < max_time:
+        if state.pending_count and not state.choosing:
+            state.open_pending()  # el bot elige apenas sube, como si pausara al toque
         if state.choosing:
             offer = state.active_offer.offer
             assert offer is not None  # choosing implica oferta

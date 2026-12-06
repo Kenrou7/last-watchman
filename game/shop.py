@@ -48,6 +48,12 @@ def apply_permanent(
     data: SaveData, player: Player, mods: Modifiers, defs: ShopDefs = SHOP_DEFS
 ) -> None:
     """Aplica las mejoras compradas al empezar una partida."""
-    for item_id, d in defs.items():
+    for item_id in defs:
         for _ in range(level_of(data, item_id)):
-            EFFECTS[d.effect](player, mods, d.value)
+            apply_level(item_id, player, mods, defs)
+
+
+def apply_level(item_id: str, player: Player, mods: Modifiers, defs: ShopDefs = SHOP_DEFS) -> None:
+    """Un nivel de la mejora: al empezar la partida o al comprarlo en medio de ella."""
+    d = defs[item_id]
+    EFFECTS[d.effect](player, mods, d.value)

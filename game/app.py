@@ -5,14 +5,23 @@ import asyncio
 import pygame
 
 from game import config
-from game.audio import configure_mixer, create_director, music_input
-from game.controls import handle_event
+from game.audio import (
+    configure_mixer,
+    create_director,
+    create_effects,
+    music_input,
+    play_effects,
+)
+from game.controls import ALL_MOUSE_EVENTS, FINGER_EVENTS, handle_event
 from game.debug import DebugState, current_host, debug_allowed
 from game.i18n import detect_language, t
 from game.input import direction_from_keys
 from game.render import Renderer
 from game.save import default_store
 from game.state import GameState
+from game.touch import is_portrait
+
+STARTUP_IGNORED = (*ALL_MOUSE_EVENTS, *FINGER_EVENTS)
 
 
 async def run(max_frames: int | None = None) -> GameState:
@@ -30,15 +39,29 @@ async def run(max_frames: int | None = None) -> GameState:
         state.show_title()
         renderer = Renderer()
         music = create_director()
+        effects = create_effects()
         caption = ""
+        portrait_check = 0.0
+        startup = config.STARTUP_INPUT_GRACE
 
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
+            startup -= dt
             for event in pygame.event.get():
+                # El toque o clic de "Ready to start" de pygbag llega al juego: no abre un botón.
+                if startup > 0 and event.type in STARTUP_IGNORED:
+                    continue
                 handle_event(state, event)
-            move = direction_from_keys(pygame.key.get_pressed())
+            portrait_check -= dt
+            if portrait_check <= 0:
+                portrait_check = config.PORTRAIT_CHECK_EVERY
+                state.set_portrait(is_portrait())
+            move = state.touch.direction() if state.touch.stick else None
+            if move is None:
+                move = direction_from_keys(pygame.key.get_pressed())
             state.update(dt, move)
             music.update(dt, music_input(state))
+            play_effects(effects, state)
             if caption != (caption := t("game.title")):  # al elegir otro idioma en el menú
                 pygame.display.set_caption(caption)
             renderer.draw(screen, state)
