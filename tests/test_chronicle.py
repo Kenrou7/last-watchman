@@ -202,15 +202,13 @@ def test_blessing_offer_choose_and_card():
 # --- En la partida ---------------------------------------------------------------
 
 
-def test_boss_10_shows_victory_then_reward_then_page():
+def test_boss_10_shows_victory_then_page_and_leaves_the_reward_pending():
     storage = MemoryStorage()
     s = state(storage)
     kill_boss(s, 10)
     assert s.chronicle.animating and s.in_play  # la animación no pausa
     past_animation(s)
-    assert s.skill_reward.choosing
-    s.choose(0)
-    s.update(DT)
+    assert s.skill_reward.pending == 1 and not s.choosing  # se elige desde la pausa (#47)
     assert s.reading and not s.in_play and s.chronicle.page == 10
     handle_event(s, key(pygame.K_LEFT))  # moverse no cierra la página
     assert s.reading
@@ -233,15 +231,16 @@ def test_boss_50_lights_a_lantern_shown_in_menu_and_pause():
     assert s.chronicle.lantern == 1 and s.lanterns == 1
 
 
-def test_boss_100_offers_a_blessing_after_the_page_and_keeps_it_on_continue():
+def test_boss_100_leaves_a_blessing_pending_in_the_pause_and_keeps_it_on_continue():
     storage = MemoryStorage()
     s = state(storage)
     kill_boss(s, 100)
     past_animation(s)
-    s.choose(0)  # recompensa de habilidad
-    s.update(DT)
     s.close_page()
-    s.update(DT)
+    assert s.blessings.pending == 1 and s.pending_count == 2  # + recompensa de habilidad
+    s.toggle_pause()
+    s.open_pending()
+    s.choose(0)  # recompensa de habilidad
     assert s.blessings.choosing and s.active_offer is s.blessings
     s.blessings.offer = ["steady_flame", "noon_glow", "night_round"]
     s.choose(0)
@@ -258,12 +257,8 @@ def test_boss_1000_shows_the_finale_and_the_game_goes_on():
     kill_boss(s, 1000)
     assert SaveStore(storage).load().completed
     past_animation(s)
-    s.choose(0)
-    s.update(DT)
     assert s.chronicle.page_halves == 2
     s.close_page()
-    s.update(DT)
-    s.choose(0)  # bendición
     s.update(DT)
     assert s.screen is Screen.FINALE
     handle_event(s, click())
@@ -311,6 +306,30 @@ def test_book_menu_appears_with_pages_and_turns_them():
     assert s.book.current == 20
     handle_event(s, key(pygame.K_ESCAPE))
     assert s.screen is Screen.MENU
+
+
+def test_book_click_on_the_last_page_goes_back_to_menu():
+    """En el celular no hay Esc: el toque en la última página vuelve al menú."""
+    s = state()
+    s.profile.book = (10, 20)
+    s.open_book()
+    handle_event(s, click())
+    assert s.screen is Screen.BOOK and s.book.current == 20
+    handle_event(s, key(pygame.K_RIGHT))  # con flechas sigue hojeando en ronda
+    handle_event(s, key(pygame.K_RIGHT))
+    assert s.book.current == 20
+    handle_event(s, click())
+    assert s.screen is Screen.MENU
+
+
+def test_page_closes_with_a_tap_instead_of_starting_the_stick():
+    s = state()
+    kill_boss(s, 10)
+    past_animation(s)
+    assert s.reading
+    tap = pygame.event.Event(pygame.FINGERDOWN, finger_id=0, x=0.5, y=0.5, dx=0, dy=0, touch_id=0)
+    handle_event(s, tap)
+    assert not s.reading and s.touch.stick is None
 
 
 def test_book_does_not_open_empty():
@@ -387,6 +406,7 @@ def test_story_screens_render():
         s.chronicle.close_page()
         s.blessings.queue()
         s.blessings.next_offer()
+        s.picking = True  # elegida desde la pausa
         r.draw(screen, s)  # bendición
         s.profile.completed = True
         s.profile.book = (10, 500)

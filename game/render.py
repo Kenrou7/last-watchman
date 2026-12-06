@@ -17,7 +17,7 @@ from game import palette as pal
 from game.affix_defs import AFFIX_DEFS
 from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
-from game.art_world import ground_tile, light_map
+from game.art_world import ground_tile, hurt_vignette, light_map
 from game.boss_defs import BOSS_KIND
 from game.i18n import t
 from game.menu import Screen
@@ -38,10 +38,12 @@ from game.render_menus import (
 from game.render_shop import draw_shop
 from game.render_skills import SkillFxRenderer, draw_skill_hud, draw_welcome
 from game.render_story import StoryRenderer
+from game.render_touch import TouchRenderer
 from game.scene import light_layout, visible_tiles
 from game.skill_reward import OfferKind
 from game.sprites import Sprite, SpriteBank
 from game.state import GameState
+from game.touch import hint
 from game.ui import upgrade_card_rects
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
@@ -88,9 +90,11 @@ class Renderer:
             ground_tile(config.GROUND_TILE, seed) for seed in range(config.GROUND_VARIANTS)
         ]
         self.light = light_map(size, config.LIGHT_RADIUS, config.LIGHT_FALLOFF)
+        self.hurt = hurt_vignette(size, pal.HURT_VIGNETTE, config.HURT_VIGNETTE_INNER)
         if has_display:
             self.tiles = [t.convert() for t in self.tiles]
             self.light = self.light.convert()
+            self.hurt = self.hurt.convert_alpha()
         self.backdrop = self._menu_backdrop(size)
         # Final y menú con el juego completado. Superficie nueva y no copy(): la copia sale
         # con alfa y, al blitearla, no taparía lo que había en pantalla.
@@ -104,6 +108,7 @@ class Renderer:
         self.skill_fx = SkillFxRenderer()
         self.intro = IntroRenderer(self.mid_font, self.font)
         self.story = StoryRenderer(self.font, self.mid_font)
+        self.touch = TouchRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -117,6 +122,7 @@ class Renderer:
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_screen(screen, state)
+        self.touch.draw(screen, state, self.fonts)
         if state.debug.active:
             draw_debug(screen, state.debug, self.font)
 
@@ -151,12 +157,15 @@ class Renderer:
 
     def _draw_play(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_world(screen, state)
+        self._draw_hurt(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         draw_skill_hud(screen, state.skills, self.font)
         self._draw_notices(screen, state)
         if state.game_over:
             screen.blit(self.overlay, (0, 0))
             draw_game_over(screen, state, self.fonts)
+        elif state.choosing:  # se elige desde la pausa: va antes que ella
+            self._draw_upgrade_choice(screen, state)
         elif state.paused:
             screen.blit(self.overlay, (0, 0))
             draw_pause(screen, state, self.fonts)
@@ -167,8 +176,6 @@ class Renderer:
         elif state.reading:
             screen.blit(self.choice_overlay, (0, 0))
             self.story.draw_chronicle_page(screen, state.chronicle)
-        elif state.choosing:
-            self._draw_upgrade_choice(screen, state)
 
     def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
         """Avisos sobre el mundo: victoria, jefe, corte de nivel y punto de guardado."""
@@ -193,6 +200,13 @@ class Renderer:
         self._draw_player(screen, state)
         self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemy_attacks(screen, state)
+
+    def _draw_hurt(self, screen: pygame.Surface, state: GameState) -> None:
+        """Viñeta roja al recibir daño: la superficie ya armada, solo cambia su opacidad."""
+        alpha = state.hurt.alpha
+        if alpha > 0:
+            self.hurt.set_alpha(alpha)
+            screen.blit(self.hurt, (0, 0))
 
     def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
         cam = state.camera
@@ -335,6 +349,6 @@ def offer_texts(state: GameState) -> tuple[str, str]:
         return t("blessing.title"), t("blessing.hint")
     if reward.choosing:
         if reward.kind is OfferKind.LEVEL:
-            return t("skill_level_up.title"), t("skill_level_up.hint")
-        return t("boss_reward.title"), t("boss_reward.hint")
-    return t("level_up.title", level=state.experience.level), t("level_up.hint")
+            return t("skill_level_up.title"), hint(state.touch, "skill_level_up.hint")
+        return t("boss_reward.title"), hint(state.touch, "boss_reward.hint")
+    return t("level_up.title", count=state.pending_count), hint(state.touch, "level_up.hint")

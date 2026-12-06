@@ -25,6 +25,8 @@ def choosing_state() -> GameState:
     s = GameState(seed=0)
     s.experience.add(s.experience.needed - s.experience.xp)
     s.update(1 / 60)
+    s.toggle_pause()
+    s.open_pending()
     assert s.choosing
     return s
 

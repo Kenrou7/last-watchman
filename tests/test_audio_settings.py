@@ -35,7 +35,7 @@ def test_pause_volume_option_cycles_and_persists():
     storage = MemoryStorage()
     s = GameState(seed=0, store=SaveStore(storage))
     handle_event(s, key(pygame.K_ESCAPE))
-    handle_event(s, key(pygame.K_DOWN))
+    s.pause_menu.select(s.pause_menu.items.index(PauseOption.VOLUME))
     assert s.pause_menu.current is PauseOption.VOLUME
     handle_event(s, key(pygame.K_RETURN))
     assert s.paused  # cambiar el volumen no sale de la pausa

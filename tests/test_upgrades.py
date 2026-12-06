@@ -28,11 +28,13 @@ from game.xp import Gem
 
 
 def state_choosing(seed=0, levels=1):
-    """GameState con `levels` subidas de nivel pendientes y la primera oferta en pantalla."""
+    """GameState con `levels` subidas pendientes, en pausa y con la primera oferta en pantalla."""
     s = GameState(seed=seed)
     for _ in range(levels):
         s.experience.add(s.experience.needed - s.experience.xp)
     s.update(1 / 60)
+    s.toggle_pause()
+    s.open_pending()
     assert s.choosing
     return s
 
@@ -158,10 +160,10 @@ def test_long_run_always_offers_three_choices():
     s = GameState(seed=3)
     for _ in range(300):
         s.experience.add(s.experience.needed - s.experience.xp)
-        s.update(1 / 60)
+        s.upgrades.next_offer()  # solo las mejoras de nivel: las de habilidad quedan pendientes
         offer = s.upgrades.offer
         assert offer is not None and len(offer) == config.UPGRADE_CHOICES
-        s.choose(pick_by_priority(offer, BOT.upgrade_priority))
+        s.upgrades.choose(pick_by_priority(offer, BOT.upgrade_priority), s.player)
     for uid, d in UPGRADE_DEFS.items():
         assert d.hard_max_level is None or s.upgrades.levels.get(uid, 0) <= d.hard_max_level
 

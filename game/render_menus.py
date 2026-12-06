@@ -1,5 +1,6 @@
 """Dibujado de menú de inicio, pausa y Game over. No modifica el estado."""
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -12,6 +13,7 @@ from game.menu import ConfirmOption, MenuOption, PauseOption, Selection
 from game.numbers import compact
 from game.render_hud import format_time
 from game.state import GameState
+from game.touch import hint
 from game.ui import main_menu_rects, menu_button_rects
 
 BUTTON_PADDING = 20  # px libres a los costados del texto de un botón
@@ -57,6 +59,8 @@ def volume_label(audio: AudioSettings) -> str:
 def pause_labels(state: GameState) -> dict[PauseOption, str]:
     return {
         PauseOption.RESUME: t("pause.resume"),
+        PauseOption.UPGRADES: t("pause.upgrades", count=state.pending_count),
+        PauseOption.SHOP: t("pause.shop"),
         PauseOption.VOLUME: volume_label(state.profile.audio),
         PauseOption.MENU: t("pause.menu"),
     }
@@ -136,8 +140,12 @@ def draw_main_menu(
     _blit_center(screen, subtitle, (cx, title_y + 50))
     coins = fonts.small.render(menu_status(state), True, pal.GOLD)
     _blit_center(screen, coins, (cx, buttons.top - 30))
-    _blit_center(screen, _text(fonts.small, t("menu.hint")), (cx, buttons.bottom + 40))
-    _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "menu.hint")), (cx, buttons.bottom + 40)
+    )
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
+    )
 
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
@@ -146,18 +154,29 @@ def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     _blit_center(
         screen, fonts.big.render(t("pause.title"), True, pal.ACCENT), (cx, buttons.top - 80)
     )
-    _blit_center(screen, _text(fonts.small, t("pause.hint")), (cx, buttons.bottom + 40))
-    _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "pause.hint")), (cx, buttons.bottom + 40)
+    )
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
+    )
+
+
+def countdown_text(state: GameState) -> str:
+    """ "Reiniciando en 3…": segundos enteros que faltan, sin bajar de 1."""
+    return t("game_over.countdown", seconds=max(1, math.ceil(state.restart_timer)))
 
 
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
+    """ "Caíste": resumen y cuenta hasta reiniciar solo desde el punto de guardado."""
     cx, cy = screen.get_rect().center
-    _blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 150))
-    y = cy - 80
+    _blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 190))
+    _blit_center(screen, _text(fonts.mid, countdown_text(state)), (cx, cy - 130))
+    y = cy - 70
     for line in summary_lines(state):
         _blit_center(screen, _text(fonts.mid, line), (cx, y))
         y += 44
-    _blit_center(screen, _text(fonts.small, t("game_over.hint")), (cx, y + 30))
+    _blit_center(screen, _text(fonts.small, hint(state.touch, "game_over.hint")), (cx, y + 30))
 
 
 def draw_confirm_new(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:

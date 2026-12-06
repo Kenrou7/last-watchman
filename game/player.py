@@ -27,6 +27,7 @@ class Player:
         self.armor = 0.0  # fracción del daño que se descarta (mejora Armadura)
         self.damage_taken = 1.0  # multiplicador del daño recibido (bendición del farol)
         self.god = False  # modo debug (game/debug.py): no recibe daño de nada
+        self.hits = 0  # golpes recibidos de verdad: el feedback de daño (game/hurt.py) los cuenta
 
     @property
     def alive(self) -> bool:
@@ -69,4 +70,5 @@ class Player:
         reduced = max(1, round(amount * (1 - self.armor) * self.damage_taken))
         self.hp = max(0, self.hp - reduced)
         self.invulnerable_for = self.invulnerability
+        self.hits += 1
         return True

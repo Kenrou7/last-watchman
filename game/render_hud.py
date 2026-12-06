@@ -1,5 +1,5 @@
 """Dibujado del HUD de la partida: vida, XP con nivel de jugador, nivel de juego, timer,
-monedas y jefe."""
+monedas, mejoras pendientes y jefe."""
 
 import pygame
 
@@ -30,7 +30,8 @@ def hud_texts(state: GameState) -> dict[str, str]:
         "level": t("hud.player_level", level=state.experience.level),
         "game_level": game_level_text(state.game_level),
         "time": format_time(state.elapsed),
-        "coins": str(state.run_coins),
+        "coins": str(state.coins_this_run),
+        "pending": t("hud.pending", count=state.pending_count) if state.pending_count else "",
     }
 
 
@@ -71,7 +72,20 @@ def draw_hud(
     screen.blit(hp_text, (bar.right + 8, bar.y - 3))
     screen.blit(coin_icon, coin_icon.get_rect(center=(19, bar.bottom + 17)))
     coins = font.render(texts["coins"], True, pal.TEXT)
-    screen.blit(coins, (32, bar.bottom + 8))
+    coins_rect = screen.blit(coins, (32, bar.bottom + 8))
+    if texts["pending"]:  # a la derecha de las monedas: debajo están las habilidades
+        _draw_pending(screen, texts["pending"], font, (coins_rect.right + 22, coins_rect.centery))
+
+
+def _draw_pending(
+    screen: pygame.Surface, text: str, font: pygame.font.Font, center: tuple[int, int]
+) -> None:
+    """Mejoras sin elegir: una flecha hacia arriba y "+3", chico, junto a las monedas."""
+    x, y = center
+    pygame.draw.polygon(screen, pal.ACCENT, [(x, y - 7), (x + 7, y + 1), (x - 7, y + 1)])
+    pygame.draw.rect(screen, pal.ACCENT, pygame.Rect(x - 3, y + 1, 6, 6))
+    label = font.render(text, True, pal.ACCENT)
+    screen.blit(label, label.get_rect(midleft=(x + 13, y)))
 
 
 def _draw_game_level(

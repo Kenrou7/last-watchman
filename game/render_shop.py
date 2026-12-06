@@ -9,7 +9,8 @@ from game.render_menus import draw_panel
 from game.shop import can_buy, level_of, next_cost
 from game.shop_defs import SHOP_DEFS
 from game.state import GameState
-from game.ui import shop_row_rects
+from game.touch import hint
+from game.ui import shop_back_rect, shop_row_rects
 
 
 def shop_row_lines(state: GameState, item_id: str) -> tuple[str, str]:
@@ -41,5 +42,10 @@ def draw_shop(
             surf = font.render(text, True, color)
             screen.blit(surf, (rect.x + 18, y))
 
-    hint = font.render(t("shop.hint"), True, pal.TEXT)
-    screen.blit(hint, hint.get_rect(midtop=(w // 2, rects[-1].bottom + 24)))
+    back = shop_back_rect(w, h, len(shop.items))
+    draw_panel(screen, back, False, pal.PANEL)
+    label = font.render(t("shop.back"), True, pal.TEXT)
+    screen.blit(label, label.get_rect(center=back.center))
+    key = "shop.hint_run" if state.shop_in_run else "shop.hint"
+    hint_surf = font.render(hint(state.touch, key), True, pal.TEXT)
+    screen.blit(hint_surf, hint_surf.get_rect(midtop=(w // 2, back.bottom + 20)))
