@@ -42,6 +42,7 @@ from game.skill_effects import SkillContext, SkillField
 from game.skill_reward import SkillReward
 from game.skills import starting_slots
 from game.spawner import Spawner, spawn_position
+from game.touch import TouchControls
 from game.wave_defs import LEVEL_BREAK
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
@@ -61,6 +62,7 @@ class GameState:
         """
         self.running = True
         self.debug = debug if debug is not None else DebugState()
+        self.touch = TouchControls()  # celular: joystick y botones (game/touch.py)
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT
@@ -385,6 +387,14 @@ class GameState:
             self.screen = Screen.PLAYING  # sigue en pausa
         else:
             self.show_menu()
+
+    def set_portrait(self, portrait: bool) -> None:
+        """Celular vertical: se pausa y se pide girarlo (el juego es horizontal)."""
+        self.touch.portrait = portrait
+        if portrait:
+            self.touch.release_all()
+            if self.in_play:
+                self.toggle_pause()
 
     def toggle_pause(self) -> None:
         """Solo se pausa jugando, fuera de la elección de mejoras y de la bienvenida."""

@@ -5,6 +5,9 @@ STRINGS: dict[str, str] = {
     "game.title": "El último sereno",
     "game.subtitle": "Una necrópolis, un farol y la noche que no termina",
     "game.controls": "Flechas: moverse · Q, W, E: habilidades · Esc o P: pausa",
+    "game.controls.touch": "Arrastrá para moverte · tocá los botones: habilidades y pausa",
+    "touch.rotate": "Girá el teléfono",
+    "touch.rotate_hint": "El juego se ve en horizontal",
     "language.name": "Español",
     # Menú de inicio
     "menu.continue": "Continuar (nivel de juego {game_level} · jugador {player_level})",
@@ -15,6 +18,7 @@ STRINGS: dict[str, str] = {
     "menu.start_level": " < nivel {level} >",
     "menu.coins": "Monedas: {coins}",
     "menu.hint": "Clic o Enter para elegir · T: tienda · L: idioma · M: silenciar música",
+    "menu.hint.touch": "Tocá un botón para elegir",
     # ¿Partida nueva?
     "confirm.title": "¿Partida nueva?",
     "confirm.cancel": "Cancelar",
@@ -28,12 +32,14 @@ STRINGS: dict[str, str] = {
     "pause.shop": "Tienda",
     "pause.menu": "Volver al menú",
     "pause.hint": "Esc o P para continuar · volver al menú guarda las monedas juntadas",
+    "pause.hint.touch": "Volver al menú guarda las monedas juntadas",
     "music.volume": "Música: {percent} %",
     "music.muted": "Música: silencio (M)",
     # Game over
     "game_over.title": "CAÍSTE",
     "game_over.countdown": "Reiniciando en {seconds}…",
     "game_over.hint": "Esc: menú · R o Enter: seguir ya · T: tienda",
+    "game_over.hint.touch": "Tocá la pantalla para seguir ya",
     "summary.time": "Tiempo sobrevivido: {time}",
     "summary.game_level": "Nivel de juego alcanzado: {level}",
     "summary.player_level": "Nivel de jugador: {level}",
@@ -48,6 +54,7 @@ STRINGS: dict[str, str] = {
     # Subir de nivel
     "level_up.title": "Mejoras pendientes: {count}",
     "level_up.hint": "Elegí una mejora: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "level_up.hint.touch": "Tocá una mejora para elegirla",
     "card.level": "Nivel {level} de {max}",
     "card.extra": "Nivel extra",
     "card.extra_capped": "Nivel extra (tope {cap})",
@@ -55,8 +62,10 @@ STRINGS: dict[str, str] = {
     # Habilidades (game/skill_defs.py): .level es lo que gana por nivel además del daño
     "boss_reward.title": "¡Jefe vencido!",
     "boss_reward.hint": "Elegí una recompensa: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "boss_reward.hint.touch": "Tocá una recompensa para elegirla",
     "skill_level_up.title": "Subí una habilidad",
     "skill_level_up.hint": "Elegí cuál sube de nivel: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "skill_level_up.hint.touch": "Tocá cuál sube de nivel",
     "skill.new": "Habilidad nueva",
     "skill.level_short": "Nv {level}",
     "skill.card.level": "Nv {level} a {next} · +{gain} % daño",
@@ -75,7 +84,9 @@ STRINGS: dict[str, str] = {
     "welcome.bosses": "Venciste a {bosses} jefes: recuperás tus habilidades",
     "welcome.keys_and": "{first} y {last}",
     "welcome.keys": "Usalas con {keys} cuando estén cargadas · las flechas mueven",
+    "welcome.keys.touch": "Tocá sus botones cuando estén cargadas · arrastrá para moverte",
     "welcome.hint": "Enter o clic para seguir",
+    "welcome.hint.touch": "Tocá para seguir",
     # Mejoras de nivel (game/upgrade_defs.py)
     "upgrade.damage.name": "Poder",
     "upgrade.damage.desc": "+{value:.0%} daño",
@@ -102,7 +113,10 @@ STRINGS: dict[str, str] = {
     # Tienda (game/shop_defs.py)
     "shop.title": "TIENDA",
     "shop.hint": "1-4 o Enter para comprar · flechas para elegir · T o Esc: menú",
+    "shop.hint.touch": "Tocá una mejora para comprarla",
+    "shop.back": "Volver",
     "shop.hint_run": "1-4 o Enter para comprar · se nota ya en la partida · T o Esc: pausa",
+    "shop.hint_run.touch": "Tocá una mejora para comprarla · se nota ya en la partida",
     "shop.level": "Nivel {level}",
     "shop.cost": "Costo: {cost}",
     "shop.max_hp.name": "Vida",

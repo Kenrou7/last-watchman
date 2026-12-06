@@ -19,6 +19,7 @@ from game.skill_defs import SKILL_DEFS
 from game.skill_effects import Flash, Shell, SkillField
 from game.skills import SkillSlots
 from game.state import GameState
+from game.touch import hint
 from game.validation import require
 
 SKILL_ICON_GAP = 10  # px entre íconos
@@ -147,8 +148,10 @@ def draw_welcome(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None
         text = fonts.small.render(f"[{s.key}]  {s.name} · {s.level}", True, pal.TEXT)
         screen.blit(text, text.get_rect(midleft=(icon.right + 16, icon.centery)))
     bottom = y + rows_h + 30
-    _center(screen, fonts.small.render(view.keys, True, pal.TEXT), (cx, bottom))
-    _center(screen, fonts.small.render(t("welcome.hint"), True, pal.TEXT_DIM), (cx, bottom + 40))
+    keys = t("welcome.keys.touch") if state.touch.active else view.keys
+    _center(screen, fonts.small.render(keys, True, pal.TEXT), (cx, bottom))
+    welcome_hint = hint(state.touch, "welcome.hint")
+    _center(screen, fonts.small.render(welcome_hint, True, pal.TEXT_DIM), (cx, bottom + 40))
 
 
 def _center(screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]) -> None:

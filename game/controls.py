@@ -31,9 +31,12 @@ from game.input import (
 )
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen
 from game.state import GameState
-from game.ui import menu_button_rects, shop_row_rects, upgrade_card_rects
+from game.touch import finger_pos, pause_button_rect, skill_button_at
+from game.ui import menu_button_rects, shop_back_rect, shop_row_rects, upgrade_card_rects
 
 MOUSE_EVENTS = (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN)
+ALL_MOUSE_EVENTS = (*MOUSE_EVENTS, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL)
+FINGER_EVENTS = (pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP)
 
 
 class Navigable(Protocol):
@@ -51,6 +54,11 @@ def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if event.type == pygame.QUIT:
         state.quit()
         return
+    if event.type in FINGER_EVENTS:
+        _handle_finger(state, event)
+        return
+    if event.type in ALL_MOUSE_EVENTS and state.touch.ignores_mouse(event):
+        return  # el clic que el navegador arma a partir de un toque: ya se usó el toque
     if _is_key(event, MUTE_KEYS):
         state.toggle_mute()
         return
@@ -104,6 +112,10 @@ def _navigate(
             activate(menu.selected)
 
 
+def _is_click(event: pygame.event.Event) -> bool:
+    return event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+
+
 def _is_key(event: pygame.event.Event, keys: Container[int]) -> bool:
     return event.type == pygame.KEYDOWN and event.key in keys
 
@@ -137,7 +149,10 @@ def _handle_game_over(state: GameState, event: pygame.event.Event) -> None:
         state.open_shop()
     elif _is_key(event, MENU_KEYS):
         state.show_menu()
-    elif event.type == pygame.KEYDOWN and is_restart_key(event.key):
+    elif (event.type == pygame.KEYDOWN and is_restart_key(event.key)) or (
+        _is_click(event)
+        and state.restart_timer <= config.RESTART_DELAY - config.GAME_OVER_TAP_GRACE
+    ):
         state.continue_run()  # al morir se guardó el progreso: se sigue desde el punto de guardado
 
 
@@ -202,12 +217,62 @@ def _handle_choice(state: GameState, event: pygame.event.Event) -> None:
     _navigate(event, menu, rects, state.choose)
 
 
+# --- Celular ------------------------------------------------------------------
+
+
+def _handle_finger(state: GameState, event: pygame.event.Event) -> None:
+    """Jugando: joystick, botones de habilidad y pausa. En el resto, un toque es un clic."""
+    touch = state.touch
+    touch.touched()
+    pos = finger_pos(event)
+    if event.type == pygame.FINGERMOTION:
+        touch.move_stick(event.finger_id, pos)
+    elif event.type == pygame.FINGERUP:
+        touch.release(event.finger_id)
+    elif (
+        state.screen is Screen.PLAYING
+        and not state.welcoming
+        and (state.choosing or not state.paused)
+    ):
+        _finger_down_playing(state, event.finger_id, pos)
+    else:
+        _tap(state, pos)
+
+
+def _finger_down_playing(state: GameState, finger: int, pos: tuple[float, float]) -> None:
+    w, h = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
+    if pause_button_rect(w).collidepoint(pos):
+        state.touch.release_all()
+        if state.choosing:
+            state.close_pending()
+        else:
+            state.toggle_pause()
+    elif state.choosing:
+        _tap(state, pos)
+    elif (slot := skill_button_at(pos, len(state.skills.slots), w, h)) is not None:
+        state.use_skill(slot)
+    else:
+        state.touch.start_stick(finger, pos)
+
+
+def _tap(state: GameState, pos: tuple[float, float]) -> None:
+    """Un toque fuera de la partida: pasar el mouse por ahí y hacer clic."""
+    point = (round(pos[0]), round(pos[1]))
+    for etype in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+        _HANDLERS[state.screen](state, pygame.event.Event(etype, pos=point, button=1))
+
+
 # --- Tienda ------------------------------------------------------------------
 
 
 def _handle_shop(state: GameState, event: pygame.event.Event) -> None:
     shop = state.shop
-    if _is_key(event, SHOP_BACK_KEYS):
+    if _is_key(event, SHOP_BACK_KEYS) or (
+        _is_click(event)
+        and shop_back_rect(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(shop.items)).collidepoint(
+            event.pos
+        )
+    ):
         state.close_shop()
     elif _is_key(event, SHOP_BUY_KEYS) and SHOP_BUY_KEYS[event.key] < len(shop.items):
         shop.select(SHOP_BUY_KEYS[event.key])
