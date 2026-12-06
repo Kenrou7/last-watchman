@@ -71,7 +71,10 @@ class Horde:
         if rate > 0:  # durante la pelea, menos (o ningún) enemigo común
             self.spawner.interval = level.wave.spawn_interval / rate
             for _ in range(self.spawner.due(dt)):
-                self.spawn(level, place)
+                if not level.can_spawn:
+                    break  # se terminaron los enemigos del nivel
+                if self.spawn(level, place) is not None:
+                    level.on_spawn()
         if level.boss_level and self.fight is None:
             self.start_boss_fight(level.level, place)
 

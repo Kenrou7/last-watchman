@@ -2,7 +2,7 @@
 
 Cada sistema vive en su módulo: combate (combat.py), botín (loot.py),
 recogibles (pickups.py), mejoras (level_up.py), nivel de juego
-(game_level.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
+(game_level.py, level_break.py), horda y jefe (horde.py, boss_fight.py), tienda permanente
 (shop.py, guardada con save.py), punto de guardado y progreso (progress.py),
 habilidades (skills.py, skill_effects.py, skill_reward.py) y menús (menu.py).
 Acá solo se guarda el estado de la partida y se llama a cada uno.
@@ -23,6 +23,8 @@ from game.enemy_attacks import update_enemy_projectiles
 from game.enemy_movement import MoveContext
 from game.game_level import GameLevel
 from game.horde import Horde
+from game.hurt import HurtFeedback
+from game.level_break import LevelBreak
 from game.level_up import LevelUpChoices
 from game.loot import Coin
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen, Selection
@@ -34,12 +36,14 @@ from game.player import Player
 from game.player_motion import walk
 from game.progress import Checkpoint, restore, snapshot
 from game.save import MemoryStorage, SaveStore
-from game.shop import apply_permanent, buy
+from game.shop import apply_level, apply_permanent, buy
 from game.shop_defs import SHOP_DEFS
 from game.skill_effects import SkillContext, SkillField
 from game.skill_reward import SkillReward
 from game.skills import starting_slots
 from game.spawner import Spawner, spawn_position
+from game.touch import TouchControls
+from game.wave_defs import LEVEL_BREAK
 from game.weapons import Projectile, Weapon, create_weapon
 from game.xp import Experience, Gem, log_level_up
 
@@ -58,6 +62,7 @@ class GameState:
         """
         self.running = True
         self.debug = debug if debug is not None else DebugState()
+        self.touch = TouchControls()  # celular: joystick y botones (game/touch.py)
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT
@@ -68,6 +73,7 @@ class GameState:
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(list(ConfirmOption))
         self.pause_menu = Selection(list(PauseOption))
+        self.shop_in_run = False  # tienda abierta desde la pausa: al salir vuelve a la partida
         self.bosses_defeated = 0  # en toda la sesión: la música lo usa para la victoria
         self.restart()
 
@@ -75,6 +81,8 @@ class GameState:
         """Empieza una partida desde cero en ese nivel de juego (no toca el guardado)."""
         self.screen = Screen.PLAYING
         self.paused = False
+        self.picking = False  # eligiendo mejoras pendientes desde la pausa
+        self.restart_timer = 0.0  # s que faltan para reiniciar solo después de caer
         self.elapsed = 0.0  # solo estadística: la dificultad la da el nivel de juego
         self.frames = 0
         self.player = Player(
@@ -94,7 +102,8 @@ class GameState:
         self.kills = 0
         self.gems: list[Gem] = []
         self.coins: list[Coin] = []
-        self.run_coins = 0
+        self.run_coins = 0  # juntadas y todavía sin depositar
+        self.banked_coins = 0  # de esta partida, ya depositadas (al abrir la tienda en la pausa)
         self.skills = starting_slots()
         self.skill_field = SkillField()
         self.skill_reward = SkillReward(self.rng, self.skills)
@@ -106,8 +115,10 @@ class GameState:
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
+        self.hurt = HurtFeedback()  # viñeta roja y golpe sonoro al recibir daño
         self.game_level = GameLevel(game_level)
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
+        self.level_break = LevelBreak(LEVEL_BREAK)
         self.camera.follow(self.player.x, self.player.y)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
@@ -122,6 +133,9 @@ class GameState:
         # El tope va antes de la velocidad del modo debug: así x4 es x4 de verdad.
         dt = min(dt, config.MAX_DT) * self.debug.time_scale
         self.frames += 1
+        if self.game_over:
+            self._tick_restart(dt)
+            return
         if not self.in_play:
             return
         self.elapsed += dt
@@ -137,7 +151,9 @@ class GameState:
         self.camera.follow(p.x, p.y)
         self.flow.update(p.x, p.y, dt)
 
-        self.horde.update_spawns(dt, self.game_level, self._spawn_point)
+        self.level_break.tick(dt)
+        if not self.level_break.active:  # durante el corte no aparece nadie, ni el jefe
+            self.horde.update_spawns(dt, self.game_level, self._spawn_point)
         self.horde.tick(dt)
         ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
         self.horde.move(ctx, dt)
@@ -150,14 +166,16 @@ class GameState:
         hitter = contact_damage(self.enemies, p)
         if hitter is not None:
             drain(hitter)
+        self.hurt.update(dt, p)
 
         if not p.alive:
             self._end_run()
-        else:
-            self._next_offer()
 
     def _next_offer(self) -> None:
-        """De a una: recompensa del jefe, mejora de nivel y después subida de habilidad."""
+        """De a una: recompensa del jefe, mejora de nivel y después subida de habilidad.
+
+        Solo se llama eligiendo desde la pausa: subir de nivel no interrumpe la partida.
+        """
         for offer in (
             self.skill_reward.next_offer,
             self.upgrades.next_offer,
@@ -168,12 +186,24 @@ class GameState:
             offer()
 
     def _end_run(self) -> None:
+        """Cae el jugador: "Caíste" y, pasada la espera, sigue solo desde el punto de guardado."""
         self.screen = Screen.GAME_OVER
+        self.restart_timer = config.RESTART_DELAY
         self._bank_run_coins()
+
+    def _tick_restart(self, dt: float) -> None:
+        self.restart_timer -= dt
+        if self.restart_timer <= 0:
+            self.continue_run()  # al caer se guardó el progreso, como en "Continuar"
+
+    def _deposit_run_coins(self) -> None:
+        self.profile.coins += self.run_coins
+        self.banked_coins += self.run_coins
+        self.run_coins = 0
 
     def _bank_run_coins(self) -> None:
         """Al morir o abandonar: deposita las monedas y guarda el progreso."""
-        self.profile.coins += self.run_coins
+        self._deposit_run_coins()
         self._save_progress()
 
     # --- Punto de guardado y progreso (game/progress.py) -----------------------
@@ -298,10 +328,20 @@ class GameState:
     def total_coins(self) -> int:
         return self.profile.coins
 
+    @property
+    def coins_this_run(self) -> int:
+        """Monedas juntadas en la partida, depositadas o no."""
+        return self.banked_coins + self.run_coins
+
     def buy_permanent(self, item_id: str) -> bool:
-        """Compra en la tienda y guarda. False si no alcanzan las monedas."""
+        """Compra en la tienda y guarda. False si no alcanzan las monedas.
+
+        En la tienda de la pausa la compra además se nota ya, en la partida actual.
+        """
         bought = buy(self.profile, item_id)
         if bought:
+            if self.shop_in_run:
+                apply_level(item_id, self.player, self.upgrades.mods)
             self.store.save(self.profile)
         return bought
 
@@ -312,7 +352,7 @@ class GameState:
             "level": self.experience.level,
             "game_level": self.game_level.level,
             "kills": self.kills,
-            "coins": self.run_coins,
+            "coins": self.coins_this_run,
         }
 
     # --- Pantallas y pausa ---------------------------------------------------
@@ -326,8 +366,35 @@ class GameState:
         self.main_menu = Selection(self._menu_options())
 
     def open_shop(self) -> None:
+        """Tienda desde el menú o al caer: al salir se va al menú."""
         self.screen = Screen.SHOP
+        self.shop_in_run = False
         self.shop.reset()
+
+    def open_run_shop(self) -> None:
+        """Tienda desde la pausa: deposita las monedas juntadas para poder gastarlas."""
+        if self.screen is Screen.PLAYING and self.paused:
+            self._deposit_run_coins()
+            self.store.save(self.profile)
+            self.screen = Screen.SHOP
+            self.shop_in_run = True
+            self.shop.reset()
+
+    def close_shop(self) -> None:
+        """Salir de la tienda: a la pausa si se abrió en partida, si no al menú."""
+        if self.shop_in_run:
+            self.shop_in_run = False
+            self.screen = Screen.PLAYING  # sigue en pausa
+        else:
+            self.show_menu()
+
+    def set_portrait(self, portrait: bool) -> None:
+        """Celular vertical: se pausa y se pide girarlo (el juego es horizontal)."""
+        self.touch.portrait = portrait
+        if portrait:
+            self.touch.release_all()
+            if self.in_play:
+                self.toggle_pause()
 
     def toggle_pause(self) -> None:
         """Solo se pausa jugando, fuera de la elección de mejoras y de la bienvenida."""
@@ -376,7 +443,24 @@ class GameState:
 
     @property
     def choosing(self) -> bool:
-        return self.skill_reward.choosing or self.upgrades.choosing
+        """Eligiendo una mejora pendiente: solo después de pedirlo desde la pausa."""
+        return self.picking and (self.skill_reward.choosing or self.upgrades.choosing)
+
+    @property
+    def pending_count(self) -> int:
+        """Mejoras de nivel, recompensas de jefe y subidas de habilidad sin elegir."""
+        r = self.skill_reward
+        return self.upgrades.pending + r.pending + r.level_ups
+
+    def open_pending(self) -> None:
+        """Pausa → "Mejoras (N)": muestra las pendientes de a una hasta que no quede ninguna."""
+        self.picking = True
+        self._next_offer()
+        self.picking = self.choosing
+
+    def close_pending(self) -> None:
+        """Vuelve a la pausa; lo que falta elegir queda pendiente (y la oferta, sorteada)."""
+        self.picking = False
 
     @property
     def active_offer(self) -> SkillReward | LevelUpChoices:
@@ -391,6 +475,9 @@ class GameState:
             self.skill_reward.choose(index)
         else:
             self.run_coins += self.upgrades.choose(index, self.player)
+        if self.picking:  # sigue con la próxima pendiente; sin ninguna, vuelve a la pausa
+            self._next_offer()
+            self.picking = self.choosing
 
     # --- Habilidades (game/skills.py) ------------------------------------------
 
@@ -418,15 +505,25 @@ class GameState:
         self.reap_dead()
 
     def reap_dead(self) -> None:
-        """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda."""
+        """Saca a los muertos: cuentan para el nivel, sueltan su botín y el jefe guarda.
+
+        Al pasar de nivel arranca el corte (game/level_break.py): los que quedan
+        siguen vivos y sus muertes cuentan para el nivel nuevo.
+        """
         boss = self.boss
         dead, gems, coins = self.horde.reap(
             config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
         )
         for e in dead:
             self.kills += 1
-            if self.game_level.on_kill(e is boss) and e is boss:
+            if not self.game_level.on_kill(e is boss):
+                continue
+            if e is boss:
                 self._on_boss_defeated(self.game_level.level - 1)
+            self.level_break.start(self.game_level.level)
+        self._drop(gems, coins)
+
+    def _drop(self, gems: list[Gem], coins: list[Coin]) -> None:
         self.obstacles.settle(gems)
         self.obstacles.settle(coins)
         self.gems.extend(gems)
@@ -448,6 +545,8 @@ class GameState:
     def _update_pickups(self, dt: float) -> None:
         radius = config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
         speed = config.GEM_ATTRACT_SPEED
+        if self.level_break.active:  # imán global: el botín del corte vuela al jugador
+            radius, speed = float("inf"), self.level_break.spec.magnet_speed
         self.gems, xp = collect_pickups(self.gems, config.MAX_GEMS, self.player, radius, speed, dt)
         if xp:
             self.experience.add(xp)

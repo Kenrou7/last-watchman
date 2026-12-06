@@ -1,8 +1,8 @@
 # The Last Watchman · El último sereno
 
-[![Test & deploy](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/rpg-survival-game/actions/workflows/deploy.yml)
+[![Test & deploy](https://github.com/Kenrou7/last-watchman/actions/workflows/deploy.yml/badge.svg)](https://github.com/Kenrou7/last-watchman/actions/workflows/deploy.yml)
 
-**Jugar:** https://rpg-survival-game.pages.dev (Cloudflare Pages)
+**Jugar:** https://last-watchman.pages.dev (Cloudflare Pages)
 
 Survivors-like en Python con [pygame-ce](https://pyga.me/), jugable en el navegador gracias a [pygbag](https://github.com/pygame-web/pygbag). En español e inglés: los textos están en `game/i18n/` (`es.py`, `en.py`) y se validan al arrancar (si a un idioma le falta o le sobra una clave, falla).
 
@@ -16,7 +16,7 @@ Un sereno de época recorre una necrópolis en ruinas; la luz de su farol es lo 
 
 Hay tres niveles distintos:
 
-- **Nivel de juego** (arriba al centro, con su barra): qué tan adentro de la necrópolis estás. Sube al matar la cuota de enemigos del nivel, que crece con cada nivel. Define qué enemigos salen (arqueros desde el 3, lobos desde el 6, gólems desde el 8), cada cuánto y qué tan fuertes son (vida, daño y velocidad, con tope). Los niveles múltiplos de 10 son de jefe: no se pasan hasta matarlo.
+- **Nivel de juego** (arriba al centro, con su barra): qué tan adentro de la necrópolis estás. Sube al matar la cuota de enemigos del nivel: 7 kills en los niveles 1 a 10, 14 en el 11 a 20, y así (+7 cada 10 niveles). Cada nivel trae una cantidad fija de enemigos (la cuota más un margen); al completarlo mueren los que quedan, el botín vuela hacia el jugador y aparece el cartel "Nivel N" antes del siguiente. Define qué enemigos salen (arqueros desde el 3, lobos desde el 6, gólems desde el 8), cada cuánto y qué tan fuertes son (vida, daño y velocidad, con tope). Los niveles múltiplos de 10 son de jefe: no se pasan hasta matarlo.
 - **Nivel de jugador** (arriba a la derecha, barra de XP): sube juntando almas y da a elegir mejoras.
 - **Nivel de cada mejora**: cuántas veces se eligió.
 
@@ -39,10 +39,10 @@ Una partida guardada de antes de las habilidades, al continuar, muestra una sola
 ## Controles
 
 - **Menú:** clic o flechas + Enter (Jugar / Tienda / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
-- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa (desde la pausa se puede volver al menú, guardando las monedas juntadas).
-- **Subir de nivel / recompensa del jefe / subir una habilidad:** clic, `1`/`2`/`3` o flechas + Enter.
-- **Game over:** `R` o Enter juega de nuevo, `T` abre la tienda, `M` o `Esc` vuelve al menú.
-- **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú.
+- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa. Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
+- **Mejoras pendientes:** subir de nivel, vencer un jefe y la subida de habilidad no cortan la partida: quedan pendientes (el HUD muestra `+N` junto a las monedas) y se eligen desde la pausa, de a una, con clic, `1`/`2`/`3` o flechas + Enter. `Esc` vuelve a la pausa sin perder las que faltan. Se conservan al caer, al reiniciar y al guardar y continuar otro día (van en el progreso guardado).
+- **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
+- **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú. Abierta desde la pausa, primero deposita las monedas juntadas en la partida, lo comprado se nota ya en la partida actual y al salir se vuelve a la pausa.
 
 ## Requisitos
 
@@ -73,7 +73,7 @@ python -m playwright install chromium # solo para el smoke test web
 
 ## Deploy
 
-Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://rpg-survival-game.pages.dev) y las demás ramas a un preview en `https://<rama>.rpg-survival-game.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
+Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
 
 El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
 

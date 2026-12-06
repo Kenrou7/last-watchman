@@ -1,5 +1,6 @@
 """Oleadas y escalado: qué rige en cada nivel de juego. Sin dibujado."""
 
+import math
 import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -70,7 +71,14 @@ def kill_quota(level: int, quota: QuotaDef | None = None) -> int:
     """Kills que pide el nivel `level` para pasar al siguiente."""
     q = wave_defs.QUOTA if quota is None else quota
     _require_level(level)
-    return round(q.base * q.growth ** (level - 1))
+    return q.per_tier * ((level - 1) // q.tier_size + 1)
+
+
+def enemies_for_level(level: int, quota: QuotaDef | None = None) -> int:
+    """Enemigos que aparecen en el nivel `level` (no los de jefe): la cuota más el margen."""
+    q = wave_defs.QUOTA if quota is None else quota
+    # El redondeo evita que 70 × 1.4 = 98.00000000000001 suba a 99.
+    return math.ceil(round(kill_quota(level, q) * q.enemy_margin, 9))
 
 
 def is_boss_level(level: int) -> bool:

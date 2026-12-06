@@ -89,9 +89,7 @@ def measure(frames: int, full: bool = False) -> list[float]:
         for i in range(frames):
             state.player.invulnerable_for = 0.2 if i % 40 < 10 else 0.0
             start = time.perf_counter()
-            if full:
-                if state.choosing:  # subir de nivel frena la lógica: se elige al toque
-                    state.choose(0)
+            if full:  # subir de nivel ya no frena la lógica: las mejoras quedan pendientes
                 state.update(1 / config.FPS)
             renderer.draw(screen, state)
             times.append((time.perf_counter() - start) * 1000)

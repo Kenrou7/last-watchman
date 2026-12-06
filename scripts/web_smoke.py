@@ -10,7 +10,7 @@ Uso local (ver README):
 
     python scripts/web_smoke.py            # buildea con pygbag y prueba
     python scripts/web_smoke.py --no-build # prueba el build/web existente
-    python scripts/web_smoke.py --url https://rpg-survival-game.pages.dev  # el publicado
+    python scripts/web_smoke.py --url https://last-watchman.pages.dev  # el publicado
 
 Necesita `playwright` (requirements-dev.txt), `python -m playwright install chromium`
 e internet: el index.html de pygbag baja el runtime de su CDN.

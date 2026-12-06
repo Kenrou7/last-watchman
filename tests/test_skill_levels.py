@@ -120,7 +120,7 @@ def test_level_up_offer_comes_before_the_skill_level_up_screen():
     s = GameState(seed=0)
     reach_level(s, SKILL_LEVEL_EVERY)
     s.upgrades.pending = 1  # solo la del nivel 5, para el test
-    s.update(1 / 60)
+    s.open_pending()
     assert s.upgrades.choosing and not s.skill_reward.choosing
     s.choose(0)
     s.update(1 / 60)
@@ -131,7 +131,7 @@ def test_skill_level_up_screen_shows_even_with_one_skill():
     s = GameState(seed=0)
     s.skill_reward.level_ups = 1
     s.upgrades.pending = 0
-    s.update(1 / 60)
+    s.open_pending()
     assert s.skill_reward.offer == [UPGRADE + STARTING_SKILL]
     s.choose(0)
     assert s.skills.levels == {STARTING_SKILL: 2}
@@ -283,8 +283,8 @@ def test_skill_reward_choose_out_of_range_keeps_the_offer(index: int):
 def test_new_skill_card_shows_its_definition():
     r = reward("coil")
     card = r.card(LEARN + "bell")
-    d = SKILL_DEFS["bell"]
-    assert (card.title, card.description, card.level) == (d.name, d.description, "Habilidad nueva")
+    expected = (i18n.t("skill.bell.name"), i18n.t("skill.bell.desc"), "Habilidad nueva")
+    assert (card.title, card.description, card.level) == expected
 
 
 def test_skill_of_a_missing_slot_raises():
@@ -301,7 +301,7 @@ def test_level_up_card_describes_the_offered_upgrade():
     choices = LevelUpChoices(random.Random(0))
     uid = next(iter(UPGRADE_DEFS))
     card = choices.card(uid)
-    assert card.title == UPGRADE_DEFS[uid].name and card.level.startswith("Nivel 1 de")
+    assert card.title == i18n.t(f"upgrade.{uid}.name") and card.level.startswith("Nivel 1 de")
 
 
 def test_boss_defeat_queues_reward_before_level_up_offer():
@@ -309,6 +309,8 @@ def test_boss_defeat_queues_reward_before_level_up_offer():
     s._on_boss_defeated(1)
     s.experience.add(s.experience.needed - s.experience.xp)
     s.update(1 / 60)
+    assert not s.choosing  # subir de nivel y vencer al jefe no interrumpen
+    s.open_pending()
     assert s.skill_reward.choosing and s.active_offer is s.skill_reward
     s.choose(0)
     s.update(1 / 60)

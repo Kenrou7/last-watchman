@@ -13,6 +13,7 @@ from game.state import GameState
 from game.wave_defs import QuotaDef
 from game.waves import (
     EnemyScaling,
+    enemies_for_level,
     is_boss_level,
     kill_quota,
     pick_enemy_kind,
@@ -74,11 +75,22 @@ def test_level_functions_reject_level_zero(fn):
 # --- Cuota de kills -------------------------------------------------------------------
 
 
-def test_quota_grows_with_the_formula():
-    q = QuotaDef(base=10, growth=1.5)
-    assert [kill_quota(n, q) for n in (1, 2, 3, 4)] == [10, 15, 22, 34]
-    quotas = [kill_quota(n) for n in range(1, 30)]
-    assert quotas == sorted(quotas) and quotas[-1] > quotas[0]
+@pytest.mark.parametrize(
+    ("level", "quota"), [(1, 7), (10, 7), (11, 14), (20, 14), (21, 21), (50, 35), (100, 70)]
+)
+def test_quota_is_fixed_within_each_tier_of_ten(level, quota):
+    assert kill_quota(level) == quota
+
+
+def test_quota_follows_its_definition():
+    q = QuotaDef(per_tier=5, tier_size=3, enemy_margin=2)
+    assert [kill_quota(n, q) for n in range(1, 8)] == [5, 5, 5, 10, 10, 10, 15]
+    assert enemies_for_level(4, q) == 20
+
+
+@pytest.mark.parametrize(("level", "total"), [(1, 10), (10, 10), (11, 20), (50, 49), (100, 98)])
+def test_each_level_spawns_the_quota_plus_a_margin(level, total):
+    assert enemies_for_level(level) == total
 
 
 def test_game_level_goes_up_when_the_quota_is_met():
@@ -89,7 +101,7 @@ def test_game_level_goes_up_when_the_quota_is_met():
     assert lvl.level == 1 and lvl.progress == pytest.approx((quota - 1) / quota)
     assert lvl.on_kill(is_boss=False)
     assert (lvl.level, lvl.kills, lvl.progress) == (2, 0, 0)
-    assert lvl.quota == kill_quota(2) > quota
+    assert lvl.quota == kill_quota(2)
 
 
 def test_state_counts_kills_towards_the_game_level():
@@ -206,6 +218,7 @@ def test_all_three_types_appear_from_the_golem_level():
         run(s, 0.1)
         seen.update(e.kind for e in s.enemies)
         s.enemies = s.enemies[-50:]  # que no tope en MAX_ENEMIES
+        s.game_level.spawned = 0  # ni en el total de enemigos del nivel
     assert {"basic", "fast", "tank"} <= seen
 
 
@@ -244,8 +257,11 @@ def test_boss_spawns_on_entering_a_boss_level():
     e = s.spawn_enemy("basic")
     assert e is not None
     e.hp = 0
-    run(s, 2 / 60)  # un frame para la muerte y otro para la aparición
-    assert s.game_level.boss_level
+    run(s, 1 / 60)
+    assert s.game_level.boss_level and s.level_break.active
+    run(s, wave_defs.LEVEL_BREAK.duration)
+    assert s.boss is None  # el jefe espera al cartel
+    run(s, 2 / 60)
     assert s.boss is not None and s.boss.kind == BOSS_KIND
     run(s, 2)
     assert sum(1 for e in s.enemies if e.kind == BOSS_KIND) == 1
@@ -310,16 +326,12 @@ def test_boss_pushes_small_enemies_out():
         assert ((e.x - boss.x) ** 2 + (e.y - boss.y) ** 2) ** 0.5 >= 56 + 14 - 1
 
 
-# --- Criterio: 20 enemigos en pantalla a los 60 s --------------------------------
+# --- Cantidad fija de enemigos por nivel ------------------------------------------
 
 
-def test_at_least_20_enemies_on_screen_at_60s_if_none_killed():
+def test_no_more_enemies_appear_after_the_level_total():
     s = invincible_pacifist(seed=1)
     run(s, 60)
-    cam = s.camera
-    on_screen = [
-        e
-        for e in s.enemies
-        if cam.x <= e.x <= cam.x + cam.view_w and cam.y <= e.y <= cam.y + cam.view_h
-    ]
-    assert len(on_screen) >= 20, len(on_screen)
+    total = s.game_level.enemy_total
+    assert s.game_level.level == 1
+    assert s.horde.spawned == s.game_level.spawned == total == len(s.enemies)
