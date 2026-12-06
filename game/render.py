@@ -25,6 +25,7 @@ from game.obstacles import Obstacle, ObstacleMap
 from game.render_boss import draw_boss_intro, hazard_sprites
 from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
+from game.render_intro import IntroRenderer
 from game.render_level_break import draw_level_break
 from game.render_menus import (
     Fonts,
@@ -98,6 +99,7 @@ class Renderer:
         self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
         self.skill_fx = SkillFxRenderer()
+        self.intro = IntroRenderer(self.mid_font, self.font)
         self.touch = TouchRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
@@ -128,6 +130,10 @@ class Renderer:
         if state.screen is Screen.CONFIRM_NEW:
             screen.blit(self.backdrop, (0, 0))
             draw_confirm_new(screen, state, self.fonts)
+            return
+        if state.screen is Screen.INTRO:
+            screen.blit(self.backdrop, (0, 0))
+            self.intro.draw(screen, state.intro)
             return
         self._draw_world(screen, state)
         self._draw_hurt(screen, state)
