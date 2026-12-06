@@ -80,8 +80,8 @@ jobs:
 
   deploy-cloudflare:
     # Publica en Cloudflare Pages el build que probó web-smoke: main → producción
-    # (https://rpg-survival-game.pages.dev), otras ramas → preview
-    # (<rama>.rpg-survival-game.pages.dev). Después prueba la URL publicada.
+    # (https://last-watchman.pages.dev), otras ramas → preview
+    # (<rama>.last-watchman.pages.dev). Después prueba la URL publicada.
     needs: [lint, test, web-smoke]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -89,7 +89,7 @@ jobs:
     permissions:
       contents: read
     env:
-      PAGES_PROJECT: rpg-survival-game
+      PAGES_PROJECT: last-watchman
       BUILD_DIR: build/web
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

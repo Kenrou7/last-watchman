@@ -47,10 +47,10 @@ class Pressed(dict):
     [
         (None, True),  # desktop
         ("localhost", True),
-        ("card-37-debug-mode.rpg-survival-game.pages.dev", True),  # preview
-        ("dev.rpg-survival-game.pages.dev", True),
-        ("rpg-survival-game.pages.dev", False),  # producción
-        ("RPG-Survival-Game.pages.dev", False),
+        ("card-37-debug-mode.last-watchman.pages.dev", True),  # preview
+        ("dev.last-watchman.pages.dev", True),
+        ("last-watchman.pages.dev", False),  # producción
+        ("Last-Watchman.pages.dev", False),
     ],
 )
 def test_debug_allowed_everywhere_but_production(host, allowed):
