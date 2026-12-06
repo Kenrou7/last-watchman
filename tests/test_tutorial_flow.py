@@ -5,12 +5,14 @@ import json
 import pygame
 import pytest
 
+from game import config
 from game.controls import handle_event
 from game.loot import Coin
 from game.menu import MenuOption, PauseOption, Screen
 from game.save import MemoryStorage, SaveStore
 from game.spawner import build_enemy
 from game.state import GameState
+from game.touch import pause_button_rect, tutorial_skip_rect
 from game.tutorial import TutorialProgress
 from game.tutorial_defs import ENEMY_NEAR_DISTANCE
 from game.xp import Gem
@@ -179,3 +181,39 @@ def test_replay_keeps_the_saved_run():
 
 def test_tests_of_other_systems_have_no_tutorial():
     assert GameState(seed=0).tutorial_step is None
+
+
+# --- Celular (carta 64): sin teclado, se sigue con un toque -------------------
+
+
+def tap(s: GameState, pos: tuple[float, float]) -> None:
+    x, y = pos
+    w, h = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
+    for kind in (pygame.FINGERDOWN, pygame.FINGERUP):
+        handle_event(s, pygame.event.Event(kind, x=x / w, y=y / h, finger_id=0, dx=0, dy=0))
+
+
+def test_a_tap_goes_on_and_does_not_start_the_stick():
+    storage = MemoryStorage()
+    s = state(storage)
+    tap(s, (300, 400))
+    assert s.tutorial_step is None and s.in_play and s.touch.stick is None
+    assert saved(storage)["seen"] == ["you"]
+
+
+def test_the_skip_button_skips_everything():
+    storage = MemoryStorage()
+    s = state(storage)
+    tap(s, tutorial_skip_rect(config.SCREEN_HEIGHT).center)
+    assert s.tutorial_step is None and saved(storage)["skipped"] is True
+
+
+def test_on_touch_action_cards_wait_for_the_pause_button():
+    s = past_intro()
+    s.experience.add(s.experience.needed)
+    tap(s, (300, 400))  # pide poner pausa: tocar la pantalla no la cierra
+    assert step_id(s) == "level_up" and not s.paused
+    tap(s, pause_button_rect(config.SCREEN_WIDTH).center)
+    assert s.paused and step_id(s) == "open_upgrades"
+    tap(s, tutorial_skip_rect(config.SCREEN_HEIGHT).center)
+    assert s.tutorial_step is None and s.paused

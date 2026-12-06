@@ -3,7 +3,8 @@
 Cada paso aparece la primera vez que pasa su `trigger`, si el paso `after` ya
 se vio. Los que tienen `trigger=Trigger.NEXT` siguen solos al anterior. Los
 pasos con `action` esperan a que el jugador la haga (por ejemplo, poner pausa);
-los demás se cierran con Enter o Espacio. Los textos son claves de game/i18n.
+los demás se cierran con Enter o Espacio (o un toque en el celular). Los textos
+son claves de game/i18n; `touch_text` es la versión del celular, si cambia.
 """
 
 from dataclasses import dataclass
@@ -56,6 +57,7 @@ class TutorialStep:
     target: Target = Target.NONE
     after: str | None = None  # paso que tiene que haberse visto antes
     action: Action | None = None
+    touch_text: str | None = None  # en modo táctil, si el texto habla de teclas
 
     def __post_init__(self) -> None:
         owner = f"tutorial {self.id!r}"
@@ -70,13 +72,20 @@ class TutorialStep:
 ENEMY_NEAR_DISTANCE = 320.0  # px: "primer enemigo cerca" (se ve dentro de la luz del farol)
 
 TUTORIAL_STEPS: tuple[TutorialStep, ...] = (
-    TutorialStep("you", "tutorial.you", Trigger.START, Target.PLAYER),
+    TutorialStep(
+        "you", "tutorial.you", Trigger.START, Target.PLAYER, touch_text="tutorial.you.touch"
+    ),
     TutorialStep("enemy", "tutorial.enemy", Trigger.ENEMY_NEAR, Target.ENEMY, after="you"),
     TutorialStep("gem", "tutorial.gem", Trigger.GEM_DROPPED, Target.GEM, after="you"),
     TutorialStep("xp_bar", "tutorial.xp_bar", Trigger.GEM_COLLECTED, Target.XP_BAR, after="gem"),
     TutorialStep("level", "tutorial.level", Trigger.NEXT, Target.PLAYER_LEVEL, after="xp_bar"),
     TutorialStep(
-        "level_up", "tutorial.level_up", Trigger.LEVEL_UP, after="you", action=Action.PAUSE
+        "level_up",
+        "tutorial.level_up",
+        Trigger.LEVEL_UP,
+        after="you",
+        action=Action.PAUSE,
+        touch_text="tutorial.level_up.touch",
     ),
     TutorialStep(
         "open_upgrades",
@@ -95,7 +104,12 @@ TUTORIAL_STEPS: tuple[TutorialStep, ...] = (
     ),
     TutorialStep("coin", "tutorial.coin", Trigger.COIN_DROPPED, Target.COIN, after="you"),
     TutorialStep(
-        "coin_pause", "tutorial.coin_pause", Trigger.NEXT, after="coin", action=Action.PAUSE
+        "coin_pause",
+        "tutorial.coin_pause",
+        Trigger.NEXT,
+        after="coin",
+        action=Action.PAUSE,
+        touch_text="tutorial.coin_pause.touch",
     ),
     TutorialStep(
         "open_shop",
@@ -121,6 +135,7 @@ def validate(steps: tuple[TutorialStep, ...]) -> None:
         )
         seen.add(step.id)
     require_keys("tutorial", (s.text for s in steps))
+    require_keys("tutorial", (s.touch_text for s in steps if s.touch_text))
     require_positive("tutorial", enemy_near_distance=ENEMY_NEAR_DISTANCE)
 
 

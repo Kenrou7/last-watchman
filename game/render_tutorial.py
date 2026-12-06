@@ -16,6 +16,7 @@ from game.menu import PauseOption
 from game.render_hud import hud_texts
 from game.render_menus import draw_panel, pause_labels
 from game.state import GameState
+from game.touch import TouchControls, hint, tutorial_skip_rect
 from game.tutorial import Positioned
 from game.tutorial_defs import Target, TutorialStep
 from game.ui import menu_button_rects
@@ -42,12 +43,13 @@ _PAUSE_TARGETS = {
 def step_text(state: GameState, step: TutorialStep) -> str:
     """El texto del cartel, con el nombre real del botón de la pausa que señala."""
     option = _PAUSE_TARGETS.get(step.target)
-    return t(step.text, option=pause_labels(state)[option] if option else "")
+    key = step.touch_text if state.touch.active and step.touch_text else step.text
+    return t(key, option=pause_labels(state)[option] if option else "")
 
 
-def hint_text(step: TutorialStep) -> str:
-    """Cómo seguir: los pasos que piden una acción no se cierran con Enter."""
-    return t("tutorial.hint_action" if step.action else "tutorial.hint")
+def hint_text(step: TutorialStep, touch: TouchControls) -> str:
+    """Cómo seguir: los pasos que piden una acción no se cierran con Enter (ni un toque)."""
+    return hint(touch, "tutorial.hint_action" if step.action else "tutorial.hint")
 
 
 def _nearest(state: GameState, things: Iterable[Positioned]) -> pygame.Rect | None:
@@ -141,8 +143,8 @@ def draw_tutorial(
     body = _render_lines(
         wrap(text_font, step_text(state, step), probe.width - 2 * PANEL_PAD), text_font, pal.TEXT
     )
-    hint = small.render(hint_text(step), True, pal.TEXT_DIM)
-    height = sum(s.get_height() + LINE_GAP for s in body) + hint.get_height() + 3 * PANEL_PAD
+    help_line = small.render(hint_text(step, state.touch), True, pal.TEXT_DIM)
+    height = sum(s.get_height() + LINE_GAP for s in body) + help_line.get_height() + 3 * PANEL_PAD
     panel = panel_rect(target, height, size)
     if target is not None:
         _draw_highlight(screen, target)
@@ -153,8 +155,19 @@ def draw_tutorial(
         screen.blit(surf, (panel.x + PANEL_PAD, y))
         y += surf.get_height() + LINE_GAP
     screen.blit(
-        hint, hint.get_rect(bottomright=(panel.right - PANEL_PAD, panel.bottom - PANEL_PAD))
+        help_line,
+        help_line.get_rect(bottomright=(panel.right - PANEL_PAD, panel.bottom - PANEL_PAD)),
     )
+    if state.touch.active:
+        _draw_skip_button(screen, small)
+
+
+def _draw_skip_button(screen: pygame.Surface, font: pygame.font.Font) -> None:
+    """En el celular no hay tecla S: un botón para saltear el tutorial."""
+    rect = tutorial_skip_rect(screen.get_height())
+    draw_panel(screen, rect, False)
+    label = font.render(t("tutorial.skip"), True, pal.TEXT)
+    screen.blit(label, label.get_rect(center=rect.center))
 
 
 def _draw_highlight(screen: pygame.Surface, target: pygame.Rect) -> None:

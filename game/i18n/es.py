@@ -110,6 +110,14 @@ STRINGS: dict[str, str] = {
     "tutorial.shop": "Cuando tengas suficientes monedas, vas a poder comprar mejoras acá.",
     "tutorial.hint": "Enter o Espacio: seguir · S: saltear tutorial",
     "tutorial.hint_action": "S: saltear tutorial",
+    "tutorial.you.touch": (
+        "Este sos vos. Arrastrá el dedo para moverte; disparás solo: no hace falta apuntar."
+    ),
+    "tutorial.level_up.touch": "¡Subiste de nivel! Tocá el botón de pausa.",
+    "tutorial.coin_pause.touch": "Tocá el botón de pausa.",
+    "tutorial.hint.touch": "Tocá para seguir",
+    "tutorial.hint_action.touch": "Hacelo para seguir",
+    "tutorial.skip": "Saltear tutorial",
     # Mejoras de nivel (game/upgrade_defs.py)
     "upgrade.damage.name": "Poder",
     "upgrade.damage.desc": "+{value:.0%} daño",

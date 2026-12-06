@@ -10,6 +10,7 @@ from game.render import Renderer
 from game.render_tutorial import hint_text, panel_rect, step_text, target_rect, wrap
 from game.spawner import build_enemy
 from game.state import GameState
+from game.touch import TouchControls, pause_button_rect, tutorial_skip_rect
 from game.tutorial_defs import TUTORIAL_STEPS, Target
 from game.ui import menu_button_rects
 from game.xp import Gem
@@ -44,8 +45,29 @@ def test_open_upgrades_names_the_real_pause_option():
 
 
 def test_hint_tells_how_to_go_on_and_how_to_skip():
-    assert hint_text(STEPS["you"]) == "Enter o Espacio: seguir · S: saltear tutorial"
-    assert hint_text(STEPS["level_up"]) == "S: saltear tutorial"
+    touch = TouchControls()
+    assert hint_text(STEPS["you"], touch) == "Enter o Espacio: seguir · S: saltear tutorial"
+    assert hint_text(STEPS["level_up"], touch) == "S: saltear tutorial"
+
+
+def test_on_touch_texts_talk_about_tapping_not_keys():
+    s = world()
+    s.touch.touched()
+    assert hint_text(STEPS["you"], s.touch) == "Tocá para seguir"
+    assert hint_text(STEPS["level_up"], s.touch) == "Hacelo para seguir"
+    for step in TUTORIAL_STEPS:
+        text = step_text(s, step)
+        assert "Esc" not in text and "flechas" not in text
+    assert "Arrastrá" in step_text(s, STEPS["you"])
+    i18n.set_language("en")
+    assert step_text(s, STEPS["coin_pause"]) == "Tap the pause button."
+
+
+def test_touch_skip_button_stays_clear_of_the_card_and_the_controls():
+    skip = tutorial_skip_rect(SIZE[1])
+    assert pygame.Rect(0, 0, *SIZE).contains(skip)
+    assert not skip.colliderect(panel_rect(None, 120, SIZE))
+    assert not skip.colliderect(pause_button_rect(SIZE[0]))
 
 
 def test_targets_point_at_the_nearest_thing_on_screen(font):
@@ -96,5 +118,7 @@ def test_every_card_draws(step):
         s.tutorial.current = step
         s.paused = step.target in (Target.UPGRADES_OPTION, Target.SHOP_OPTION)
         Renderer().draw(screen, s)
+        s.touch.touched()
+        Renderer().draw(screen, s)  # en el celular: con el botón de saltear
     finally:
         pygame.quit()
