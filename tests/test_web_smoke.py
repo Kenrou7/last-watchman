@@ -48,7 +48,7 @@ def _fail_build() -> None:
 
 
 def test_game_url_with_published_url_skips_build_and_server(tmp_path: Path):
-    published = "https://rpg-survival-game.pages.dev"
+    published = "https://last-watchman.pages.dev"
     with game_url(published, tmp_path / "no-existe", _fail_build) as url:
         assert url == published
 
