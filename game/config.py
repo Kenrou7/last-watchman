@@ -95,7 +95,7 @@ MENU_BUTTON_H = 60
 MENU_BUTTON_GAP = 18
 
 # Modo debug (game/debug.py): F1 lo prende fuera de producción
-DEBUG_PRODUCTION_HOSTS = ("rpg-survival-game.pages.dev",)
+DEBUG_PRODUCTION_HOSTS = ("last-watchman.pages.dev",)
 DEBUG_COINS = 500  # monedas que suma el truco G
 DEBUG_TIME_SCALES = (1.0, 2.0, 4.0)  # velocidades que recorre el truco T
 DEBUG_MAX_START_LEVEL = 100  # nivel de juego de inicio elegible en el menú
@@ -105,3 +105,18 @@ DEBUG_START_LEVEL_BIG_STEP = 10  # salto con Shift + flechas
 SKILL_REWARD_CHOICES = 2  # opciones al vencer un jefe: habilidad nueva o mejora de una
 SKILL_FLASH_TIME = 0.3  # s que se ven el rayo, la onda de la campana y la explosión
 SKILL_ICON = 44  # px del ícono de cada habilidad en el HUD
+
+# Celular: controles táctiles (game/touch.py). Medidas en px de la pantalla lógica (1280x720).
+TOUCH_STICK_RADIUS = 90  # cuánto se aleja la perilla de la base; más lejos, la base la sigue
+TOUCH_STICK_DEADZONE = 14  # px de arrastre que no mueven: el dedo apoyado no camina solo
+TOUCH_KNOB_RADIUS = 36
+TOUCH_SKILL_RADIUS = 54  # botones de habilidad, abajo a la derecha
+TOUCH_SKILL_MARGIN = 100  # del borde al centro del botón principal
+TOUCH_SKILL_SPREAD = 150  # del botón principal a los demás, en arco
+TOUCH_PAUSE_SIZE = 64
+TOUCH_PAUSE_TOP = 70  # debajo del nivel de jugador y el reloj
+TOUCH_MOUSE_GRACE = 0.8  # s después de un toque en que se ignoran los clics del navegador
+GAME_OVER_TAP_GRACE = 1.0  # s de "Caíste" antes de que tocar siga la partida
+STARTUP_INPUT_GRACE = 0.6  # s al abrir en que se ignoran toques y clics (el de pygbag)
+PORTRAIT_CHECK_EVERY = 0.5  # s entre consultas de la orientación del celular
+SHOP_BACK_BUTTON = (220, 50)  # botón "Volver" de la tienda (ancho, alto)

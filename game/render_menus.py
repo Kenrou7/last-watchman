@@ -12,6 +12,7 @@ from game.menu import ConfirmOption, MenuOption, PauseOption, Selection
 from game.numbers import compact
 from game.render_hud import format_time
 from game.state import GameState
+from game.touch import hint
 from game.ui import menu_button_rects
 
 BUTTON_PADDING = 20  # px libres a los costados del texto de un botón
@@ -124,8 +125,12 @@ def draw_main_menu(
     _blit_center(screen, subtitle, (cx, title_y + 50))
     coins = fonts.small.render(t("menu.coins", coins=compact(state.total_coins)), True, pal.GOLD)
     _blit_center(screen, coins, (cx, buttons.top - 30))
-    _blit_center(screen, _text(fonts.small, t("menu.hint")), (cx, buttons.bottom + 40))
-    _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "menu.hint")), (cx, buttons.bottom + 40)
+    )
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
+    )
 
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
@@ -134,8 +139,12 @@ def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     _blit_center(
         screen, fonts.big.render(t("pause.title"), True, pal.ACCENT), (cx, buttons.top - 80)
     )
-    _blit_center(screen, _text(fonts.small, t("pause.hint")), (cx, buttons.bottom + 40))
-    _blit_center(screen, _text(fonts.small, t("game.controls")), (cx, buttons.bottom + 80))
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "pause.hint")), (cx, buttons.bottom + 40)
+    )
+    _blit_center(
+        screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
+    )
 
 
 def countdown_text(state: GameState) -> str:
@@ -152,7 +161,7 @@ def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> No
     for line in summary_lines(state):
         _blit_center(screen, _text(fonts.mid, line), (cx, y))
         y += 44
-    _blit_center(screen, _text(fonts.small, t("game_over.hint")), (cx, y + 30))
+    _blit_center(screen, _text(fonts.small, hint(state.touch, "game_over.hint")), (cx, y + 30))
 
 
 def draw_confirm_new(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
