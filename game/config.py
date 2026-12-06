@@ -94,6 +94,8 @@ MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 52
 MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
+MAIN_MENU_BUTTON_H = 44  # más bajos que los de la pausa: entran 6 (con el libro)
+MAIN_MENU_BUTTON_GAP = 10
 MAIN_MENU_BOTTOM_MARGIN = 135  # px del último botón al borde (entran las ayudas)
 
 # Modo debug (game/debug.py): F1 lo prende fuera de producción

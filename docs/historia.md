@@ -52,3 +52,6 @@ El corazón de la necrópolis está partido en dos mitades, que guardan las dos 
 ## Dónde se cuenta
 
 - **Intro** (`game/intro.py`, dibujada en `game/render_intro.py`): cinco cuadros sobre el fondo del farol en la niebla, con fundido. Se ve sola la primera vez, se saltea con cualquier tecla o clic y se repite desde "Historia" en el menú. Textos: claves `intro.*`.
+- **Jefes** (`game/chronicle.py`, datos en `game/story_defs.py` y `game/blessing_defs.py`): cada jefe deja una página del libro de guardia (claves `book.page.<nivel>`; sin escribir, `book.blank`); cada 50 se enciende un gran farol (fila en el menú y la pausa); cada 100, una bendición del farol; los jefes 500 y 1000 dejan una mitad del corazón. Las páginas escritas hasta ahora son las de los niveles 10 a 100: las firman Anselmo Ruiz (1851), Tomás Ibarra (1863) y Ramón Quiroga (1878), y la del 100 va sin firma.
+- **Libro de guardia** (menú): relee las páginas ya ganadas.
+- **Final** (`FINALE` en `game/intro.py`, claves `finale.*`): al vencer al jefe del nivel 1000, sobre el alba. Después la partida sigue (modo infinito) sin más páginas, y el menú queda con el alba de fondo.
