@@ -3,7 +3,7 @@
 import pygame
 import pytest
 
-from game.audio.playback import PygameSound, SilentSound, _hurt_sound, create_effects, play_effects
+from game.audio.playback import PygameSound, SilentSound, _mixer_sound, create_effects, play_effects
 from game.audio.sfx import (
     HURT_SOUND,
     PCM_MAX,
@@ -142,7 +142,7 @@ def test_sound_follows_profile_volume():
     s = state_with_enemy_on_player()
     s.profile.audio.volume = 0.5
     fake = FakeSound()
-    effects = SoundEffects(fake)
+    effects = SoundEffects(fake, FakeSound())
     s.update(DT)
     play_effects(effects, s)
     play_effects(effects, s)  # mismo golpe: no suena dos veces
@@ -154,7 +154,7 @@ def test_muted_has_no_sound_but_same_vignette():
     muted.profile.audio.muted = True
     fakes = {id(muted): FakeSound(), id(loud): FakeSound()}
     for s in (muted, loud):
-        effects = SoundEffects(fakes[id(s)])
+        effects = SoundEffects(fakes[id(s)], FakeSound())
         for _ in range(3):
             s.update(DT)
             play_effects(effects, s)
@@ -185,8 +185,11 @@ def test_pcm_frames_repeats_each_sample_per_channel():
 
 
 def test_unexpected_mixer_format_is_silent():
-    assert isinstance(_hurt_sound(None), SilentSound)
-    assert isinstance(_hurt_sound((RATE, 32, 2)), SilentSound)
+    def synth(rate: int):
+        return thump_samples(HURT_SOUND, rate)
+
+    assert isinstance(_mixer_sound(None, synth), SilentSound)
+    assert isinstance(_mixer_sound((RATE, 32, 2), synth), SilentSound)
 
 
 @pytest.mark.parametrize(

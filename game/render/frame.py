@@ -19,6 +19,7 @@ from game.render.art.world import ground_tile, hurt_vignette, light_map
 from game.render.boss import BossMarkerRenderer
 from game.render.debug import draw_debug
 from game.render.intro import IntroRenderer
+from game.render.level_up import LevelUpRenderer
 from game.render.menus import Fonts
 from game.render.registries import SCENE_DRAW
 from game.render.scene import visible_tiles
@@ -70,6 +71,7 @@ class Renderer:
         self.story = StoryRenderer(self.font, self.mid_font)
         self.touch = TouchRenderer()
         self.boss_marker = BossMarkerRenderer()
+        self.level_up = LevelUpRenderer(self.mid_font)
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""

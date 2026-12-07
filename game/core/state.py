@@ -36,6 +36,7 @@ from game.entities.player import Player
 from game.entities.player_motion import walk
 from game.progression import progression_config
 from game.progression.blessings import Blessings
+from game.progression.level_fx import LevelUpFeedback
 from game.progression.level_up import LevelUpChoices
 from game.progression.offers import OffersMixin
 from game.progression.run_progress import ProgressMixin
@@ -141,6 +142,8 @@ class GameState(
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
+        self.level_fx = LevelUpFeedback()  # anillo, "¡Nivel N!" y jingle al subir de nivel
+        self.experience.on_level_up.append(self.level_fx.trigger)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
         self.hurt = HurtFeedback()  # viñeta roja y golpe sonoro al recibir daño
         self.game_level = GameLevel(game_level)
@@ -172,6 +175,7 @@ class GameState(
         self.elapsed += dt
         self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
         self.chronicle.tick(dt)
+        self.level_fx.update(dt)
 
         p = self.player
         p.god = self.debug.invulnerable

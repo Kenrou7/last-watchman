@@ -142,7 +142,8 @@ class ProjectileWeapon(Weapon):
         self.cooldown_left = s.cooldown / mods.fire_rate_mult
         base_angle = math.atan2(target.y - owner.y, target.x - owner.x)
         count = 1 + mods.extra_projectiles
-        speed = s.projectile_speed
+        # Escala con el jugador para que nunca alcance sus balas; el alcance es en px, no cambia.
+        speed = s.projectile_speed * mods.move_speed_mult
         damage = s.damage * mods.damage_mult
         shots = []
         for i in range(count):

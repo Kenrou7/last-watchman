@@ -56,5 +56,5 @@ Una pantalla nueva puede usar su propio `Enum` como clave (no hace falta tocar `
 
 Órdenes actuales de las capas: suelo 10, obstáculos 20, charcos 30, enemigos 40, luz 50,
 marcador del jefe 60, botín 70, chispas 80, jugador 90, efectos de habilidades 100,
-ataques enemigos 110, viñeta de daño 200, HUD 210, íconos de habilidades 220, avisos 230.
+ataques enemigos 110, subir de nivel 150, viñeta de daño 200, HUD 210, íconos de habilidades 220, avisos 230.
 Carteles: Game over 0, elección de mejoras 10, pausa 20, bienvenida 30, página del libro 40.
