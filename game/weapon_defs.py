@@ -3,11 +3,20 @@
 Para sumar un arma nueva basta con agregar una entrada acá. `kind` elige la
 clase que implementa el comportamiento (ver game/weapons.py → WEAPON_KINDS,
 que valida que exista); el resto son sus atributos.
+
+Los proyectiles se multiplican por la velocidad de movimiento del jugador
+(`Modifiers.move_speed_mult`): como ambos escalan igual, alcanza con que a
+velocidad base cada arma supere al jugador por PROJECTILE_SPEED_MARGIN.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from game.validation import require_non_negative, require_positive
+from game.config import PLAYER_SPEED
+from game.validation import require, require_non_negative, require_positive
+
+# Mínimo de (velocidad del proyectil / velocidad del jugador), con cualquier mejora.
+PROJECTILE_SPEED_MARGIN = 1.5
 
 
 @dataclass(frozen=True)
@@ -46,3 +55,21 @@ WEAPON_DEFS: dict[str, WeaponDef] = {
         spread=0.2,
     ),
 }
+
+
+def validate_speed_margin(
+    defs: Mapping[str, WeaponDef],
+    player_speed: float = PLAYER_SPEED,
+    margin: float = PROJECTILE_SPEED_MARGIN,
+) -> None:
+    """Cada arma dispara al menos `margin` veces más rápido que el jugador base."""
+    require_positive("armas", margin=margin)
+    for wid, d in defs.items():
+        require(
+            d.projectile_speed >= margin * player_speed,
+            f"arma {wid!r}",
+            f"projectile_speed tiene que ser >= {margin} x velocidad del jugador ({player_speed})",
+        )
+
+
+validate_speed_margin(WEAPON_DEFS)  # al importar: falla al arrancar, no al disparar

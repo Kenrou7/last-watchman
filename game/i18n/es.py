@@ -67,6 +67,7 @@ STRINGS: dict[str, str] = {
     # HUD
     "hud.player_level": "Nivel de jugador {level}",
     "hud.game_level": "Nivel de juego {level}",
+    "level_up.banner": "¡Nivel {level}!",
     "level_break.title": "Nivel {level}",
     "hud.checkpoint": "Punto de guardado",
     "hud.pending": "+{count}",
