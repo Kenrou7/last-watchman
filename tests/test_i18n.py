@@ -165,6 +165,9 @@ def test_language_round_trips_and_unknown_one_is_dropped():
 # herramienta de desarrollo que no existe en producción.
 TEXT_MODULES = (
     "render/frame.py",
+    "render/layers/offer.py",
+    "ui/menus/main_menu.py",
+    "ui/menus/pause_menu.py",
     "render/hud.py",
     "render/menus.py",
     "render/shop.py",

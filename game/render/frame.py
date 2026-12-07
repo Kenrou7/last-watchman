@@ -2,78 +2,38 @@
 
 Todo lo que se ve está pre-renderizado al crear el `Renderer` (sprites, tiles de
 suelo, luz del farol; los obstáculos, la primera vez que entran en pantalla);
-por frame solo se blitea. Orden de capas: suelo → obstáculos → charcos de fuego → enemigos → luz
-(oscurece lo lejano) → botín, chispas, jugador y efectos de habilidades, que se
-dibujan después de la luz para verse siempre (ver docs/estetica.md).
+por frame solo se blitea. Cada pantalla se dibuja desde su módulo de
+game/render/scenes/ y la partida, por capas de game/render/layers/ (registros en
+game/render/registries.py). Acá quedan los recursos compartidos y lo que va
+encima de todo: controles táctiles y modo debug.
 """
-
-import math
-from collections.abc import Iterable, Iterator
 
 import pygame
 
-from game.bosses.boss_defs import BOSS_KIND
-from game.bosses.marker import boss_marker
 from game.core import config
 from game.core.state import GameState
-from game.entities.affix_defs import AFFIX_DEFS
-from game.i18n import t
 from game.render import palette as pal
 from game.render.art.items import sereno
-from game.render.art.obstacles import obstacle_surface
 from game.render.art.world import ground_tile, hurt_vignette, light_map
-from game.render.boss import BossMarkerRenderer, draw_boss_intro, hazard_sprites
+from game.render.boss import BossMarkerRenderer
 from game.render.debug import draw_debug
-from game.render.hud import draw_checkpoint_notice, draw_hud
 from game.render.intro import IntroRenderer
-from game.render.level_break import draw_level_break
-from game.render.menus import (
-    Fonts,
-    draw_confirm_new,
-    draw_game_over,
-    draw_main_menu,
-    draw_panel,
-    draw_pause,
-)
-from game.render.scene import light_layout, visible_tiles
-from game.render.shop import draw_shop
-from game.render.skills import SkillFxRenderer, draw_skill_hud, draw_welcome
-from game.render.sprites import Sprite, SpriteBank
+from game.render.menus import Fonts
+from game.render.registries import SCENE_DRAW
+from game.render.scene import visible_tiles
+from game.render.skills import SkillFxRenderer
+from game.render.sprites import SpriteBank
 from game.render.story import StoryRenderer
 from game.render.touch import TouchRenderer
-from game.skills.reward import OfferKind
-from game.ui.layout import upgrade_card_rects
-from game.ui.menu import Screen
-from game.ui.touch import hint
-from game.world.obstacles import Obstacle, ObstacleMap
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 LANTERNS_TOP = 8  # px de la fila de grandes faroles al borde de arriba (menú y pausa)
-AFFIX_RING_START = 1.3  # radio del primer anillo de élite, en radios del enemigo
-AFFIX_RING_GAP = 5  # px entre anillos de un élite con varios afijos
-
-Blits = list[tuple[pygame.Surface, tuple[int, int]]]
 
 
 def _overlay(size: tuple[int, int], color: pal.ColorA) -> pygame.Surface:
     surf = pygame.Surface(size, pygame.SRCALPHA)
     surf.fill(color)
     return surf
-
-
-def sprite_blits(placed: Iterable[tuple[Sprite, float, float, bool]], w: int, h: int) -> Blits:
-    """(imagen, esquina) de cada sprite centrado en (x, y) que toca la pantalla de w×h.
-
-    Recibe (sprite, x, y, parpadeo) ya en coordenadas de pantalla. Es el bucle
-    más caliente del dibujado (cientos por frame): sin llamadas de más adentro.
-    """
-    out: Blits = []
-    append = out.append
-    for sprite, x, y, flash in placed:
-        hw, hh = sprite.half_w, sprite.half_h
-        if -hw <= x <= w + hw and -hh <= y <= h + hh:
-            append((sprite.flash if flash else sprite.image, (round(x) - hw, round(y) - hh)))
-    return out
 
 
 class Renderer:
@@ -102,9 +62,6 @@ class Renderer:
         self.dawn_backdrop = pygame.Surface(size)
         self.dawn_backdrop.blit(self.backdrop, (0, 0))
         self.dawn_backdrop.fill(pal.DAWN, special_flags=pygame.BLEND_RGB_ADD)
-        # Imágenes de los obstáculos de la partida actual, armadas la primera vez que se ven.
-        self._obstacle_map: ObstacleMap | None = None
-        self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
         self.skill_fx = SkillFxRenderer()
         self.intro = IntroRenderer(self.mid_font, self.font)
@@ -123,240 +80,7 @@ class Renderer:
         return surf
 
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
-        self._draw_screen(screen, state)
+        SCENE_DRAW.get(state.screen)(self, screen, state)
         self.touch.draw(screen, state, self.fonts)
         if state.debug.active:
             draw_debug(screen, state.debug, self.font)
-
-    def _draw_screen(self, screen: pygame.Surface, state: GameState) -> None:
-        if state.screen in (Screen.PLAYING, Screen.GAME_OVER):
-            self._draw_play(screen, state)
-        elif state.screen in (Screen.MENU, Screen.FINALE):
-            screen.blit(self.dawn_backdrop if state.profile.completed else self.backdrop, (0, 0))
-            self._draw_title(screen, state)
-        else:
-            screen.blit(self.backdrop, (0, 0))
-            self._draw_menu(screen, state)
-
-    def _draw_title(self, screen: pygame.Surface, state: GameState) -> None:
-        """Menú de inicio y final: con el juego completado, sobre el alba."""
-        if state.screen is Screen.FINALE:
-            self.intro.draw(screen, state.finale)
-            return
-        draw_main_menu(screen, state, self.fonts, self.hero)
-        self.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
-
-    def _draw_menu(self, screen: pygame.Surface, state: GameState) -> None:
-        """Pantallas sobre el fondo fijo: tienda, confirmación, intro y libro."""
-        if state.screen is Screen.SHOP:
-            draw_shop(screen, state, self.big_font, self.font)
-        elif state.screen is Screen.CONFIRM_NEW:
-            draw_confirm_new(screen, state, self.fonts)
-        elif state.screen is Screen.INTRO:
-            self.intro.draw(screen, state.intro)
-        elif state.screen is Screen.BOOK:
-            self.story.draw_book(screen, state)
-
-    def _draw_play(self, screen: pygame.Surface, state: GameState) -> None:
-        self._draw_world(screen, state)
-        self._draw_hurt(screen, state)
-        draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
-        draw_skill_hud(screen, state.skills, self.font)
-        self._draw_notices(screen, state)
-        if state.game_over:
-            screen.blit(self.overlay, (0, 0))
-            draw_game_over(screen, state, self.fonts)
-        elif state.choosing:  # se elige desde la pausa: va antes que ella
-            self._draw_upgrade_choice(screen, state)
-        elif state.paused:
-            screen.blit(self.overlay, (0, 0))
-            draw_pause(screen, state, self.fonts)
-            self.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
-        elif state.welcoming:
-            screen.blit(self.choice_overlay, (0, 0))
-            draw_welcome(screen, state, self.fonts)
-        elif state.reading:
-            screen.blit(self.choice_overlay, (0, 0))
-            self.story.draw_chronicle_page(screen, state.chronicle)
-
-    def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
-        """Avisos sobre el mundo: victoria, jefe, corte de nivel y punto de guardado."""
-        if state.chronicle.animating:
-            x, y = state.camera.world_to_screen(state.player.x, state.player.y)
-            self.story.draw_victory(screen, state.chronicle, (round(x), round(y)))
-        if state.boss_fight is not None:
-            draw_boss_intro(screen, state.boss_fight, self.mid_font)
-        if state.level_break.active:
-            draw_level_break(screen, state.level_break, self.big_font)
-        if state.checkpoint_notice > 0:
-            draw_checkpoint_notice(screen, self.mid_font)
-
-    def _draw_world(self, screen: pygame.Surface, state: GameState) -> None:
-        self._draw_ground(screen, state)
-        self._draw_obstacles(screen, state)
-        self.skill_fx.draw_ground(screen, state.skill_field, (state.camera.x, state.camera.y))
-        self._draw_enemies(screen, state)
-        self._draw_light(screen, state)
-        self._draw_boss_marker(screen, state)
-        self._draw_loot(screen, state)
-        self._draw_projectiles(screen, state)
-        self._draw_player(screen, state)
-        self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
-        self._draw_enemy_attacks(screen, state)
-
-    def _draw_hurt(self, screen: pygame.Surface, state: GameState) -> None:
-        """Viñeta roja al recibir daño: la superficie ya armada, solo cambia su opacidad."""
-        alpha = state.hurt.alpha
-        if alpha > 0:
-            self.hurt.set_alpha(alpha)
-            screen.blit(self.hurt, (0, 0))
-
-    def _draw_ground(self, screen: pygame.Surface, state: GameState) -> None:
-        cam = state.camera
-        size = screen.get_size()
-        map_rect = pygame.Rect(-math.floor(cam.x), -math.floor(cam.y), state.map_w, state.map_h)
-        if not map_rect.contains(screen.get_rect()):
-            screen.fill(pal.NIGHT)
-        tiles = visible_tiles(
-            cam.x,
-            cam.y,
-            size,
-            (state.map_w, state.map_h),
-            config.GROUND_TILE,
-            config.GROUND_VARIANTS,
-        )
-        for tl in tiles:
-            screen.blit(self.tiles[tl.variant], tl.dest, (0, 0, *tl.size))
-        pygame.draw.rect(screen, pal.MAP_BORDER, map_rect, 6)
-
-    def _draw_obstacles(self, screen: pygame.Surface, state: GameState) -> None:
-        if state.obstacles is not self._obstacle_map:  # partida nueva: otro mapa
-            self._obstacle_map = state.obstacles
-            self._obstacle_art.clear()
-        cam = state.camera
-        art = self._obstacle_art
-        for ob in state.obstacles.visible(cam.x, cam.y, *screen.get_size()):
-            surf = art.get(ob)
-            if surf is None:
-                surf = art[ob] = obstacle_surface(ob)
-            bx, by, _, _ = ob.bounds
-            screen.blit(surf, (round(bx - cam.x), round(by - cam.y)))
-
-    def _draw_light(self, screen: pygame.Surface, state: GameState) -> None:
-        center = state.camera.world_to_screen(state.player.x, state.player.y)
-        dest, strips = light_layout(center, screen.get_size(), self.light.get_size())
-        screen.blit(self.light, dest, special_flags=pygame.BLEND_RGB_MULT)
-        for strip in strips:
-            screen.fill(pal.FOG, strip, special_flags=pygame.BLEND_RGB_MULT)
-
-    def _draw_boss_marker(self, screen: pygame.Surface, state: GameState) -> None:
-        """Flecha o aura que delata al jefe fuera de la vista o en la niebla."""
-        fight, p = state.boss_fight, state.player
-        self.boss_marker.draw(screen, fight, boss_marker(fight, state.camera, (p.x, p.y)))
-
-    def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
-        cx, cy = state.camera.x, state.camera.y
-        sprites = self.sprites.enemies
-        fight = state.boss_fight
-        if fight is not None:
-            sprites = {**sprites, BOSS_KIND: self.sprites.boss(fight.spec)}
-        placed = ((sprites[e.kind], e.x - cx, e.y - cy, e.flash > 0) for e in state.enemies)
-        size = screen.get_size()
-        screen.fblits(sprite_blits(placed, *size) + sprite_blits(self._affix_rings(state), *size))
-
-    def _affix_rings(self, state: GameState) -> Iterator[tuple[Sprite, float, float, bool]]:
-        """Un anillo del color de cada afijo alrededor de cada élite: se ven de un vistazo."""
-        cx, cy = state.camera.x, state.camera.y
-        bank = self.sprites
-        for e in state.enemies:
-            for i, affix in enumerate(e.affixes):
-                radius = round(e.radius * AFFIX_RING_START) + i * AFFIX_RING_GAP
-                yield bank.affix_ring(radius, AFFIX_DEFS[affix].color), e.x - cx, e.y - cy, False
-
-    def _draw_loot(self, screen: pygame.Surface, state: GameState) -> None:
-        cx, cy = state.camera.x, state.camera.y
-        bank = self.sprites
-        gems = ((bank.gem(g.radius, g.value > 1), g.x - cx, g.y - cy, False) for g in state.gems)
-        coins = ((bank.coin(c.radius), c.x - cx, c.y - cy, False) for c in state.coins)
-        size = screen.get_size()
-        screen.fblits(sprite_blits(gems, *size) + sprite_blits(coins, *size))
-
-    def _draw_projectiles(self, screen: pygame.Surface, state: GameState) -> None:
-        cx, cy = state.camera.x, state.camera.y
-        bank = self.sprites
-        placed = ((bank.projectile(p.radius), p.x - cx, p.y - cy, False) for p in state.projectiles)
-        screen.fblits(sprite_blits(placed, *screen.get_size()))
-
-    def _draw_enemy_attacks(self, screen: pygame.Surface, state: GameState) -> None:
-        """Avisos y proyectiles enemigos, después de la luz: se ven siempre (docs/estetica.md)."""
-        cx, cy = state.camera.x, state.camera.y
-        bank = self.sprites
-        warnings = (
-            (bank.attack_warning(e.radius), e.x - cx, e.y - cy, False)
-            for e in state.enemies
-            if e.windup > 0
-        )
-        bolts = (
-            (bank.enemy_projectile(p.radius), p.x - cx, p.y - cy, False)
-            for p in state.enemy_projectiles
-        )
-        fight = state.boss_fight
-        hazards = hazard_sprites(fight.hazards if fight else (), bank, cx, cy)
-        blasts = (
-            (bank.hazard(b.radius, True, b.warning), b.x - cx, b.y - cy, False)
-            for b in state.horde.blasts
-        )
-        size = screen.get_size()
-        blits = sprite_blits(hazards, *size) + sprite_blits(blasts, *size)
-        blits += sprite_blits(warnings, *size)
-        screen.fblits(blits + sprite_blits(bolts, *size))
-
-    def _draw_player(self, screen: pygame.Surface, state: GameState) -> None:
-        p = state.player
-        px, py = state.camera.world_to_screen(p.x, p.y)
-        # Parpadeo mientras está invulnerable
-        hit = p.invulnerable_for > 0 and int(p.invulnerable_for * 20) % 2 == 0
-        sprite = self.sprites.player
-        screen.blit(sprite.flash if hit else sprite.image, sprite.topleft(px, py))
-
-    def _draw_upgrade_choice(self, screen: pygame.Surface, state: GameState) -> None:
-        choices = state.active_offer
-        offer = choices.offer
-        if offer is None:
-            return
-        screen.blit(self.choice_overlay, (0, 0))
-        w, h = screen.get_size()
-        title_text, hint_text = offer_texts(state)
-        title = self.big_font.render(title_text, True, pal.ACCENT)
-        screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 150)))
-        hint = self.font.render(hint_text, True, pal.TEXT)
-        screen.blit(hint, hint.get_rect(center=(w // 2, h // 2 - 95)))
-
-        for i, (uid, rect) in enumerate(
-            zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)
-        ):
-            card = choices.card(uid)
-            draw_panel(screen, rect, i == choices.selected)
-            lines = [
-                (self.font, f"[{i + 1}]"),
-                (self.mid_font, card.title),
-                (self.font, card.description),
-                (self.font, card.level),
-            ]
-            y = rect.y + 22
-            for font, text in lines:
-                surf = font.render(text, True, pal.TEXT)
-                screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
-                y += surf.get_height() + 14
-
-
-def offer_texts(state: GameState) -> tuple[str, str]:
-    """Título y ayuda de la oferta en pantalla (jefe, bendición, mejora o subida de habilidad)."""
-    reward = state.skill_reward
-    if state.blessings.choosing and not reward.choosing:
-        return t("blessing.title"), t("blessing.hint")
-    if reward.choosing:
-        if reward.kind is OfferKind.LEVEL:
-            return t("skill_level_up.title"), hint(state.touch, "skill_level_up.hint")
-        return t("boss_reward.title"), hint(state.touch, "boss_reward.hint")
-    return t("level_up.title", count=state.pending_count), hint(state.touch, "level_up.hint")
