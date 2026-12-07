@@ -124,3 +124,44 @@ def hazard_dot(radius: float, warning: bool) -> pygame.Surface:
         pygame.draw.circle(surf, pal.CURSE_GLOW, center, round(radius))
         pygame.draw.circle(surf, pal.CURSE_CORE, center, max(2, round(radius * 0.4)))
     return surf
+
+
+MARKER_PEAK = 232  # canal más alto del color del indicador: se ve sobre la niebla
+
+
+def marker_color(spec: BossSpec) -> Color:
+    """Color del jefe aclarado: mismo matiz, lo bastante brillante para leerse en la oscuridad."""
+    color = tone_color(spec.color, spec.look.tone)
+    scale = MARKER_PEAK / max(1, *color)
+    return (
+        min(255, round(color[0] * scale)),
+        min(255, round(color[1] * scale)),
+        min(255, round(color[2] * scale)),
+    )
+
+
+def boss_arrow(size: float, color: Color) -> pygame.Surface:
+    """Flecha del borde, apuntando a la derecha: punta de runa con un brillo tenue detrás."""
+    surf, c = canvas(size * 1.6)
+    for i in range(4):
+        pygame.draw.circle(
+            surf, (*color, 14 + 12 * i), (round(c), round(c)), round(size * (1.5 - 0.2 * i))
+        )
+    tip = [
+        (c + size, c),
+        (c - 0.75 * size, c - 0.6 * size),
+        (c - 0.35 * size, c),
+        (c - 0.75 * size, c + 0.6 * size),
+    ]
+    polygon(surf, color, tip)
+    return surf
+
+
+def boss_aura(radius: float, color: Color) -> pygame.Surface:
+    """Aura del jefe en la niebla: un anillo difuso alrededor de su silueta, hueco al centro."""
+    surf, c = canvas(radius * 1.6)
+    center = (round(c), round(c))
+    for i in range(6):  # de afuera hacia adentro, cada vez más opaco
+        pygame.draw.circle(surf, (*color, 10 + 8 * i), center, round(radius * (1.55 - 0.08 * i)))
+    pygame.draw.circle(surf, (*color, 18), center, round(radius * 1.05))
+    return surf

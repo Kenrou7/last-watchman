@@ -19,10 +19,11 @@ from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, hurt_vignette, light_map
 from game.boss_defs import BOSS_KIND
+from game.boss_marker import boss_marker
 from game.i18n import t
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
-from game.render_boss import draw_boss_intro, hazard_sprites
+from game.render_boss import BossMarkerRenderer, draw_boss_intro, hazard_sprites
 from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
 from game.render_intro import IntroRenderer
@@ -109,6 +110,7 @@ class Renderer:
         self.intro = IntroRenderer(self.mid_font, self.font)
         self.story = StoryRenderer(self.font, self.mid_font)
         self.touch = TouchRenderer()
+        self.boss_marker = BossMarkerRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -195,6 +197,7 @@ class Renderer:
         self.skill_fx.draw_ground(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemies(screen, state)
         self._draw_light(screen, state)
+        self._draw_boss_marker(screen, state)
         self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
@@ -245,6 +248,11 @@ class Renderer:
         screen.blit(self.light, dest, special_flags=pygame.BLEND_RGB_MULT)
         for strip in strips:
             screen.fill(pal.FOG, strip, special_flags=pygame.BLEND_RGB_MULT)
+
+    def _draw_boss_marker(self, screen: pygame.Surface, state: GameState) -> None:
+        """Flecha o aura que delata al jefe fuera de la vista o en la niebla."""
+        fight, p = state.boss_fight, state.player
+        self.boss_marker.draw(screen, fight, boss_marker(fight, state.camera, (p.x, p.y)))
 
     def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
         cx, cy = state.camera.x, state.camera.y

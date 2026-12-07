@@ -2,7 +2,9 @@
 
 Los peligros se dibujan después de la luz, como los avisos de disparo: se ven
 siempre (docs/estetica.md). Todo está pre-renderizado en el `SpriteBank`; por
-frame solo se blitean unos pocos círculos y tramos de línea.
+frame solo se blitean unos pocos círculos y tramos de línea. El indicador de
+dónde está el jefe (game/boss_marker.py) también: flecha y aura se arman una vez
+por jefe y las rotaciones de la flecha, una vez por ángulo cuantizado.
 """
 
 import math
@@ -10,8 +12,11 @@ from collections.abc import Iterable, Iterator
 
 import pygame
 
+from game import config
 from game import palette as pal
+from game.art_bosses import boss_arrow, boss_aura, marker_color
 from game.boss_fight import BossFight
+from game.boss_marker import EdgeMarker, Marker
 from game.boss_patterns import Hazard
 from game.sprites import Sprite, SpriteBank
 
@@ -43,3 +48,43 @@ def draw_boss_intro(screen: pygame.Surface, fight: BossFight, font: pygame.font.
     w, h = screen.get_size()
     title = font.render(fight.spec.title, True, pal.CURSE)
     screen.blit(title, title.get_rect(center=(w // 2, h // 5)))  # debajo de la barra
+
+
+class BossMarkerRenderer:
+    """Dibuja el indicador del jefe. Por frame: elegir la imagen, su opacidad y blitear."""
+
+    def __init__(self) -> None:
+        self._level: int | None = None  # jefe para el que están armadas las imágenes
+        self._arrow = pygame.Surface((0, 0))
+        self._aura = pygame.Surface((0, 0))
+        self._rotated: dict[int, pygame.Surface] = {}
+
+    def draw(self, screen: pygame.Surface, fight: BossFight | None, marker: Marker | None) -> None:
+        if fight is None or marker is None:
+            return
+        self._prepare(fight)
+        surf = self._arrow_at(marker.angle_index) if isinstance(marker, EdgeMarker) else self._aura
+        surf.set_alpha(marker.alpha)
+        screen.blit(surf, surf.get_rect(center=(round(marker.x), round(marker.y))))
+
+    def _prepare(self, fight: BossFight) -> None:
+        spec = fight.spec
+        if spec.level == self._level:
+            return
+        color = marker_color(spec)
+        self._level = spec.level
+        self._arrow = _ready(boss_arrow(config.BOSS_MARKER_SIZE, color))
+        self._aura = _ready(boss_aura(spec.radius, color))
+        self._rotated.clear()
+
+    def _arrow_at(self, index: int) -> pygame.Surface:
+        surf = self._rotated.get(index)
+        if surf is None:
+            degrees = index * 360 / config.BOSS_MARKER_ANGLES
+            # rotate gira antihorario; el ángulo del indicador crece horario (y hacia abajo).
+            surf = self._rotated[index] = _ready(pygame.transform.rotate(self._arrow, -degrees))
+        return surf
+
+
+def _ready(surf: pygame.Surface) -> pygame.Surface:
+    return surf.convert_alpha() if pygame.display.get_surface() is not None else surf
