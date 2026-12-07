@@ -8,8 +8,9 @@ import pygame
 import pytest
 
 from game.combat.weapons import Projectile
-from game.core.save import MemoryStorage, SaveStore
+from game.core.save import SaveStore
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.entities.enemy import Enemy
 from game.entities.enemy_attacks import update_attacks
 from game.entities.enemy_movement import hold_by_status

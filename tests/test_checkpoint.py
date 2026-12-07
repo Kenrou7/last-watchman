@@ -7,8 +7,9 @@ import pygame
 import pytest
 
 from game.core import config
-from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.progression.progress import Checkpoint, RunProgress
 from game.progression.upgrade_defs import UPGRADE_DEFS

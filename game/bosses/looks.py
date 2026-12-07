@@ -13,8 +13,8 @@ Usa semillas propias: no altera el nombre, el color ni los stats del jefe.
 import random
 from dataclasses import dataclass
 
-from game.bosses import boss_defs
-from game.bosses.boss_defs import SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
+from game.bosses import boss_defs, look_defs
+from game.bosses.look_defs import SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
 from game.core.validation import require
 from game.world import wave_defs
 from game.world.waves import is_boss_level
@@ -53,7 +53,7 @@ def look_for_level(level: int) -> BossLook:
         raise ValueError(f"el nivel {level} no es de jefe")
     if is_special_level(level):
         return _special_look(level // _special_every() - 1)
-    rng = random.Random(level * boss_defs.BOSS_LOOK_SALT)
+    rng = random.Random(level * look_defs.BOSS_LOOK_SALT)
     traits = Traits(*(rng.randrange(TRAIT_VARIANTS) for _ in TRAIT_NAMES))
     return BossLook(shape_for_level(level), traits)
 
@@ -62,15 +62,15 @@ def shape_for_level(level: int) -> str:
     """Silueta común que le toca al nivel por bloques (los especiales usan otra)."""
     if not is_boss_level(level) or level <= 0:
         raise ValueError(f"el nivel {level} no es de jefe")
-    block, pos = divmod(level // wave_defs.BOSS_EVERY - 1, len(boss_defs.BOSS_SHAPES))
-    return boss_defs.BOSS_SHAPES[_block_order(block)[pos]]
+    block, pos = divmod(level // wave_defs.BOSS_EVERY - 1, len(look_defs.BOSS_SHAPES))
+    return look_defs.BOSS_SHAPES[_block_order(block)[pos]]
 
 
 def _special_look(k: int) -> BossLook:
     """El especial número k (0 = nivel 50): una combinación distinta por especial."""
-    total = boss_defs.special_combinations()
+    total = look_defs.special_combinations()
     tone, index = divmod(k, total)
-    index = (index * boss_defs.SPECIAL_STRIDE) % total
+    index = (index * look_defs.SPECIAL_STRIDE) % total
     index, shape = divmod(index, len(SPECIAL_SHAPES))
     digits = []
     for _ in TRAIT_NAMES:
@@ -93,6 +93,6 @@ def _block_order(block: int) -> list[int]:
 
 
 def _shuffled(block: int) -> list[int]:
-    order = list(range(len(boss_defs.BOSS_SHAPES)))
-    random.Random((block + 1) * boss_defs.BOSS_SHAPE_SALT).shuffle(order)
+    order = list(range(len(look_defs.BOSS_SHAPES)))
+    random.Random((block + 1) * look_defs.BOSS_SHAPE_SALT).shuffle(order)
     return order

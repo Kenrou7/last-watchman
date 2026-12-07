@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 import pygame
 
-from game.bosses import boss_defs
+from game.bosses import look_defs
 from game.bosses.gen import BossSpec
 from game.bosses.looks import Traits
 from game.core.validation import require
@@ -43,7 +43,7 @@ SHAPE_ART: dict[str, ShapeArt] = {
     "archlich": specials.archlich,
 }
 require(
-    set(SHAPE_ART) == {*boss_defs.BOSS_SHAPES, *boss_defs.SPECIAL_SHAPES},
+    set(SHAPE_ART) == {*look_defs.BOSS_SHAPES, *look_defs.SPECIAL_SHAPES},
     "jefes",
     "cada silueta de BOSS_SHAPES y SPECIAL_SHAPES necesita su dibujo (y viceversa)",
 )

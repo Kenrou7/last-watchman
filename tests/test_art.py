@@ -5,8 +5,8 @@ import dataclasses
 import pygame
 import pytest
 
-from game.bosses.boss_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
 from game.bosses.gen import generate_boss
+from game.bosses.look_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
 from game.bosses.looks import BossLook, Traits
 from game.core import config
 from game.core.validation import DefinitionError

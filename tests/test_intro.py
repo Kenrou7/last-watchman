@@ -7,8 +7,9 @@ import pytest
 
 from game import i18n
 from game.core import config
-from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.i18n import t
 from game.render.intro import wrap_lines

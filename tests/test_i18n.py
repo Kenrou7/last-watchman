@@ -9,8 +9,9 @@ import pytest
 
 from game import i18n
 from game.bosses.gen import generate_boss
-from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.i18n import LANGUAGES, match_language, next_language, t, validate
 from game.progression.upgrades import CardText, card_text

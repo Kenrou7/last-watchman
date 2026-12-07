@@ -7,8 +7,9 @@ import pytest
 
 from game.core import config
 from game.core.app import run
-from game.core.save import MemoryStorage, SaveData, SaveStore, dump
+from game.core.save import SaveData, SaveStore, dump
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.render.hud import hud_texts
 from game.ui.controls import handle_event
 from game.ui.layout import main_menu_rects, menu_button_rects

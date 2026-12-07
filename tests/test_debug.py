@@ -5,8 +5,9 @@ import pytest
 
 from game.core import config
 from game.core.debug import Cheat, DebugState, debug_allowed
-from game.core.save import MemoryStorage, SaveStore
+from game.core.save import SaveStore
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.progression.progress import Checkpoint
 from game.render.debug import help_lines
 from game.render.menus import menu_labels

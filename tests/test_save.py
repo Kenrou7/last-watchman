@@ -9,16 +9,9 @@ from pathlib import Path
 import pytest
 
 from game.core import config
-from game.core.save import (
-    SAVE_VERSION,
-    FileStorage,
-    LocalStorage,
-    MemoryStorage,
-    SaveData,
-    SaveStore,
-    default_store,
-)
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, default_store
 from game.core.state import GameState
+from game.core.storage import FileStorage, LocalStorage, MemoryStorage
 
 
 class FakeLocalStorage:

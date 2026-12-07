@@ -2,8 +2,9 @@
 
 import pygame
 
-from game.core.save import MemoryStorage, SaveStore
+from game.core.save import SaveStore
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.ui.controls import handle_event
 from game.ui.menu import Screen
 

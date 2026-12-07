@@ -4,7 +4,7 @@ import dataclasses
 
 import pytest
 
-from game.bosses import boss_defs
+from game.bosses import boss_defs, look_defs
 from game.bosses.boss_defs import PATTERNS, TIERS, BossTierDef, PatternDef
 from game.bosses.fight import BossFight, build_boss
 from game.bosses.gen import BossSpec, generate_boss, tier_for_level
@@ -400,7 +400,7 @@ def special_levels(count: int) -> list[int]:
 
 
 def test_there_are_at_least_six_common_silhouettes():
-    assert len(boss_defs.BOSS_SHAPES) >= 6
+    assert len(look_defs.BOSS_SHAPES) >= 6
 
 
 def test_two_bosses_in_a_row_never_share_a_silhouette():
@@ -409,10 +409,10 @@ def test_two_bosses_in_a_row_never_share_a_silhouette():
 
 
 def test_every_silhouette_shows_up_in_each_block_of_bosses():
-    n = len(boss_defs.BOSS_SHAPES)
+    n = len(look_defs.BOSS_SHAPES)
     shapes = [shape_for_level(level) for level in range(10, 10 * (3 * n) + 1, 10)]
     for start in range(0, len(shapes), n):
-        assert set(shapes[start : start + n]) == set(boss_defs.BOSS_SHAPES)
+        assert set(shapes[start : start + n]) == set(look_defs.BOSS_SHAPES)
 
 
 def test_same_level_gives_the_same_look():
@@ -430,7 +430,7 @@ def test_bosses_with_the_same_silhouette_vary_their_traits():
 
 def test_common_bosses_never_use_a_special_silhouette():
     commons = [lvl for lvl in range(10, 5001, 10) if not is_special_level(lvl)]
-    assert {look_for_level(lvl).shape for lvl in commons} == set(boss_defs.BOSS_SHAPES)
+    assert {look_for_level(lvl).shape for lvl in commons} == set(look_defs.BOSS_SHAPES)
 
 
 def test_special_bosses_are_exactly_the_super_mega_and_divine_ones():
@@ -440,9 +440,9 @@ def test_special_bosses_are_exactly_the_super_mega_and_divine_ones():
 
 def test_every_special_boss_looks_unique():
     # Más que una vuelta entera de combinaciones: también vale después del nivel 36.000.
-    looks = [look_for_level(lvl) for lvl in special_levels(boss_defs.special_combinations() + 300)]
+    looks = [look_for_level(lvl) for lvl in special_levels(look_defs.special_combinations() + 300)]
     assert len(set(looks)) == len(looks)
-    assert {look.shape for look in looks} == set(boss_defs.SPECIAL_SHAPES)
+    assert {look.shape for look in looks} == set(look_defs.SPECIAL_SHAPES)
 
 
 def test_special_bosses_in_a_row_change_silhouette():
@@ -465,15 +465,15 @@ def test_non_boss_level_has_no_look():
 @pytest.mark.parametrize("shapes", [("wraith", "naga"), ("wraith", "wraith", "ooze")])
 def test_too_few_or_repeated_silhouettes_fail(shapes):
     with pytest.raises(DefinitionError):
-        boss_defs.validate_shapes(shapes)
+        look_defs.validate_shapes(shapes)
 
 
 @pytest.mark.parametrize("stride", [3 * 7, 729])
 def test_special_stride_that_would_repeat_fails(stride):
     with pytest.raises(DefinitionError):
-        boss_defs.validate_special_stride(stride, 729)
+        look_defs.validate_special_stride(stride, 729)
 
 
 def test_trait_out_of_range_fails():
     with pytest.raises(DefinitionError):
-        Traits(horns=boss_defs.TRAIT_VARIANTS)
+        Traits(horns=look_defs.TRAIT_VARIANTS)

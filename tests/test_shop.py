@@ -4,8 +4,9 @@ import pygame
 import pytest
 
 from game.core import config
-from game.core.save import MemoryStorage, SaveData, SaveStore
+from game.core.save import SaveData, SaveStore
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.entities.player import Player
 from game.progression.shop import apply_permanent, buy, can_buy, level_of, next_cost

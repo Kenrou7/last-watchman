@@ -24,7 +24,8 @@ from game.core import config
 from game.core.camera import Camera
 from game.core.debug import DebugState
 from game.core.preferences import PreferencesMixin
-from game.core.save import MemoryStorage, SaveStore
+from game.core.save import SaveStore
+from game.core.storage import MemoryStorage
 from game.core.systems import SystemsMixin
 from game.entities.elites import drain
 from game.entities.enemy import separate

@@ -8,8 +8,9 @@ import pytest
 from game.audio.music_defs import MUSIC_SETTINGS
 from game.audio.playback import music_input
 from game.audio.settings import AudioSettings
-from game.core.save import SAVE_VERSION, MemoryStorage, SaveStore, parse
+from game.core.save import SAVE_VERSION, SaveStore, parse
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.ui.controls import handle_event
 from game.ui.menu import PauseOption, Screen
 

@@ -10,8 +10,9 @@ import pytest
 
 from game import i18n
 from game.core import config
-from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.progression.level_up import LevelUpChoices
 from game.progression.progress import RunProgress, bosses_defeated

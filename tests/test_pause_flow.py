@@ -3,8 +3,9 @@
 import pygame
 
 from game.core import config
-from game.core.save import MemoryStorage, SaveStore
+from game.core.save import SaveStore
 from game.core.state import GameState
+from game.core.storage import MemoryStorage
 from game.progression.shop import next_cost
 from game.progression.shop_defs import SHOP_DEFS
 from game.render.menus import countdown_text
