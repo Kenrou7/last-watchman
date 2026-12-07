@@ -6,22 +6,23 @@ import pygame
 import pytest
 from test_controls import choosing_state, game_over_state
 
-from game import config
-from game.controls import handle_event
-from game.enemy import Enemy
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy
 from game.i18n import set_language
-from game.menu import Screen
-from game.obstacles import empty_map
-from game.render import Renderer
-from game.state import GameState
-from game.touch import (
+from game.render.frame import Renderer
+from game.ui import ui_config
+from game.ui.controls import handle_event
+from game.ui.layout import shop_back_rect
+from game.ui.menu import Screen
+from game.ui.touch import (
     TouchControls,
     hint,
     pause_button_rect,
     skill_button_at,
     skill_button_centers,
 )
-from game.ui import shop_back_rect
+from game.world.obstacles import empty_map
 
 W, H = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
 
@@ -47,7 +48,7 @@ def test_stick_direction_deadzone_and_release():
     s = GameState(seed=0)
     handle_event(s, down(300, 400))
     assert s.touch.active and s.touch.direction() == (0.0, 0.0)
-    handle_event(s, move(300 + config.TOUCH_STICK_DEADZONE - 1, 400))
+    handle_event(s, move(300 + ui_config.TOUCH_STICK_DEADZONE - 1, 400))
     assert s.touch.direction() == (0.0, 0.0)  # zona muerta
     handle_event(s, move(360, 340))
     dx, dy = s.touch.direction()
@@ -59,10 +60,10 @@ def test_stick_direction_deadzone_and_release():
 def test_stick_base_follows_a_long_drag():
     t = TouchControls()
     t.start_stick(1, (100, 100))
-    t.move_stick(1, (100 + 3 * config.TOUCH_STICK_RADIUS, 100))
+    t.move_stick(1, (100 + 3 * ui_config.TOUCH_STICK_RADIUS, 100))
     assert t.stick is not None
-    assert t.stick.base == pytest.approx((100 + 2 * config.TOUCH_STICK_RADIUS, 100))
-    t.move_stick(1, (100 + 2 * config.TOUCH_STICK_RADIUS - 20, 100))  # vuelve: cambia de lado
+    assert t.stick.base == pytest.approx((100 + 2 * ui_config.TOUCH_STICK_RADIUS, 100))
+    t.move_stick(1, (100 + 2 * ui_config.TOUCH_STICK_RADIUS - 20, 100))  # vuelve: cambia de lado
     assert t.direction() == pytest.approx((-1.0, 0.0))
 
 
@@ -88,7 +89,7 @@ def test_skill_button_uses_skill_and_does_not_start_stick():
 
 
 def test_skill_buttons_do_not_overlap_and_stay_on_screen():
-    r = config.TOUCH_SKILL_RADIUS
+    r = ui_config.TOUCH_SKILL_RADIUS
     for n in range(1, 5):
         centers = skill_button_centers(n, W, H)
         for i, (x, y) in enumerate(centers):
@@ -112,7 +113,7 @@ def test_pause_button_pauses_and_choice_goes_back_to_pause():
 def test_tap_works_as_click_in_pause_menu():
     s = GameState(seed=0)
     s.toggle_pause()
-    from game.ui import menu_button_rects
+    from game.ui.layout import menu_button_rects
 
     resume = menu_button_rects(W, H, len(s.pause_menu.items))[0]
     handle_event(s, down(*resume.center))
@@ -121,7 +122,7 @@ def test_tap_works_as_click_in_pause_menu():
 
 def test_tap_picks_an_upgrade_card():
     s = choosing_state()
-    from game.ui import upgrade_card_rects
+    from game.ui.layout import upgrade_card_rects
 
     pending = s.pending_count
     card = upgrade_card_rects(W, H, len(s.active_offer.offer or []))[0]
@@ -133,7 +134,7 @@ def test_browser_click_after_a_tap_is_ignored():
     s = GameState(seed=0)
     s.show_menu()
     handle_event(s, down(10, 10))  # toque en un lugar vacío
-    from game.ui import menu_button_rects
+    from game.ui.layout import menu_button_rects
 
     shop = menu_button_rects(W, H, len(s.main_menu.items))[-2]
     click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=shop.center, button=1)
@@ -151,7 +152,7 @@ def test_mouse_still_works_without_touch():
     assert not t.ignores_mouse(click)
     t.touched(now=10.0)
     assert t.ignores_mouse(click, now=10.5)
-    assert not t.ignores_mouse(click, now=10.0 + config.TOUCH_MOUSE_GRACE + 0.1)
+    assert not t.ignores_mouse(click, now=10.0 + ui_config.TOUCH_MOUSE_GRACE + 0.1)
 
 
 def test_shop_back_button_closes_the_shop_with_tap_or_click():
@@ -170,7 +171,7 @@ def test_tap_continues_after_death_only_after_a_moment():
     s = game_over_state()
     handle_event(s, down(640, 360))
     assert s.game_over  # recién caído: no se saltea el resumen
-    for _ in range(round((config.GAME_OVER_TAP_GRACE + 0.05) * 60)):
+    for _ in range(round((ui_config.GAME_OVER_TAP_GRACE + 0.05) * 60)):
         s.update(1 / 60)
     s.touch.last_touch = -100.0
     handle_event(s, down(640, 360))

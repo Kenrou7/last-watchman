@@ -2,7 +2,7 @@
 
 import pytest
 
-from game.scene import light_layout, tile_variant, visible_tiles
+from game.render.scene import light_layout, tile_variant, visible_tiles
 
 VIEW = (1280, 720)
 MAP = (4000, 4000)

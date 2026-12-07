@@ -6,8 +6,8 @@ import types
 import pytest
 
 from game import i18n
+from game.core.validation import DefinitionError
 from game.i18n import detect_language, require_formats
-from game.validation import DefinitionError
 
 
 def test_require_formats_accepts_values_that_fit_every_language() -> None:

@@ -3,13 +3,14 @@
 import pygame
 import pytest
 
-from game import config
-from game.audio import SilentSound, _mixer_sound, create_effects, play_effects
-from game.level_fx import LEVEL_UP_SETTINGS, LevelUpFeedback, LevelUpSettings
-from game.sfx import LEVEL_UP_SOUND, PCM_MAX, JingleSettings, SoundEffects, jingle_samples
-from game.state import GameState
-from game.validation import DefinitionError
-from game.xp import Gem, xp_to_next
+from game.audio.playback import SilentSound, _mixer_sound, create_effects, play_effects
+from game.audio.sfx import LEVEL_UP_SOUND, PCM_MAX, JingleSettings, SoundEffects, jingle_samples
+from game.core import config
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.progression import progression_config
+from game.progression.level_fx import LEVEL_UP_SETTINGS, LevelUpFeedback, LevelUpSettings
+from game.progression.xp import Gem, xp_to_next
 
 DT = 1 / 60
 RATE = 44100
@@ -25,7 +26,8 @@ class FakeSound:
 
 def xp_for(levels: int) -> int:
     """XP justa para subir `levels` niveles desde el 1."""
-    return sum(xp_to_next(n, config.XP_BASE, config.XP_EXPONENT) for n in range(1, levels + 1))
+    base, exponent = progression_config.XP_BASE, progression_config.XP_EXPONENT
+    return sum(xp_to_next(n, base, exponent) for n in range(1, levels + 1))
 
 
 def give_xp(s: GameState, amount: int) -> None:
@@ -233,18 +235,18 @@ def test_create_effects_builds_the_jingle_or_stays_silent():
 
 
 def test_ring_frames_cover_the_configured_radii():
-    from game.render_level_up import RING_FRAMES, ring_index, ring_radii
+    from game.render.level_up import RING_FRAMES, ring_index, ring_radii
 
     radii = ring_radii()
-    assert radii[0] == config.LEVEL_UP_RING_RADIUS[0]
-    assert radii[-1] == config.LEVEL_UP_RING_RADIUS[1]
+    assert radii[0] == progression_config.LEVEL_UP_RING_RADIUS[0]
+    assert radii[-1] == progression_config.LEVEL_UP_RING_RADIUS[1]
     assert ring_index(0.0) == 0
     assert ring_index(0.999) == RING_FRAMES - 1
     assert ring_index(1.0) == RING_FRAMES - 1
 
 
 def test_renderer_draws_prerendered_ring_and_caches_text():
-    from game.render import Renderer
+    from game.render.frame import Renderer
 
     pygame.init()
     screen = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))

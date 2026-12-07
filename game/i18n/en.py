@@ -15,7 +15,7 @@ STRINGS: dict[str, str] = {
     "menu.new_game": "New game",
     "menu.shop": "Shop",
     "menu.story": "Story",
-    # Intro (game/intro.py, canon in docs/historia.md): "\n" breaks the line
+    # Intro (game/story/intro.py, canon in docs/historia.md): "\n" breaks the line
     "intro.1": (
         "The late nineteenth century. In the town beside the graveyard, the watchman "
         "lights the lamps, calls the hours and guards the sleep of the living."
@@ -78,7 +78,7 @@ STRINGS: dict[str, str] = {
     "card.extra": "Bonus level",
     "card.extra_capped": "Bonus level (max {cap})",
     "card.filler": "Consolation",
-    # Skills (game/skill_defs.py): .level is what each level adds besides damage
+    # Skills (game/skills/skill_defs.py): .level is what each level adds besides damage
     "boss_reward.title": "Boss defeated!",
     "boss_reward.hint": "Pick a reward: click, 1/2/3 or arrows + Enter · Esc: pause",
     "boss_reward.hint.touch": "Tap a reward to pick it",
@@ -106,7 +106,7 @@ STRINGS: dict[str, str] = {
     "welcome.keys.touch": "Tap their buttons once charged · drag to move",
     "welcome.hint": "Enter or click to continue",
     "welcome.hint.touch": "Tap to continue",
-    # Level-up upgrades (game/upgrade_defs.py)
+    # Level-up upgrades (game/progression/upgrade_defs.py)
     "upgrade.damage.name": "Living Flame",
     "upgrade.damage.desc": "+{value:.0%} damage",
     "upgrade.fire_rate.name": "Quick Embers",
@@ -129,7 +129,7 @@ STRINGS: dict[str, str] = {
     "filler.rest.desc": "Heals {heal} HP",
     "filler.purse.name": "Coin Purse",
     "filler.purse.desc": "+{coins} coins",
-    # Shop (game/shop_defs.py)
+    # Shop (game/progression/shop_defs.py)
     "shop.title": "SHOP",
     "shop.hint": "1-4 or Enter to buy · arrows to choose · T or Esc: menu",
     "shop.hint.touch": "Tap an upgrade to buy it",
@@ -146,7 +146,7 @@ STRINGS: dict[str, str] = {
     "shop.move_speed.desc": "+{value:.0%} move speed",
     "shop.pickup.name": "Polished Glass",
     "shop.pickup.desc": "+{value:.0%} pickup radius",
-    # Bosses (game/boss_defs.py): name = title + place
+    # Bosses (game/bosses/boss_defs.py): name = title + place
     "boss.intro": "Stage {level} · {tier}: {name}",
     "boss.tier.divine": "Divinity",
     "boss.tier.mega": "Mega boss",
@@ -177,7 +177,7 @@ STRINGS: dict[str, str] = {
     "boss.place.ossuary": "of the Ossuary",
     "boss.place.tombstones": "of the Tombstones",
     "boss.place.mausoleum": "of the Mausoleum",
-    # Story rewards from bosses (game/chronicle.py, canon in docs/historia.md)
+    # Story rewards from bosses (game/story/chronicle.py, canon in docs/historia.md)
     "menu.book": "The Watch Book",
     "menu.record": "Record: level {level}",
     "menu.dawn": "The dawn is back. The watch goes on",
@@ -264,7 +264,7 @@ STRINGS: dict[str, str] = {
     "blessing.long_vigil.desc": "Recover {value:.0f} health per second",
     "blessing.calling_light.name": "The Calling Light",
     "blessing.calling_light.desc": "+{percent}% radius to gather gems and coins",
-    # Ending (level 1000): game/intro.py → FINALE
+    # Ending (level 1000): game/story/intro.py → FINALE
     "finale.1": (
         "Both halves of the heart beat together in your hands.\nThe necropolis falls silent."
     ),

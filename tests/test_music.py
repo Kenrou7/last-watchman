@@ -6,10 +6,8 @@ import random
 import pygame
 import pytest
 
-from game.audio import PygameAudio, SilentAudio, configure_mixer, create_director
-from game.menu import Screen
-from game.music import MusicDirector, MusicInput, active_situations, choose_situation
-from game.music_defs import (
+from game.audio.music import MusicDirector, MusicInput, active_situations, choose_situation
+from game.audio.music_defs import (
     MUSIC_SETTINGS,
     MUSIC_TRACKS,
     MusicTrack,
@@ -19,7 +17,9 @@ from game.music_defs import (
     select_track,
     tracks_for,
 )
-from game.validation import DefinitionError
+from game.audio.playback import PygameAudio, SilentAudio, configure_mixer, create_director
+from game.core.validation import DefinitionError
+from game.ui.menu import Screen
 
 DT = 1 / 60
 

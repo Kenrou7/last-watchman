@@ -8,17 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from game import config
-from game.save import (
-    SAVE_VERSION,
-    FileStorage,
-    LocalStorage,
-    MemoryStorage,
-    SaveData,
-    SaveStore,
-    default_store,
-)
-from game.state import GameState
+from game.core import config
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, default_store
+from game.core.state import GameState
+from game.core.storage import FileStorage, LocalStorage, MemoryStorage
 
 
 class FakeLocalStorage:
@@ -66,7 +59,7 @@ def test_missing_save_starts_fresh():
     ],
 )
 def test_corrupt_save_starts_fresh_and_logs(text, caplog):
-    with caplog.at_level(logging.WARNING, logger="game.save"):
+    with caplog.at_level(logging.WARNING, logger="game.core.save"):
         data = SaveStore(MemoryStorage(text)).load()
     assert data == SaveData()
     assert "corrupto" in caplog.text

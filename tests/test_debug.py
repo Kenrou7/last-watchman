@@ -3,17 +3,18 @@
 import pygame
 import pytest
 
-from game import config
-from game.controls import handle_event
-from game.debug import Cheat, DebugState, debug_allowed
-from game.input import CHEAT_KEYS, direction_from_keys
-from game.menu import Screen
-from game.progress import Checkpoint
-from game.render_debug import help_lines
-from game.render_menus import menu_labels
-from game.save import MemoryStorage, SaveStore
-from game.state import GameState
-from game.wave_defs import BOSS_EVERY
+from game.core import config
+from game.core.debug import Cheat, DebugState, debug_allowed
+from game.core.save import SaveStore
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.progression.progress import Checkpoint
+from game.render.debug import help_lines
+from game.render.menus import menu_labels
+from game.ui.controls import handle_event
+from game.ui.input import CHEAT_KEYS, direction_from_keys
+from game.ui.menu import Screen
+from game.world.wave_defs import BOSS_EVERY
 
 KEY_OF = {cheat: k for k, cheat in CHEAT_KEYS.items()}
 

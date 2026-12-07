@@ -8,12 +8,19 @@ from typing import TypeVar
 import pygame
 import pytest
 
-from game import config, i18n, wave_defs
-from game.controls import handle_event
-from game.level_up import LevelUpChoices
-from game.progress import RunProgress, bosses_defeated
-from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
-from game.skill_defs import (
+from game import i18n
+from game.combat import combat_config
+from game.core import config
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.core.validation import DefinitionError
+from game.progression.level_up import LevelUpChoices
+from game.progression.progress import RunProgress, bosses_defeated
+from game.progression.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
+from game.skills import skill_config
+from game.skills.reward import LEARN, UPGRADE, OfferKind, SkillReward
+from game.skills.skill_defs import (
     SKILL_DEFS,
     SKILL_LEVEL_DAMAGE,
     SKILL_LEVEL_EVERY,
@@ -24,11 +31,9 @@ from game.skill_defs import (
     SkillDef,
     params_at,
 )
-from game.skill_reward import LEARN, UPGRADE, OfferKind, SkillReward
-from game.skills import Skill, SkillSlots, recalled_skills
-from game.state import GameState
-from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
-from game.validation import DefinitionError
+from game.skills.slots import Skill, SkillSlots, recalled_skills
+from game.ui.controls import handle_event
+from game.world import wave_defs
 
 P = TypeVar("P", CoilParams, MortarParams, BellParams)
 
@@ -199,7 +204,7 @@ def reward(*owned: str) -> SkillReward:
 
 def test_boss_reward_offers_new_skills_or_level_ups_of_owned():
     r = reward("coil")
-    assert r.offer is not None and len(r.offer) == config.SKILL_REWARD_CHOICES
+    assert r.offer is not None and len(r.offer) == skill_config.SKILL_REWARD_CHOICES
     assert set(r.boss_pool()) == {LEARN + "mortar", LEARN + "bell", UPGRADE + "coil"}
     assert r.kind is OfferKind.BOSS
 
@@ -272,7 +277,7 @@ def test_skill_reward_choose_without_offer_raises():
         r.choose(0)
 
 
-@pytest.mark.parametrize("index", [-1, config.SKILL_REWARD_CHOICES])
+@pytest.mark.parametrize("index", [-1, skill_config.SKILL_REWARD_CHOICES])
 def test_skill_reward_choose_out_of_range_keeps_the_offer(index: int):
     r = reward("coil")
     offer = list(r.offer or [])
@@ -375,7 +380,7 @@ def v3_save(boss_level: int | None, player_level: int = 3) -> str:
                 "player_level": player_level,
                 "xp": 0,
                 "upgrades": {},
-                "weapons": [config.STARTING_WEAPON],
+                "weapons": [combat_config.STARTING_WEAPON],
                 "pending_choices": 0,
             },
         }
