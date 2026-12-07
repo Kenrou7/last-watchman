@@ -32,6 +32,7 @@ La historia (el alba robada, las horas del farol, el libro de guardia) y el tono
 | Campana del sereno | anillo de bronce que se abre desde el jugador | `render_skills.SkillFxRenderer` |
 | Íconos de habilidad | arriba a la izquierda, debajo de la vida y las monedas, uno por habilidad con su tecla (Q/W/E) encima y su nivel ("Nv 2") debajo; los que no se aprendieron, apagados; mientras recarga se tapa de arriba hacia abajo y muestra los segundos | `render_skills.draw_skill_hud` |
 | Daño al jugador | viñeta roja en el borde de la pantalla que entra rápido y se desvanece; más intensa con poca vida. Sobre el mundo y debajo del HUD. Pre-renderizada una vez: por frame solo cambia su opacidad | `art_world.hurt_vignette`, `render.Renderer._draw_hurt` |
+| Subir de nivel | anillo cian que se abre desde el jugador y se apaga en medio segundo, y "¡Nivel N!" claro con contorno oscuro encima de él, que sube un poco y se desvanece en un segundo y medio. Varias subidas seguidas reinician el mismo efecto con el último nivel. Debajo del HUD y de la viñeta de daño. Anillos pre-renderizados por radio y texto armado una vez por nivel: por frame solo se blitea | `art_items.level_ring`, `render_level_up.LevelUpRenderer` |
 | Bienvenida a las habilidades | "El sereno recuerda sus batallas" en ámbar sobre el velo de elección, cuántos jefes venció y una fila por habilidad recuperada (ícono, tecla, nombre y nivel) | `render_skills.draw_welcome` |
 
 Los enemigos que vengan siguen la misma línea: élites con aura verde espectral.
@@ -48,6 +49,7 @@ Todos los colores viven en `game/palette.py`. Ningún otro módulo define colore
 - **Puntos:** cian (`SOUL`, almas/XP) y oro (`GOLD`, monedas). Ningún enemigo usa cian ni oro brillante.
 - **Habilidades del sereno:** azul frío para la descarga (`COIL_ARC`), fuego naranja para el aceite (`OIL_FLAME`, `OIL_BLAST`), bronce para la campana (`BELL_WAVE`). Nunca magenta: ese es de los enemigos.
 - **Daño al jugador:** rojo sangre (`HURT_VIGNETTE`), solo en la viñeta del borde. No se confunde con el magenta de los ataques enemigos.
+- **Subir de nivel:** cian de las almas (`LEVEL_UP_RING`, `LEVEL_UP_TEXT`): el nivel lo llenan las gemas.
 - **Interfaz:** texto hueso cálido (`TEXT`), paneles de piedra oscura (`PANEL`), selección y título en ámbar (`ACCENT`).
 
 ## Siluetas

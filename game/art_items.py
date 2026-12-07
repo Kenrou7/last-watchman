@@ -132,3 +132,12 @@ def great_lantern(size: int, lit: bool) -> pygame.Surface:
     if lit:
         circle(surf, pal.LAMP_HOT, body.center, size * 0.12, outline=False)
     return surf
+
+
+def level_ring(radius: float) -> pygame.Surface:
+    """Anillo de subir de nivel: halo cian ancho y tenue con un filo claro encima."""
+    surf, c = canvas(radius + 6)
+    center = (round(c), round(c))
+    pygame.draw.circle(surf, (*pal.LEVEL_UP_RING, 90), center, round(radius) + 4, 9)
+    pygame.draw.circle(surf, (*pal.LEVEL_UP_TEXT, 255), center, round(radius), 3)
+    return surf

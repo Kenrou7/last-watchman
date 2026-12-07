@@ -29,6 +29,7 @@ from game.horde import Horde
 from game.hurt import HurtFeedback
 from game.intro import FINALE, Intro
 from game.level_break import LevelBreak
+from game.level_fx import LevelUpFeedback
 from game.level_up import LevelUpChoices
 from game.loot import Coin
 from game.menu import ConfirmOption, MenuOption, PauseOption, Screen, Selection
@@ -123,6 +124,8 @@ class GameState:
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
+        self.level_fx = LevelUpFeedback()  # anillo, "¡Nivel N!" y jingle al subir de nivel
+        self.experience.on_level_up.append(self.level_fx.trigger)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
         self.hurt = HurtFeedback()  # viñeta roja y golpe sonoro al recibir daño
         self.game_level = GameLevel(game_level)
@@ -154,6 +157,7 @@ class GameState:
         self.elapsed += dt
         self.checkpoint_notice = max(0.0, self.checkpoint_notice - dt)
         self.chronicle.tick(dt)
+        self.level_fx.update(dt)
 
         p = self.player
         p.god = self.debug.invulnerable
