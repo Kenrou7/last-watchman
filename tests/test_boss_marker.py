@@ -3,16 +3,18 @@ import math
 import pygame
 import pytest
 
+from game.bosses import boss_config
 from game.bosses.fight import BossFight, build_boss
 from game.bosses.gen import generate_boss
 from game.bosses.marker import BossGlow, EdgeMarker, boss_marker
 from game.core import config
 from game.core.camera import Camera
+from game.render import render_config
 from game.render.boss import BossMarkerRenderer
 
 W, H = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
-M = config.BOSS_MARKER_MARGIN
-TOP = config.BOSS_MARKER_TOP
+M = boss_config.BOSS_MARKER_MARGIN
+TOP = boss_config.BOSS_MARKER_TOP
 PLAYER = (2000.0, 2000.0)  # en el medio del mapa: queda en el centro de la pantalla
 
 
@@ -34,7 +36,7 @@ def edge_marker(x: float, y: float) -> EdgeMarker:
 
 
 def angle_of(marker: EdgeMarker) -> float:
-    return marker.angle_index * 2 * math.pi / config.BOSS_MARKER_ANGLES
+    return marker.angle_index * 2 * math.pi / boss_config.BOSS_MARKER_ANGLES
 
 
 # --- Fuera de la pantalla ---------------------------------------------------------
@@ -61,7 +63,7 @@ def test_marker_sits_on_the_edge_facing_the_boss(dx, dy, edge):
     assert M <= m.x <= W - M and TOP <= m.y <= H - M
     # La flecha va en la dirección del jefe, desde el jugador (centro de la pantalla).
     assert math.isclose(math.atan2(m.y - H / 2, m.x - W / 2), math.atan2(dy, dx), abs_tol=1e-9)
-    step = 2 * math.pi / config.BOSS_MARKER_ANGLES
+    step = 2 * math.pi / boss_config.BOSS_MARKER_ANGLES
     diff = (angle_of(m) - math.atan2(dy, dx)) % (2 * math.pi)
     assert min(diff, 2 * math.pi - diff) <= step / 2 + 1e-9
 
@@ -76,7 +78,12 @@ def test_diagonal_corner():
 def test_closer_boss_is_more_visible():
     far = edge_marker(PLAYER[0] + 3000, PLAYER[1])
     near = edge_marker(PLAYER[0] + W / 2 + 150, PLAYER[1])
-    assert config.BOSS_MARKER_ALPHA_MIN <= far.alpha < near.alpha <= config.BOSS_MARKER_ALPHA_MAX
+    assert (
+        boss_config.BOSS_MARKER_ALPHA_MIN
+        <= far.alpha
+        < near.alpha
+        <= boss_config.BOSS_MARKER_ALPHA_MAX
+    )
 
 
 def test_player_against_screen_edge_still_points_inside():
@@ -99,7 +106,7 @@ def test_partly_visible_boss_is_not_off_screen():
 
 def test_boss_in_the_light_has_no_marker():
     assert boss_marker(fight_at(PLAYER[0] + 100, PLAYER[1]), camera(), PLAYER) is None
-    edge = PLAYER[0] + config.LIGHT_RADIUS
+    edge = PLAYER[0] + render_config.LIGHT_RADIUS
     assert boss_marker(fight_at(edge, PLAYER[1]), camera(), PLAYER) is None
 
 
@@ -108,7 +115,7 @@ def test_boss_in_the_dark_glows_on_top_of_it():
     marker = boss_marker(fight_at(x, y), camera(), PLAYER)
     assert isinstance(marker, BossGlow)
     assert (marker.x, marker.y) == camera().world_to_screen(x, y)
-    assert 0 < marker.alpha <= config.BOSS_GLOW_ALPHA
+    assert 0 < marker.alpha <= boss_config.BOSS_GLOW_ALPHA
 
 
 def test_glow_grows_with_darkness():
@@ -117,7 +124,11 @@ def test_glow_grows_with_darkness():
         assert isinstance(marker, BossGlow)
         return marker.alpha
 
-    assert alpha(config.LIGHT_RADIUS + 60) < alpha(config.LIGHT_RADIUS + 200) < alpha(600)
+    assert (
+        alpha(render_config.LIGHT_RADIUS + 60)
+        < alpha(render_config.LIGHT_RADIUS + 200)
+        < alpha(600)
+    )
 
 
 # --- Dibujado -------------------------------------------------------------------

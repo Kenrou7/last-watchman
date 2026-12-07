@@ -10,7 +10,6 @@ from dataclasses import dataclass
 
 import pygame
 
-from game.core import config
 from game.core.state import GameState
 from game.core.validation import require
 from game.i18n import t
@@ -19,6 +18,7 @@ from game.render.menus import Fonts
 from game.skills.effects import Flash, Shell, SkillField
 from game.skills.skill_defs import SKILL_DEFS
 from game.skills.slots import SkillSlots
+from game.ui import ui_config
 from game.ui.input import SKILL_KEYS
 from game.ui.touch import hint
 
@@ -66,7 +66,7 @@ def slot_views(skills: SkillSlots) -> list[SlotView]:
 
 def skill_icon_rects(n: int) -> list[pygame.Rect]:
     """Íconos arriba a la izquierda, debajo de la vida y las monedas, en fila."""
-    size = config.SKILL_ICON
+    size = ui_config.SKILL_ICON
     return [
         pygame.Rect(SKILL_ICON_LEFT + i * (size + SKILL_ICON_GAP), SKILL_ICON_TOP, size, size)
         for i in range(n)
@@ -139,7 +139,7 @@ def draw_welcome(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None
     y = (h - rows_h) // 2
     _center(screen, fonts.mid.render(view.title, True, pal.ACCENT), (cx, y - 90))
     _center(screen, fonts.small.render(view.bosses, True, pal.TEXT), (cx, y - 45))
-    size = config.SKILL_ICON
+    size = ui_config.SKILL_ICON
     for i, s in enumerate(view.skills):
         icon = pygame.Rect(cx - 220, y + i * WELCOME_ROW_H, size, size)
         pygame.draw.rect(screen, pal.PANEL, icon, border_radius=8)

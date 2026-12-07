@@ -8,7 +8,7 @@ se vuelve un zumbido. El dibujado (game/render/frame.py) lee `alpha` y el bucle 
 
 from dataclasses import dataclass
 
-from game.core import config
+from game.combat import combat_config
 from game.core.validation import require, require_positive
 from game.entities.player import Player
 
@@ -35,10 +35,10 @@ class HurtSettings:
 
 
 HURT_SETTINGS = HurtSettings(
-    rise=config.HURT_RISE,
-    fade=config.HURT_FADE,
-    min_alpha=config.HURT_MIN_ALPHA,
-    max_alpha=config.HURT_MAX_ALPHA,
+    rise=combat_config.HURT_RISE,
+    fade=combat_config.HURT_FADE,
+    min_alpha=combat_config.HURT_MIN_ALPHA,
+    max_alpha=combat_config.HURT_MAX_ALPHA,
 )
 
 

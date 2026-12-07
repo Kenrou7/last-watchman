@@ -5,12 +5,12 @@ Las partes con transparencia se arman una vez; por frame solo se blitean.
 
 import pygame
 
-from game.core import config
 from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
 from game.render.menus import Fonts
 from game.render.skills import SKILL_ICONS, slot_views
+from game.ui import ui_config
 from game.ui.menu import Screen
 from game.ui.touch import pause_button_rect, skill_button_centers
 
@@ -28,10 +28,10 @@ def _disc(radius: int, color: pal.Color, alpha: int) -> pygame.Surface:
 
 class TouchRenderer:
     def __init__(self) -> None:
-        self.stick_base = _disc(config.TOUCH_STICK_RADIUS, pal.PANEL, BASE_ALPHA)
-        self.knob = _disc(config.TOUCH_KNOB_RADIUS, pal.TEXT, KNOB_ALPHA)
-        self.button = _disc(config.TOUCH_SKILL_RADIUS, pal.PANEL, KNOB_ALPHA)
-        self.cooldown = _disc(config.TOUCH_SKILL_RADIUS, pal.SKILL_COOLDOWN[:3], COOLDOWN_ALPHA)
+        self.stick_base = _disc(ui_config.TOUCH_STICK_RADIUS, pal.PANEL, BASE_ALPHA)
+        self.knob = _disc(ui_config.TOUCH_KNOB_RADIUS, pal.TEXT, KNOB_ALPHA)
+        self.button = _disc(ui_config.TOUCH_SKILL_RADIUS, pal.PANEL, KNOB_ALPHA)
+        self.cooldown = _disc(ui_config.TOUCH_SKILL_RADIUS, pal.SKILL_COOLDOWN[:3], COOLDOWN_ALPHA)
         self.rotate_font = pygame.font.Font(None, ROTATE_HINT_FONT)
 
     def draw(self, screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
@@ -66,7 +66,7 @@ class TouchRenderer:
     ) -> None:
         views = slot_views(state.skills)
         w, h = screen.get_size()
-        r = config.TOUCH_SKILL_RADIUS
+        r = ui_config.TOUCH_SKILL_RADIUS
         for view, center in zip(views, skill_button_centers(len(views), w, h), strict=True):
             if view.skill is None:
                 pygame.draw.circle(screen, pal.PANEL_EDGE, center, r, 2)

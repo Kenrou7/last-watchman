@@ -117,9 +117,9 @@ def test_wolf_unlocks_at_game_level_six_and_golem_at_eight():
 
 
 def test_wolf_is_slower_than_the_player():
-    from game.core import config
+    from game.entities import entity_config
 
-    assert ENEMY_DEFS["wolf"].speed < config.PLAYER_SPEED
+    assert ENEMY_DEFS["wolf"].speed < entity_config.PLAYER_SPEED
 
 
 # --- Intercepción ---------------------------------------------------------------

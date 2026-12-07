@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from game.core import config
 from game.core.state import GameState
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.affix_defs import (
     AFFIX_DEFS,
     ELITE_LOOT,
@@ -154,7 +154,7 @@ def test_vampiric_heals_once_alongside_other_affixes():
 
 
 def make_player(x: float = 100, y: float = 100) -> Player:
-    return Player(x, y, 300, config.PLAYER_RADIUS, max_hp=100, invulnerability=0.5)
+    return Player(x, y, 300, entity_config.PLAYER_RADIUS, max_hp=100, invulnerability=0.5)
 
 
 def test_explosion_warns_before_damage():
@@ -175,7 +175,7 @@ def test_explosion_warns_before_damage():
 def test_explosion_does_not_hit_player_outside_radius():
     e = elite(ExplosiveDef)
     boom = effect_of(ExplosiveDef)
-    p = make_player(e.x + boom.radius + config.PLAYER_RADIUS + 1, e.y)
+    p = make_player(e.x + boom.radius + entity_config.PLAYER_RADIUS + 1, e.y)
     update_blasts(blasts_from(e), p, boom.fuse + 0.01)
     assert p.hp == p.max_hp
 
@@ -298,7 +298,7 @@ def spawn_many(state: GameState, n: int) -> None:
 def test_spawns_include_elites_at_high_level_and_respect_cap():
     state = GameState(seed=11)
     state.restart(game_level=101)
-    spawn_many(state, config.MAX_ENEMIES)
+    spawn_many(state, entity_config.MAX_ENEMIES)
     elites = [e for e in state.enemies if e.affixes]
     assert elites
     assert len(elites) <= MAX_ELITES

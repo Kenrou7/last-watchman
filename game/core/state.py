@@ -17,6 +17,7 @@ Acá quedan solo la creación de la partida y el orden de cada frame.
 import random
 from functools import partial
 
+from game.combat import combat_config
 from game.combat.combat import contact_damage
 from game.combat.hurt import HurtFeedback
 from game.combat.weapons import create_weapon
@@ -27,11 +28,13 @@ from game.core.preferences import PreferencesMixin
 from game.core.save import SaveStore
 from game.core.storage import MemoryStorage
 from game.core.systems import SystemsMixin
+from game.entities import entity_config
 from game.entities.elites import drain
 from game.entities.enemy import separate
 from game.entities.enemy_movement import MoveContext
 from game.entities.player import Player
 from game.entities.player_motion import walk
+from game.progression import progression_config
 from game.progression.blessings import Blessings
 from game.progression.level_up import LevelUpChoices
 from game.progression.offers import OffersMixin
@@ -110,15 +113,15 @@ class GameState(
         self.player = Player(
             self.map_w / 2,
             self.map_h / 2,
-            config.PLAYER_SPEED,
-            config.PLAYER_RADIUS,
-            max_hp=config.PLAYER_MAX_HP,
-            invulnerability=config.PLAYER_INVULNERABILITY,
+            entity_config.PLAYER_SPEED,
+            entity_config.PLAYER_RADIUS,
+            max_hp=entity_config.PLAYER_MAX_HP,
+            invulnerability=entity_config.PLAYER_INVULNERABILITY,
         )
         self.set_obstacles(
             generate_obstacles(self.map_w, self.map_h, (self.player.x, self.player.y), self.rng)
         )
-        self.weapons = [create_weapon(config.STARTING_WEAPON)]
+        self.weapons = [create_weapon(combat_config.STARTING_WEAPON)]
         self.projectiles = []
         self.enemy_projectiles = []
         self.kills = 0
@@ -134,7 +137,7 @@ class GameState(
         self.blessings = Blessings(self.rng)
         self.upgrades = LevelUpChoices(self.rng)
         apply_permanent(self.profile, self.player, self.upgrades.mods)
-        self.experience = Experience(config.XP_BASE, config.XP_EXPONENT)
+        self.experience = Experience(progression_config.XP_BASE, progression_config.XP_EXPONENT)
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
@@ -186,7 +189,7 @@ class GameState(
         self.horde.tick(dt)
         ctx = MoveContext((p.x, p.y), velocity, self.flow.waypoint, self.sees, self.obstacles)
         self.horde.move(ctx, dt)
-        separate(self.enemies, config.SEPARATION_STRENGTH)
+        separate(self.enemies, entity_config.SEPARATION_STRENGTH)
         self.obstacles.push_bodies(self.enemies)
 
         self._update_combat(dt)

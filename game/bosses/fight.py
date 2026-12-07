@@ -14,7 +14,7 @@ from game.bosses import boss_defs
 from game.bosses.boss_defs import BOSS_KIND, PATTERNS
 from game.bosses.gen import BossSpec, phase_for
 from game.bosses.patterns import PATTERN_FNS, Caster, FightContext, Hazard
-from game.core import config
+from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.enemy_attacks import Waypoint
 from game.entities.enemy_movement import dash
@@ -44,7 +44,7 @@ def build_boss(spec: BossSpec, x: float, y: float) -> Enemy:
         spec.radius,
         spec.damage,
         hp=spec.hp,
-        flash_time=config.HIT_FLASH_TIME,
+        flash_time=entity_config.HIT_FLASH_TIME,
         kind=BOSS_KIND,
         xp=0,
     )

@@ -10,6 +10,7 @@ from game.core.app import run
 from game.core.save import SaveData, SaveStore, dump
 from game.core.state import GameState
 from game.core.storage import MemoryStorage
+from game.entities import entity_config
 from game.render.hud import hud_texts
 from game.ui.controls import handle_event
 from game.ui.layout import main_menu_rects, menu_button_rects
@@ -248,7 +249,7 @@ def test_hud_shows_the_four_values_and_follows_state():
     s = GameState(seed=0)
     before = hud_texts(s)
     assert before == {
-        "hp": f"{config.PLAYER_MAX_HP}/{config.PLAYER_MAX_HP}",
+        "hp": f"{entity_config.PLAYER_MAX_HP}/{entity_config.PLAYER_MAX_HP}",
         "level": "Nivel de jugador 1",
         "game_level": "Nivel de juego 1",
         "time": "00:00",

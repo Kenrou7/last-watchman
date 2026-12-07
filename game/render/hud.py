@@ -5,10 +5,10 @@ import pygame
 
 from game.bosses.fight import BossFight
 from game.bosses.gen import tier_for_level
-from game.core import config
 from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
+from game.ui import ui_config
 from game.world.game_level import GameLevel
 
 
@@ -95,7 +95,7 @@ def _draw_game_level(
     label = font.render(text, True, pal.TEXT)
     rect = label.get_rect(midtop=(cx, 14))
     screen.blit(label, rect)
-    bar = pygame.Rect(0, 0, config.LEVEL_BAR_W, config.LEVEL_BAR_H)
+    bar = pygame.Rect(0, 0, ui_config.LEVEL_BAR_W, ui_config.LEVEL_BAR_H)
     bar.midtop = (cx, rect.bottom + 2)
     draw_bar(screen, bar, level.progress, pal.LEVEL_BAR_BG, pal.LEVEL_BAR_FG)
 
@@ -103,7 +103,7 @@ def _draw_game_level(
 def _draw_boss_bar(screen: pygame.Surface, fight: BossFight, font: pygame.font.Font) -> None:
     boss = fight.boss
     w = screen.get_width()
-    bar = pygame.Rect(0, 0, config.BOSS_BAR_W, config.BOSS_BAR_H)
+    bar = pygame.Rect(0, 0, ui_config.BOSS_BAR_W, ui_config.BOSS_BAR_H)
     bar.midtop = (w // 2, 56)  # debajo del nivel de juego
     draw_bar(screen, bar, boss.hp / boss.max_hp, pal.BOSS_BAR_BG, pal.BOSS_BAR_FG)
     pygame.draw.rect(screen, pal.TEXT, bar, 1)

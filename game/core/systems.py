@@ -3,9 +3,10 @@ habilidades. Sin dibujado.
 """
 
 from game.bosses.patterns import FightContext
+from game.combat import combat_config
 from game.combat.combat import update_projectiles
-from game.core import config
 from game.core.state_base import StateBase
+from game.entities import entity_config
 from game.entities.enemy_attacks import update_enemy_projectiles
 from game.entities.pickups import collect_pickups
 from game.skills.effects import SkillContext
@@ -41,21 +42,23 @@ class SystemsMixin(StateBase):
             self.player,
             self.obstacles,
             self.enemy_projectiles,
-            config.MAX_ENEMY_PROJECTILES,
+            combat_config.MAX_ENEMY_PROJECTILES,
             self._summon,
         )
         self.horde.attack(fight, self.sees, dt)
 
     def _update_pickups(self, dt: float) -> None:
-        radius = config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
-        speed = config.GEM_ATTRACT_SPEED
+        radius = entity_config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
+        speed = entity_config.GEM_ATTRACT_SPEED
         if self.level_break.active:  # imán global: el botín del corte vuela al jugador
             radius, speed = float("inf"), self.level_break.spec.magnet_speed
-        self.gems, xp = collect_pickups(self.gems, config.MAX_GEMS, self.player, radius, speed, dt)
+        self.gems, xp = collect_pickups(
+            self.gems, entity_config.MAX_GEMS, self.player, radius, speed, dt
+        )
         if xp:
             self.experience.add(xp)
         self.coins, got = collect_pickups(
-            self.coins, config.MAX_COINS, self.player, radius, speed, dt
+            self.coins, entity_config.MAX_COINS, self.player, radius, speed, dt
         )
         self.run_coins += got
         # La atracción no mira muros: si una quedó enterrada, sale al lugar libre más cercano.

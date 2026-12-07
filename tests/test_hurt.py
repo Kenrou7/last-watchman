@@ -16,8 +16,10 @@ from game.combat.hurt import HURT_SETTINGS, HurtFeedback, HurtSettings
 from game.core import config
 from game.core.state import GameState
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.player import Player
+from game.render import render_config
 
 DT = 1 / 60
 RATE = 44100
@@ -73,7 +75,7 @@ def test_hit_triggers_vignette_and_sound_once():
 def test_continuous_contact_does_not_repeat_during_invulnerability():
     s = state_with_enemy_on_player()
     sounds = 0
-    for _ in range(int(config.PLAYER_INVULNERABILITY / DT) - 2):
+    for _ in range(int(entity_config.PLAYER_INVULNERABILITY / DT) - 2):
         s.update(DT)
         sounds += s.hurt.take_sound()
     assert sounds == 1
@@ -217,7 +219,7 @@ def test_vignette_surface_is_clear_in_center_and_red_on_edges():
     from game.render.art.world import hurt_vignette
 
     w, h = 320, 180
-    surf = hurt_vignette((w, h), pal.HURT_VIGNETTE, config.HURT_VIGNETTE_INNER)
+    surf = hurt_vignette((w, h), pal.HURT_VIGNETTE, render_config.HURT_VIGNETTE_INNER)
     assert surf.get_at((w // 2, h // 2)).a == 0
     for corner in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
         assert surf.get_at(corner) == (*pal.HURT_VIGNETTE, 255)

@@ -3,11 +3,14 @@ import random
 import pygame
 import pytest
 
+from game.combat import combat_config
 from game.combat.weapons import Projectile, create_weapon, resolve_hits
 from game.core import config
 from game.core.state import GameState
+from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.player import Player
+from game.progression import progression_config
 from game.progression.level_up import LevelUpChoices
 from game.progression.progress import apply_upgrade_levels
 from game.progression.upgrade_defs import FILLER_DEFS, MAX_ARMOR, SOFT_CAP_FACTOR, UPGRADE_DEFS
@@ -108,7 +111,7 @@ def test_hard_caps_bound_the_stats():
     for uid, cap in HARD_CAPS.items():
         for _ in range(cap):
             apply_upgrade(uid, p, mods, levels)
-    assert 1 + mods.extra_projectiles <= config.MAX_PROJECTILES
+    assert 1 + mods.extra_projectiles <= combat_config.MAX_PROJECTILES
     assert p.armor == pytest.approx(MAX_ARMOR) and p.armor < 1
     assert mods.move_speed_mult == pytest.approx(
         1 + UPGRADE_DEFS["move_speed"].total_at(HARD_CAPS["move_speed"])
@@ -162,7 +165,7 @@ def test_long_run_always_offers_three_choices():
         s.experience.add(s.experience.needed - s.experience.xp)
         s.upgrades.next_offer()  # solo las mejoras de nivel: las de habilidad quedan pendientes
         offer = s.upgrades.offer
-        assert offer is not None and len(offer) == config.UPGRADE_CHOICES
+        assert offer is not None and len(offer) == progression_config.UPGRADE_CHOICES
         s.upgrades.choose(pick_by_priority(offer, BOT.upgrade_priority), s.player)
     for uid, d in UPGRADE_DEFS.items():
         assert d.hard_max_level is None or s.upgrades.levels.get(uid, 0) <= d.hard_max_level
@@ -213,13 +216,13 @@ def test_max_hp_upgrade_raises_max_and_heals():
 def test_pickup_upgrade_widens_radius_in_state():
     s = GameState(seed=0)
     p = s.player
-    gem = Gem(p.x + config.PICKUP_RADIUS + 20, p.y, 1, 6)
+    gem = Gem(p.x + entity_config.PICKUP_RADIUS + 20, p.y, 1, 6)
     s.gems.append(gem)
     s.update(1 / 60)
-    assert gem.x == p.x + config.PICKUP_RADIUS + 20  # fuera del radio base
+    assert gem.x == p.x + entity_config.PICKUP_RADIUS + 20  # fuera del radio base
     apply_upgrade("pickup", p, s.upgrades.mods, s.upgrades.levels)
     s.update(1 / 60)
-    assert gem.x < p.x + config.PICKUP_RADIUS + 20  # ahora la atrae
+    assert gem.x < p.x + entity_config.PICKUP_RADIUS + 20  # ahora la atrae
 
 
 def test_projectile_upgrade_adds_projectiles_in_a_fan():

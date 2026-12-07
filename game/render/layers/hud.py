@@ -2,8 +2,8 @@
 
 import pygame
 
-from game.core import config
 from game.core.state import GameState
+from game.entities import entity_config
 from game.render.boss import draw_boss_intro
 from game.render.frame import Renderer
 from game.render.hud import draw_checkpoint_notice, draw_hud
@@ -20,7 +20,7 @@ def draw_hurt(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
 
 
 def draw_status(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
-    draw_hud(screen, state, r.font, r.sprites.coin(config.COIN_RADIUS).image)
+    draw_hud(screen, state, r.font, r.sprites.coin(entity_config.COIN_RADIUS).image)
 
 
 def draw_notices(r: Renderer, screen: pygame.Surface, state: GameState) -> None:

@@ -8,6 +8,7 @@ from game.core.save import SaveData, SaveStore
 from game.core.state import GameState
 from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.player import Player
 from game.progression.shop import apply_permanent, buy, can_buy, level_of, next_cost
 from game.progression.shop_defs import SHOP_DEFS, ShopItemDef
@@ -79,7 +80,7 @@ def test_buying_past_level_five_adds_full_value():
     assert data.shop_levels["damage"] == 6
     assert data.coins == 10**9 - cost
     mods = Modifiers()
-    apply_permanent(data, Player(0, 0, config.PLAYER_SPEED, 16), mods)
+    apply_permanent(data, Player(0, 0, entity_config.PLAYER_SPEED, 16), mods)
     assert mods.damage_mult == pytest.approx(1 + 6 * d.value)
 
 
@@ -103,23 +104,27 @@ def test_invalid_definition_fails_on_load():
 
 
 def test_apply_permanent_upgrades():
-    p = Player(0, 0, config.PLAYER_SPEED, 16, max_hp=100)
+    p = Player(0, 0, entity_config.PLAYER_SPEED, 16, max_hp=100)
     mods = Modifiers()
     data = SaveData(shop_levels={"max_hp": 2, "damage": 1, "move_speed": 1, "pickup": 3})
     apply_permanent(data, p, mods)
     assert p.max_hp == p.hp == 100 + 2 * SHOP_DEFS["max_hp"].value
     assert mods.damage_mult == pytest.approx(1 + SHOP_DEFS["damage"].value)
-    assert p.speed == pytest.approx(config.PLAYER_SPEED * (1 + SHOP_DEFS["move_speed"].value))
+    assert p.speed == pytest.approx(
+        entity_config.PLAYER_SPEED * (1 + SHOP_DEFS["move_speed"].value)
+    )
     assert mods.pickup_mult == pytest.approx(1 + 3 * SHOP_DEFS["pickup"].value)
 
 
 def test_apply_permanent_at_level_50_adds_full_value_per_level():
-    p = Player(0, 0, config.PLAYER_SPEED, 16, max_hp=100)
+    p = Player(0, 0, entity_config.PLAYER_SPEED, 16, max_hp=100)
     mods = Modifiers()
     apply_permanent(SaveData(shop_levels={item_id: 50 for item_id in SHOP_DEFS}), p, mods)
     assert p.max_hp == p.hp == 100 + 50 * SHOP_DEFS["max_hp"].value
     assert mods.damage_mult == pytest.approx(1 + 50 * SHOP_DEFS["damage"].value)
-    assert p.speed == pytest.approx(config.PLAYER_SPEED * (1 + 50 * SHOP_DEFS["move_speed"].value))
+    assert p.speed == pytest.approx(
+        entity_config.PLAYER_SPEED * (1 + 50 * SHOP_DEFS["move_speed"].value)
+    )
     assert mods.pickup_mult == pytest.approx(1 + 50 * SHOP_DEFS["pickup"].value)
 
 
@@ -141,7 +146,7 @@ def test_purchases_apply_on_restart_and_after_reload():
     s = game_over_state(coins=100, storage=storage)
     assert s.buy_permanent("max_hp")
     s.restart()
-    expected = config.PLAYER_MAX_HP + SHOP_DEFS["max_hp"].value
+    expected = entity_config.PLAYER_MAX_HP + SHOP_DEFS["max_hp"].value
     assert s.player.max_hp == expected
     reloaded = GameState(seed=0, store=SaveStore(storage))
     assert reloaded.player.max_hp == expected

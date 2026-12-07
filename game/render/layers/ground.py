@@ -4,9 +4,9 @@ import math
 
 import pygame
 
-from game.core import config
 from game.core.state import GameState
 from game.render import palette as pal
+from game.render import render_config
 from game.render.art.obstacles import obstacle_surface
 from game.render.frame import Renderer
 from game.render.registries import PLAY_LAYERS, Layer
@@ -25,8 +25,8 @@ def draw_ground(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
         cam.y,
         size,
         (state.map_w, state.map_h),
-        config.GROUND_TILE,
-        config.GROUND_VARIANTS,
+        render_config.GROUND_TILE,
+        render_config.GROUND_VARIANTS,
     )
     for tl in tiles:
         screen.blit(r.tiles[tl.variant], tl.dest, (0, 0, *tl.size))

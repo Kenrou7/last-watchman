@@ -2,7 +2,7 @@
 
 import random
 
-from game.core import config
+from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.enemy_defs import ENEMY_DEFS
 from game.world.waves import EnemyScaling
@@ -72,7 +72,7 @@ def build_enemy(kind: str, x: float, y: float, scaling: EnemyScaling = NO_SCALIN
         d.radius,
         scaling.damage(d.damage),
         hp=d.hp * scaling.hp_mult,
-        flash_time=config.HIT_FLASH_TIME,
+        flash_time=entity_config.HIT_FLASH_TIME,
         kind=kind,
         xp=d.xp,
     )

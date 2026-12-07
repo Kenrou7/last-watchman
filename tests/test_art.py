@@ -8,10 +8,10 @@ import pytest
 from game.bosses.gen import generate_boss
 from game.bosses.look_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
 from game.bosses.looks import BossLook, Traits
-from game.core import config
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.enemy_defs import ENEMY_DEFS
-from game.render import palette
+from game.render import palette, render_config
 from game.render.art.bosses import boss_art
 from game.render.art.enemies import ENEMY_ART
 from game.render.art.world import MARGIN, ground_tile, light_map
@@ -30,9 +30,9 @@ def _all_sprites(bank: SpriteBank) -> dict[str, Sprite]:
     return {
         **{f"enemigo {k}": s for k, s in bank.enemies.items()},
         "jugador": bank.player,
-        "gema": bank.gem(config.GEM_RADIUS, False),
-        "gema grande": bank.gem(config.GEM_RADIUS, True),
-        "moneda": bank.coin(config.COIN_RADIUS),
+        "gema": bank.gem(entity_config.GEM_RADIUS, False),
+        "gema grande": bank.gem(entity_config.GEM_RADIUS, True),
+        "moneda": bank.coin(entity_config.COIN_RADIUS),
         "chispa": bank.projectile(5),
         **{f"jefe {lvl}": bank.boss(generate_boss(lvl)) for lvl in BOSS_LEVELS},
     }
@@ -90,9 +90,9 @@ def test_sprite_is_centered_on_the_entity(bank):
 def test_sprites_scale_with_the_entity_and_are_cached(bank):
     sizes = {k: s.image.get_width() for k, s in bank.enemies.items()}
     assert bank.boss(generate_boss(10)).image.get_width() > sizes["tank"] > sizes["basic"]
-    small, big = bank.gem(config.GEM_RADIUS, False), bank.gem(config.GEM_RADIUS, True)
+    small, big = bank.gem(entity_config.GEM_RADIUS, False), bank.gem(entity_config.GEM_RADIUS, True)
     assert big.image.get_width() > small.image.get_width()
-    assert bank.coin(config.COIN_RADIUS) is bank.coin(config.COIN_RADIUS)
+    assert bank.coin(entity_config.COIN_RADIUS) is bank.coin(entity_config.COIN_RADIUS)
 
 
 def test_boss_sprite_is_cached_per_level_and_grows_with_its_tier(bank):
@@ -158,7 +158,7 @@ def test_boss_art_is_the_same_for_the_same_level():
 
 
 def test_ground_tiles_are_deterministic_varied_and_seamless():
-    size = config.GROUND_TILE
+    size = render_config.GROUND_TILE
     a, again, b = ground_tile(size, 0), ground_tile(size, 0), ground_tile(size, 1)
     assert pygame.image.tobytes(a, "RGB") == pygame.image.tobytes(again, "RGB")
     assert pygame.image.tobytes(a, "RGB") != pygame.image.tobytes(b, "RGB")

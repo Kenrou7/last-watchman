@@ -11,9 +11,10 @@ from dataclasses import dataclass
 import pygame
 
 from game.bosses.gen import BossSpec
-from game.core import config
 from game.core.validation import require_known
+from game.entities import entity_config
 from game.entities.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.render import render_config
 from game.render.art.bosses import boss_art, hazard_area, hazard_dot
 from game.render.art.common import silhouette
 from game.render.art.enemies import ENEMY_ART
@@ -60,7 +61,7 @@ def enemy_sprite(d: EnemyDef) -> Sprite:
 class SpriteBank:
     def __init__(self, enemy_defs: Mapping[str, EnemyDef] = ENEMY_DEFS) -> None:
         self.enemies = {kind: enemy_sprite(d) for kind, d in enemy_defs.items()}
-        self.player = make_sprite(sereno(config.PLAYER_RADIUS))
+        self.player = make_sprite(sereno(entity_config.PLAYER_RADIUS))
         self._by_size: dict[tuple[str, float], Sprite] = {}
         self._bosses: dict[int, Sprite] = {}  # por nivel: el mismo nivel, el mismo jefe
 
@@ -101,7 +102,9 @@ class SpriteBank:
     def gem(self, radius: float, big: bool) -> Sprite:
         """Gema de XP; las fusionadas (big) se dibujan más grandes y de otro color."""
         if big:
-            return self._cached("soul_big", radius + config.GEM_BIG_EXTRA_RADIUS, soul_shard, True)
+            return self._cached(
+                "soul_big", radius + render_config.GEM_BIG_EXTRA_RADIUS, soul_shard, True
+            )
         return self._cached("soul", radius, soul_shard, False)
 
     def coin(self, radius: float) -> Sprite:

@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from game.combat.weapons import LineOfSight, nearest_enemy
-from game.core import config
 from game.core.validation import require_known
 from game.entities.enemy import Enemy
+from game.skills import skill_config
 from game.skills.skill_defs import SKILL_DEFS, BellParams, CoilParams, MortarParams, SkillDef
 
 Vec = tuple[float, float]
@@ -97,7 +97,7 @@ class SkillField:
         self.flashes = [f for f in self.flashes if f.left > 0]
 
     def flash(self, kind: str, points: tuple[Vec, ...], radius: float = 0.0) -> None:
-        duration = config.SKILL_FLASH_TIME
+        duration = skill_config.SKILL_FLASH_TIME
         self.flashes.append(Flash(kind, points, radius, duration, duration))
 
     def _land(self, shell: Shell, enemies: Sequence[Enemy]) -> None:

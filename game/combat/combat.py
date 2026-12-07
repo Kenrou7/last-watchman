@@ -3,8 +3,8 @@
 from collections.abc import Iterable
 from functools import partial
 
+from game.combat import combat_config
 from game.combat.weapons import Projectile, Weapon, resolve_hits
-from game.core import config
 from game.entities.enemy import Enemy
 from game.entities.player import Player
 from game.progression.upgrades import Modifiers
@@ -31,7 +31,7 @@ def update_projectiles(  # noqa: PLR0913, PLR0917 - lo que el combate lee del es
     sees = partial(clear_line, obstacles) if obstacles is not None else None
     for weapon in weapons:
         for proj in weapon.update(dt, player, enemies, mods, sees):
-            if len(projectiles) < config.MAX_PROJECTILES:
+            if len(projectiles) < combat_config.MAX_PROJECTILES:
                 projectiles.append(proj)
     for proj in projectiles:
         proj.update(dt)

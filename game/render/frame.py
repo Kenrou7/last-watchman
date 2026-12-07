@@ -13,6 +13,7 @@ import pygame
 from game.core import config
 from game.core.state import GameState
 from game.render import palette as pal
+from game.render import render_config
 from game.render.art.items import sereno
 from game.render.art.world import ground_tile, hurt_vignette, light_map
 from game.render.boss import BossMarkerRenderer
@@ -48,10 +49,11 @@ class Renderer:
         self.sprites = SpriteBank()
         has_display = pygame.display.get_surface() is not None
         self.tiles = [
-            ground_tile(config.GROUND_TILE, seed) for seed in range(config.GROUND_VARIANTS)
+            ground_tile(render_config.GROUND_TILE, seed)
+            for seed in range(render_config.GROUND_VARIANTS)
         ]
-        self.light = light_map(size, config.LIGHT_RADIUS, config.LIGHT_FALLOFF)
-        self.hurt = hurt_vignette(size, pal.HURT_VIGNETTE, config.HURT_VIGNETTE_INNER)
+        self.light = light_map(size, render_config.LIGHT_RADIUS, render_config.LIGHT_FALLOFF)
+        self.hurt = hurt_vignette(size, pal.HURT_VIGNETTE, render_config.HURT_VIGNETTE_INNER)
         if has_display:
             self.tiles = [t.convert() for t in self.tiles]
             self.light = self.light.convert()
@@ -72,8 +74,8 @@ class Renderer:
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
         surf = pygame.Surface(size)
-        tile = config.GROUND_TILE
-        for tl in visible_tiles(0, 0, size, size, tile, config.GROUND_VARIANTS):
+        tile = render_config.GROUND_TILE
+        for tl in visible_tiles(0, 0, size, size, tile, render_config.GROUND_VARIANTS):
             surf.blit(self.tiles[tl.variant], tl.dest)
         surf.blit(self.light, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
         surf.blit(self.overlay, (0, 0))

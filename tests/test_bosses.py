@@ -11,9 +11,9 @@ from game.bosses.gen import BossSpec, generate_boss, tier_for_level
 from game.bosses.looks import Traits, is_special_level, look_for_level, shape_for_level
 from game.bosses.patterns import FightContext
 from game.combat.weapons import Projectile
-from game.core import config
 from game.core.state import GameState
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.player import Player
 from game.progression.progress import Checkpoint
 from game.world.game_level import GameLevel
@@ -111,7 +111,7 @@ def test_beam_only_for_mega_and_divine_and_always_in_the_last_phase():
 
 def fight_for(spec: BossSpec) -> tuple[BossFight, FightContext]:
     boss = build_boss(spec, 1000, 1000)
-    player = Player(1200, 1000, 0, config.PLAYER_RADIUS, max_hp=10**6, invulnerability=0)
+    player = Player(1200, 1000, 0, entity_config.PLAYER_RADIUS, max_hp=10**6, invulnerability=0)
     obstacles = ObstacleMap([], 4000, 4000, 40)
     ctx = FightContext(player, obstacles, [], 10_000, lambda *_: None)
     return BossFight(spec, boss), ctx

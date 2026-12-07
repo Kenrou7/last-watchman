@@ -14,6 +14,7 @@ import pygame
 
 from game.core import config
 from game.i18n import t
+from game.ui import ui_config
 
 Point = tuple[float, float]
 
@@ -41,7 +42,7 @@ class TouchControls:
         if getattr(event, "touch", False):
             return True
         now = time.monotonic() if now is None else now
-        return self.active and now - self.last_touch < config.TOUCH_MOUSE_GRACE
+        return self.active and now - self.last_touch < ui_config.TOUCH_MOUSE_GRACE
 
     def start_stick(self, finger: int, pos: Point) -> None:
         if self.stick is None:
@@ -54,7 +55,7 @@ class TouchControls:
             return
         dx, dy = pos[0] - s.base[0], pos[1] - s.base[1]
         dist = math.hypot(dx, dy)
-        r = config.TOUCH_STICK_RADIUS
+        r = ui_config.TOUCH_STICK_RADIUS
         if dist > r:
             s.base = (pos[0] - dx / dist * r, pos[1] - dy / dist * r)
         s.knob = pos
@@ -73,7 +74,7 @@ class TouchControls:
             return (0.0, 0.0)
         dx, dy = s.knob[0] - s.base[0], s.knob[1] - s.base[1]
         dist = math.hypot(dx, dy)
-        if dist < config.TOUCH_STICK_DEADZONE:
+        if dist < ui_config.TOUCH_STICK_DEADZONE:
             return (0.0, 0.0)
         return (dx / dist, dy / dist)
 
@@ -85,7 +86,7 @@ def finger_pos(event: pygame.event.Event) -> Point:
 
 def skill_button_centers(n: int, w: int, h: int) -> list[Point]:
     """El primero en la esquina de abajo a la derecha; los demás en arco a su alrededor."""
-    m, spread = config.TOUCH_SKILL_MARGIN, config.TOUCH_SKILL_SPREAD
+    m, spread = ui_config.TOUCH_SKILL_MARGIN, ui_config.TOUCH_SKILL_SPREAD
     anchor = (w - m, h - m)
     centers: list[Point] = [anchor]
     for i in range(1, n):
@@ -95,7 +96,7 @@ def skill_button_centers(n: int, w: int, h: int) -> list[Point]:
 
 
 def skill_button_at(pos: Point, n: int, w: int, h: int) -> int | None:
-    r = config.TOUCH_SKILL_RADIUS
+    r = ui_config.TOUCH_SKILL_RADIUS
     for i, (cx, cy) in enumerate(skill_button_centers(n, w, h)):
         if math.hypot(pos[0] - cx, pos[1] - cy) <= r:
             return i
@@ -103,8 +104,8 @@ def skill_button_at(pos: Point, n: int, w: int, h: int) -> int | None:
 
 
 def pause_button_rect(w: int) -> pygame.Rect:
-    size = config.TOUCH_PAUSE_SIZE
-    return pygame.Rect(w - 12 - size, config.TOUCH_PAUSE_TOP, size, size)
+    size = ui_config.TOUCH_PAUSE_SIZE
+    return pygame.Rect(w - 12 - size, ui_config.TOUCH_PAUSE_TOP, size, size)
 
 
 def hint(touch: TouchControls, key: str, **values: object) -> str:

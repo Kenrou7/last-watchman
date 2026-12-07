@@ -7,9 +7,9 @@ from functools import partial
 import pytest
 
 from game.combat.weapons import Projectile
-from game.core import config
 from game.core.state import GameState
 from game.core.validation import DefinitionError
+from game.entities import entity_config
 from game.entities.attack_defs import RangedAttackDef
 from game.entities.enemy import Enemy
 from game.entities.enemy_attacks import move_enemy, update_attacks, update_enemy_projectiles
@@ -107,7 +107,7 @@ def test_invalid_attack_def_fails_on_load(over):
 
 
 def test_archer_projectile_is_slower_than_player():
-    assert ARCHER.speed < config.PLAYER_SPEED
+    assert ARCHER.speed < entity_config.PLAYER_SPEED
 
 
 # --- Distancia preferida ----------------------------------------------------------

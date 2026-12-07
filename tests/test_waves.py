@@ -4,8 +4,8 @@ from collections import Counter
 import pytest
 
 from game.bosses.boss_defs import BOSS_KIND
-from game.core import config
 from game.core.state import GameState
+from game.entities import entity_config
 from game.entities.enemy import Enemy, separate
 from game.entities.enemy_defs import ENEMY_DEFS
 from game.world import wave_defs
@@ -142,7 +142,7 @@ def test_speed_respects_its_cap():
 
 
 def test_cap_keeps_scaled_enemies_dodgeable():
-    assert wave_defs.SCALING.speed_cap < config.PLAYER_SPEED
+    assert wave_defs.SCALING.speed_cap < entity_config.PLAYER_SPEED
 
 
 def test_state_spawns_enemies_with_its_level_scaling():
@@ -292,10 +292,10 @@ def test_boss_ignores_enemy_cap():
     s = invincible_pacifist()
     while s.spawn_enemy("basic"):
         pass
-    assert len(s.enemies) == config.MAX_ENEMIES
+    assert len(s.enemies) == entity_config.MAX_ENEMIES
     s.game_level = GameLevel(wave_defs.BOSS_EVERY)
     s.start_boss_fight()
-    assert s.boss in s.enemies and len(s.enemies) == config.MAX_ENEMIES + 1
+    assert s.boss in s.enemies and len(s.enemies) == entity_config.MAX_ENEMIES + 1
 
 
 def test_boss_death_drops_many_gems_and_clears_bar():

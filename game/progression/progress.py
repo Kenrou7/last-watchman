@@ -13,11 +13,12 @@ de números viejos guardados.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from game.combat import combat_config
 from game.combat.weapon_defs import WEAPON_DEFS, WeaponDef
 from game.combat.weapons import Weapon, create_weapon
-from game.core import config
 from game.core.validation import require, require_known
 from game.entities.player import Player
+from game.progression import progression_config
 from game.progression.blessing_defs import BLESSING_DEFS
 from game.progression.blessings import Blessings
 from game.progression.level_up import LevelUpChoices
@@ -64,7 +65,7 @@ class RunProgress:
     player_level: int = 1
     xp: int = 0
     upgrades: Mapping[str, int] = field(default_factory=dict)
-    weapons: tuple[str, ...] = (config.STARTING_WEAPON,)
+    weapons: tuple[str, ...] = (combat_config.STARTING_WEAPON,)
     pending_choices: int = 0
     skills: Mapping[str, int] = field(default_factory=lambda: {STARTING_SKILL: 1})
     skill_rewards: int = 0
@@ -83,7 +84,9 @@ class RunProgress:
         _require_int(owner, "player_level", self.player_level, minimum=1)
         _require_int(owner, "xp", self.xp, minimum=0)
         _require_int(owner, "pending_choices", self.pending_choices, minimum=0)
-        needed = xp_to_next(self.player_level, config.XP_BASE, config.XP_EXPONENT)
+        needed = xp_to_next(
+            self.player_level, progression_config.XP_BASE, progression_config.XP_EXPONENT
+        )
         require(self.xp < needed, owner, f"xp {self.xp} no entra en el nivel (pide {needed})")
         for uid, level in self.upgrades.items():
             require_known(owner, "mejora", uid, upgrade_defs)

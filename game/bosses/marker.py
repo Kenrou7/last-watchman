@@ -10,25 +10,26 @@ nada.
 import math
 from dataclasses import dataclass
 
+from game.bosses import boss_config
 from game.bosses.fight import BossFight
-from game.core import config
 from game.core.camera import Camera
 from game.core.validation import require, require_positive
+from game.render import render_config
 
 require_positive(
     "config.BOSS_MARKER",
-    MARGIN=config.BOSS_MARKER_MARGIN,
-    TOP=config.BOSS_MARKER_TOP,
-    SIZE=config.BOSS_MARKER_SIZE,
-    ANGLES=config.BOSS_MARKER_ANGLES,
-    FADE=config.BOSS_MARKER_FADE,
+    MARGIN=boss_config.BOSS_MARKER_MARGIN,
+    TOP=boss_config.BOSS_MARKER_TOP,
+    SIZE=boss_config.BOSS_MARKER_SIZE,
+    ANGLES=boss_config.BOSS_MARKER_ANGLES,
+    FADE=boss_config.BOSS_MARKER_FADE,
 )
 require(
-    0 <= config.BOSS_MARKER_ALPHA_MIN <= config.BOSS_MARKER_ALPHA_MAX <= 255,
+    0 <= boss_config.BOSS_MARKER_ALPHA_MIN <= boss_config.BOSS_MARKER_ALPHA_MAX <= 255,
     "config.BOSS_MARKER",
     "hace falta 0 <= ALPHA_MIN <= ALPHA_MAX <= 255",
 )
-require(0 < config.BOSS_GLOW_ALPHA <= 255, "config.BOSS_GLOW_ALPHA", "fuera de (0, 255]")
+require(0 < boss_config.BOSS_GLOW_ALPHA <= 255, "boss_config.BOSS_GLOW_ALPHA", "fuera de (0, 255]")
 
 
 @dataclass(frozen=True)
@@ -66,10 +67,12 @@ def boss_marker(
     out = _distance_outside(bx, by, view)
     if out > boss.radius:
         return _edge_marker((px, py), (bx, by), view, out)
-    darkness = (math.hypot(bx - px, by - py) - config.LIGHT_RADIUS) / config.LIGHT_FALLOFF
+    darkness = (
+        math.hypot(bx - px, by - py) - render_config.LIGHT_RADIUS
+    ) / render_config.LIGHT_FALLOFF
     if darkness <= 0:
         return None
-    return BossGlow(bx, by, round(min(darkness, 1.0) * config.BOSS_GLOW_ALPHA))
+    return BossGlow(bx, by, round(min(darkness, 1.0) * boss_config.BOSS_GLOW_ALPHA))
 
 
 def _distance_outside(x: float, y: float, view: tuple[int, int]) -> float:
@@ -82,7 +85,7 @@ def _distance_outside(x: float, y: float, view: tuple[int, int]) -> float:
 def _edge_marker(
     origin: tuple[float, float], target: tuple[float, float], view: tuple[int, int], out: float
 ) -> EdgeMarker:
-    m, top = config.BOSS_MARKER_MARGIN, config.BOSS_MARKER_TOP
+    m, top = boss_config.BOSS_MARKER_MARGIN, boss_config.BOSS_MARKER_TOP
     (ox, oy), (w, h) = origin, view
     lo_x, hi_x, lo_y, hi_y = m, w - m, top, h - m
     # Si la cámara se frena en el borde del mapa, el jugador puede quedar fuera de la
@@ -94,10 +97,10 @@ def _edge_marker(
     x = min(max(ox + dx * t, m), w - m)
     y = min(max(oy + dy * t, top), h - m)
     angle = math.atan2(dy, dx)
-    steps = config.BOSS_MARKER_ANGLES
+    steps = boss_config.BOSS_MARKER_ANGLES
     index = round(angle / (2 * math.pi) * steps) % steps
-    near = 1.0 - min(out / config.BOSS_MARKER_FADE, 1.0)
-    lo, hi = config.BOSS_MARKER_ALPHA_MIN, config.BOSS_MARKER_ALPHA_MAX
+    near = 1.0 - min(out / boss_config.BOSS_MARKER_FADE, 1.0)
+    lo, hi = boss_config.BOSS_MARKER_ALPHA_MIN, boss_config.BOSS_MARKER_ALPHA_MAX
     return EdgeMarker(x, y, index, round(lo + (hi - lo) * near))
 
 

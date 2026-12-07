@@ -2,7 +2,7 @@
 
 import random
 
-from game.core import config
+from game.entities import entity_config
 from game.entities.affix_defs import AFFIX_DEFS, MAX_ELITES, ArmoredDef, SplitterDef
 from game.entities.elites import make_elite
 from game.entities.enemy import Enemy
@@ -55,9 +55,9 @@ def test_summoned_minion_appears_in_a_free_spot_and_is_never_elite():
 
 def test_summon_does_nothing_when_the_horde_is_full():
     h = horde()
-    fill(h, config.MAX_ENEMIES)
+    fill(h, entity_config.MAX_ENEMIES)
     h.summon("basic", 200, 200, GameLevel(1), empty_map(2000, 2000))
-    assert len(h.enemies) == config.MAX_ENEMIES
+    assert len(h.enemies) == entity_config.MAX_ENEMIES
 
 
 # --- Hijos de un élite divisor ----------------------------------------------------
@@ -87,8 +87,8 @@ def test_children_with_affixes_are_dropped_at_the_elite_cap():
 
 def test_children_are_dropped_when_the_horde_is_full():
     h = horde()
-    fill(h, config.MAX_ENEMIES)
+    fill(h, entity_config.MAX_ENEMIES)
     parent = dying_splitter()
     h.enemies.append(parent)  # uno más que el tope: al morir deja un solo lugar
     h.reap(5, 5, SCALING)
-    assert len(h.enemies) == config.MAX_ENEMIES
+    assert len(h.enemies) == entity_config.MAX_ENEMIES

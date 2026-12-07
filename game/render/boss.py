@@ -12,10 +12,10 @@ from collections.abc import Iterable, Iterator
 
 import pygame
 
+from game.bosses import boss_config
 from game.bosses.fight import BossFight
 from game.bosses.marker import EdgeMarker, Marker
 from game.bosses.patterns import Hazard
-from game.core import config
 from game.render import palette as pal
 from game.render.art.bosses import boss_arrow, boss_aura, marker_color
 from game.render.sprites import Sprite, SpriteBank
@@ -73,14 +73,14 @@ class BossMarkerRenderer:
             return
         color = marker_color(spec)
         self._level = spec.level
-        self._arrow = _ready(boss_arrow(config.BOSS_MARKER_SIZE, color))
+        self._arrow = _ready(boss_arrow(boss_config.BOSS_MARKER_SIZE, color))
         self._aura = _ready(boss_aura(spec.radius, color))
         self._rotated.clear()
 
     def _arrow_at(self, index: int) -> pygame.Surface:
         surf = self._rotated.get(index)
         if surf is None:
-            degrees = index * 360 / config.BOSS_MARKER_ANGLES
+            degrees = index * 360 / boss_config.BOSS_MARKER_ANGLES
             # rotate gira antihorario; el ángulo del indicador crece horario (y hacia abajo).
             surf = self._rotated[index] = _ready(pygame.transform.rotate(self._arrow, -degrees))
         return surf

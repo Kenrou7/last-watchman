@@ -5,8 +5,8 @@ los obstáculos, el nivel de juego y el botín de la partida.
 """
 
 from game.bosses.fight import BossFight
-from game.core import config
 from game.core.state_base import StateBase
+from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.loot import Coin
 from game.progression.xp import Gem
@@ -46,7 +46,7 @@ class HordeMixin(StateBase):
         cam = self.camera
         x, y = spawn_position(
             (cam.x, cam.y, cam.view_w, cam.view_h),
-            config.ENEMY_SPAWN_MARGIN,
+            entity_config.ENEMY_SPAWN_MARGIN,
             radius,
             self.map_w,
             self.map_h,
@@ -65,7 +65,7 @@ class HordeMixin(StateBase):
         """
         boss = self.boss
         dead, gems, coins = self.horde.reap(
-            config.GEM_RADIUS, config.COIN_RADIUS, self.game_level.scaling
+            entity_config.GEM_RADIUS, entity_config.COIN_RADIUS, self.game_level.scaling
         )
         for e in dead:
             self.kills += 1

@@ -14,7 +14,7 @@ from game.bosses.gen import generate_boss
 from game.bosses.patterns import FightContext
 from game.combat.combat import split_dead
 from game.combat.weapons import LineOfSight
-from game.core import config
+from game.entities import entity_config
 from game.entities.affix_defs import ELITE_LOOT, MAX_ELITES
 from game.entities.elites import (
     Blast,
@@ -62,7 +62,7 @@ class Horde:
 
     def has_room(self) -> bool:
         """El jefe no cuenta para el tope de enemigos."""
-        return sum(1 for _ in self.common()) < config.MAX_ENEMIES
+        return sum(1 for _ in self.common()) < entity_config.MAX_ENEMIES
 
     # --- Aparición --------------------------------------------------------------
 

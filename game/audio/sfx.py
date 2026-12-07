@@ -12,7 +12,7 @@ from array import array
 from dataclasses import dataclass
 from typing import Protocol
 
-from game.core import config
+from game.combat import combat_config
 from game.core.validation import require, require_positive
 
 PCM_MAX = 32767
@@ -43,10 +43,10 @@ class ThumpSettings:
 
 
 HURT_SOUND = ThumpSettings(
-    duration=config.HURT_SOUND_DURATION,
-    pitch_start=config.HURT_SOUND_PITCH[0],
-    pitch_end=config.HURT_SOUND_PITCH[1],
-    volume=config.HURT_SOUND_VOLUME,
+    duration=combat_config.HURT_SOUND_DURATION,
+    pitch_start=combat_config.HURT_SOUND_PITCH[0],
+    pitch_end=combat_config.HURT_SOUND_PITCH[1],
+    volume=combat_config.HURT_SOUND_VOLUME,
 )
 
 

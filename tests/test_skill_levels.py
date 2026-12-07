@@ -9,6 +9,7 @@ import pygame
 import pytest
 
 from game import i18n
+from game.combat import combat_config
 from game.core import config
 from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
@@ -17,6 +18,7 @@ from game.core.validation import DefinitionError
 from game.progression.level_up import LevelUpChoices
 from game.progression.progress import RunProgress, bosses_defeated
 from game.progression.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
+from game.skills import skill_config
 from game.skills.reward import LEARN, UPGRADE, OfferKind, SkillReward
 from game.skills.skill_defs import (
     SKILL_DEFS,
@@ -202,7 +204,7 @@ def reward(*owned: str) -> SkillReward:
 
 def test_boss_reward_offers_new_skills_or_level_ups_of_owned():
     r = reward("coil")
-    assert r.offer is not None and len(r.offer) == config.SKILL_REWARD_CHOICES
+    assert r.offer is not None and len(r.offer) == skill_config.SKILL_REWARD_CHOICES
     assert set(r.boss_pool()) == {LEARN + "mortar", LEARN + "bell", UPGRADE + "coil"}
     assert r.kind is OfferKind.BOSS
 
@@ -275,7 +277,7 @@ def test_skill_reward_choose_without_offer_raises():
         r.choose(0)
 
 
-@pytest.mark.parametrize("index", [-1, config.SKILL_REWARD_CHOICES])
+@pytest.mark.parametrize("index", [-1, skill_config.SKILL_REWARD_CHOICES])
 def test_skill_reward_choose_out_of_range_keeps_the_offer(index: int):
     r = reward("coil")
     offer = list(r.offer or [])
@@ -378,7 +380,7 @@ def v3_save(boss_level: int | None, player_level: int = 3) -> str:
                 "player_level": player_level,
                 "xp": 0,
                 "upgrades": {},
-                "weapons": [config.STARTING_WEAPON],
+                "weapons": [combat_config.STARTING_WEAPON],
                 "pending_choices": 0,
             },
         }

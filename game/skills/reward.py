@@ -12,9 +12,9 @@ son textos con prefijo: "learn:coil", "up:coil".
 import random
 from enum import Enum
 
-from game.core import config
 from game.i18n import t
 from game.progression.upgrades import CardText
+from game.skills import skill_config
 from game.skills.skill_defs import SKILL_LEVEL_EVERY, level_damage_gain
 from game.skills.slots import SkillSlots
 
@@ -31,7 +31,7 @@ class SkillReward:
         self,
         rng: random.Random,
         skills: SkillSlots,
-        choices: int = config.SKILL_REWARD_CHOICES,
+        choices: int = skill_config.SKILL_REWARD_CHOICES,
         every: int = SKILL_LEVEL_EVERY,
     ) -> None:
         self.rng = rng

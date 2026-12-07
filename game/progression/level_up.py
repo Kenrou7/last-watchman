@@ -5,8 +5,8 @@ Las subidas de nivel se acumulan (`pending`) y se eligen desde la pausa. Sin dib
 
 import random
 
-from game.core import config
 from game.entities.player import Player
+from game.progression import progression_config
 from game.progression.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
 from game.progression.upgrades import (
     CardText,
@@ -50,7 +50,7 @@ class LevelUpChoices:
             return  # se cerró sin elegir: al volver se ve la misma (no se re-sortea)
         while self.pending > 0:
             offer = roll_offer(
-                self.rng, self.levels, config.UPGRADE_CHOICES, self.defs, self.fillers
+                self.rng, self.levels, progression_config.UPGRADE_CHOICES, self.defs, self.fillers
             )
             if offer:
                 self.offer, self.selected = offer, 0
