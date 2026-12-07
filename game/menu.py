@@ -15,12 +15,17 @@ class Screen(Enum):
     GAME_OVER = auto()
     SHOP = auto()
     CONFIRM_NEW = auto()  # "¿Partida nueva?" cuando hay progreso guardado
+    INTRO = auto()  # la historia (game/intro.py): sola la primera vez o desde el menú
+    BOOK = auto()  # el libro de guardia: releer las páginas de los jefes
+    FINALE = auto()  # el final (nivel 1000): el alba vuelve y créditos
 
 
 class MenuOption(Enum):
     CONTINUE = auto()  # solo si hay progreso guardado
     PLAY = auto()  # "Jugar", o "Partida nueva" si hay progreso (pide confirmación)
     SHOP = auto()
+    STORY = auto()  # vuelve a mostrar la intro
+    BOOK = auto()  # libro de guardia: solo si ya se leyó alguna página
     TUTORIAL = auto()  # "Repetir tutorial": lo vuelve a mostrar desde el principio
     LANGUAGE = auto()  # pasa al idioma siguiente y lo guarda
 

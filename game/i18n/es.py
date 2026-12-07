@@ -3,7 +3,7 @@
 STRINGS: dict[str, str] = {
     # Juego
     "game.title": "El último sereno",
-    "game.subtitle": "Una necrópolis, un farol y la noche que no termina",
+    "game.subtitle": "La necrópolis se robó el alba. Queda un farol",
     "game.controls": "Flechas: moverse · Q, W, E: habilidades · Esc o P: pausa",
     "game.controls.touch": "Arrastrá para moverte · tocá los botones: habilidades y pausa",
     "touch.rotate": "Girá el teléfono",
@@ -14,6 +14,24 @@ STRINGS: dict[str, str] = {
     "menu.play": "Jugar",
     "menu.new_game": "Partida nueva",
     "menu.shop": "Tienda",
+    "menu.story": "Historia",
+    # Intro (game/intro.py, canon en docs/historia.md): "\n" corta la línea
+    "intro.1": (
+        "Fines del siglo XIX. En el pueblo pegado al cementerio, el sereno enciende "
+        "los faroles, canta las horas y cuida el sueño de los vivos."
+    ),
+    "intro.2": (
+        "Una noche, el amanecer no llegó.\nLa necrópolis se robó el alba, y su corazón la guarda."
+    ),
+    "intro.3": "La niebla apagó los faroles.\nLos muertos se levantaron.",
+    "intro.4": (
+        "La última brasa del alba cayó en su farol.\n"
+        "Cuando el sereno canta una hora, la llama la despierta."
+    ),
+    "intro.5": (
+        "Los serenos de antes escribieron en el libro de guardia. Ninguno volvió.\nÉl es el último."
+    ),
+    "intro.hint": "Cualquier tecla o clic para saltear",
     "menu.language": "Idioma: {name}",
     "menu.tutorial": "Repetir tutorial",
     "menu.start_level": " < nivel {level} >",
@@ -71,13 +89,13 @@ STRINGS: dict[str, str] = {
     "skill.level_short": "Nv {level}",
     "skill.card.level": "Nv {level} a {next} · +{gain} % daño",
     "skill.coil.name": "Bobina de descarga",
-    "skill.coil.desc": "Rayo en cadena que aturde",
+    "skill.coil.desc": "La llama corre por el cobre: rayo en cadena que aturde",
     "skill.coil.level": "salta a {targets:.0f} enemigo más",
     "skill.mortar.name": "Mortero de aceite",
-    "skill.mortar.desc": "Frasco a la masa de enemigos: explota y deja fuego",
+    "skill.mortar.desc": "El mediodía en un frasco: estalla en la masa y deja fuego",
     "skill.mortar.level": "+{blast_radius:.0f} px explosión, +{fire_radius:.0f} fuego",
     "skill.bell.name": "Campana del sereno",
-    "skill.bell.desc": "Onda que empuja a los que te rodean",
+    "skill.bell.desc": "La campanada hace temblar a los muertos y los empuja",
     "skill.bell.level": "+{knockback:.0f} empuje, +{radius:.0f} px onda",
     "welcome.title": "El sereno recuerda sus batallas",
     "welcome.no_bosses": "Todavía no venciste jefes: arrancás con una habilidad",
@@ -119,24 +137,24 @@ STRINGS: dict[str, str] = {
     "tutorial.hint_action.touch": "Hacelo para seguir",
     "tutorial.skip": "Saltear tutorial",
     # Mejoras de nivel (game/upgrade_defs.py)
-    "upgrade.damage.name": "Poder",
+    "upgrade.damage.name": "Llama viva",
     "upgrade.damage.desc": "+{value:.0%} daño",
-    "upgrade.fire_rate.name": "Cadencia",
+    "upgrade.fire_rate.name": "Brasas rápidas",
     "upgrade.fire_rate.desc": "+{value:.0%} velocidad de disparo",
-    "upgrade.move_speed.name": "Botas",
+    "upgrade.move_speed.name": "Paso de ronda",
     "upgrade.move_speed.desc": "+{value:.0%} velocidad de movimiento",
-    "upgrade.max_hp.name": "Vitalidad",
+    "upgrade.max_hp.name": "Aguante",
     "upgrade.max_hp.desc": "+{value:.0f} vida máxima (y cura {value:.0f})",
-    "upgrade.pickup.name": "Imán",
+    "upgrade.pickup.name": "Farol de almas",
     "upgrade.pickup.desc": "+{value:.0%} radio de recolección",
-    "upgrade.projectiles.name": "Multidisparo",
-    "upgrade.projectiles.desc": "+{value:.0f} proyectil por disparo",
-    "upgrade.regen.name": "Regeneración",
+    "upgrade.projectiles.name": "Chispas gemelas",
+    "upgrade.projectiles.desc": "+{value:.0f} chispa por disparo",
+    "upgrade.regen.name": "Calor del farol",
     "upgrade.regen.desc": "Cura {value:.2g} de vida por segundo",
-    "upgrade.armor.name": "Armadura",
+    "upgrade.armor.name": "Capote de lana",
     "upgrade.armor.desc": "-{value:.0%} daño recibido",
-    "upgrade.pierce.name": "Perforación",
-    "upgrade.pierce.desc": "El proyectil atraviesa +{value:.0f} enemigo",
+    "upgrade.pierce.name": "Brasa que atraviesa",
+    "upgrade.pierce.desc": "La chispa atraviesa +{value:.0f} enemigo",
     "filler.rest.name": "Respiro",
     "filler.rest.desc": "Cura {heal} de vida",
     "filler.purse.name": "Bolsa",
@@ -150,13 +168,13 @@ STRINGS: dict[str, str] = {
     "shop.hint_run.touch": "Tocá una mejora para comprarla · se nota ya en la partida",
     "shop.level": "Nivel {level}",
     "shop.cost": "Costo: {cost}",
-    "shop.max_hp.name": "Vida",
+    "shop.max_hp.name": "Corazón firme",
     "shop.max_hp.desc": "+{value:.0f} vida máxima",
-    "shop.damage.name": "Fuerza",
+    "shop.damage.name": "Mecha nueva",
     "shop.damage.desc": "+{value:.0%} daño",
-    "shop.move_speed.name": "Agilidad",
+    "shop.move_speed.name": "Botas de ronda",
     "shop.move_speed.desc": "+{value:.0%} velocidad de movimiento",
-    "shop.pickup.name": "Magnetismo",
+    "shop.pickup.name": "Cristal pulido",
     "shop.pickup.desc": "+{value:.0%} radio de recolección",
     # Jefes (game/boss_defs.py): nombre = título + lugar
     "boss.intro": "Nivel {level} · {tier}: {name}",
@@ -189,4 +207,100 @@ STRINGS: dict[str, str] = {
     "boss.place.ossuary": "del osario",
     "boss.place.tombstones": "de las lápidas",
     "boss.place.mausoleum": "del mausoleo",
+    # Recompensas de historia de los jefes (game/chronicle.py, canon en docs/historia.md)
+    "menu.book": "Libro de guardia",
+    "menu.record": "Récord: nivel {level}",
+    "menu.dawn": "El alba volvió. La ronda sigue",
+    "story.lantern": "Se encendió un gran farol ({lit} de {total})",
+    "book.title": "Libro de guardia",
+    "book.page_title": "Libro de guardia · nivel {level}",
+    "book.position": "Página {index} de {total}",
+    "book.hint": "Flechas: hojear · clic: siguiente · Esc o clic en la última: volver",
+    "book.page_hint": "Enter, Espacio o clic para seguir",
+    "book.heart": "Una mitad del corazón de la necrópolis ({halves} de {total})",
+    "book.blank": (
+        "Las páginas siguientes están manchadas de niebla.\n"
+        "Apenas se lee una palabra, al pie: más abajo."
+    ),
+    "book.page.10": (
+        "Anselmo Ruiz, sereno, 1851.\n"
+        "Esta noche crucé la verja del camposanto. Los muertos no duermen: caminan en fila, "
+        "como si alguien los llamara desde abajo.\n"
+        "Mañana sigo la fila."
+    ),
+    "book.page.20": (
+        "Anselmo Ruiz.\n"
+        "La fila baja hacia las criptas. Ahí la niebla es más espesa y el farol pesa el doble.\n"
+        "Oigo una campana que nadie toca. Voy a buscarla."
+    ),
+    "book.page.30": (
+        "Tomás Ibarra, sereno, 1863.\n"
+        "Encontré este libro junto a un farol apagado. De Anselmo, ni la gorra. Sigo sus pasos.\n"
+        "Las lápidas de más adentro tienen fechas que todavía no llegaron."
+    ),
+    "book.page.40": (
+        "Tomás Ibarra.\n"
+        "Los custodios no tienen cara. Guardan algo que late bajo la tierra, despacio, "
+        "como un corazón dormido. Cada latido apaga un farol del pueblo.\n"
+        "Si hay faroles abajo, también se pueden encender."
+    ),
+    "book.page.50": (
+        "Tomás Ibarra.\n"
+        "Encendí el gran farol de la plaza de los muertos. Por un rato, todos callaron.\n"
+        "La luz se puede devolver. Pero hay más faroles, y están más hondo."
+    ),
+    "book.page.60": (
+        "Ramón Quiroga, sereno, 1878.\n"
+        "Los de antes no eran tontos: eran pocos. Traje aceite para tres noches.\n"
+        "Abajo no hay noches. Hay una sola, larga, que no termina."
+    ),
+    "book.page.70": (
+        "Ramón Quiroga.\n"
+        "Un barón de túnica me habló. La necrópolis no roba por hambre: roba por miedo. "
+        "Teme el día en que nadie la recuerde, y guardó el alba para no morir del todo.\n"
+        "Dijo que su corazón no está entero."
+    ),
+    "book.page.80": (
+        "Ramón Quiroga.\n"
+        "Es cierto. El corazón está partido en dos, y dos Divinidades guardan las mitades.\n"
+        "Quien junte las dos devuelve el alba. Yo no llego. Alguien tendrá que llegar."
+    ),
+    "book.page.90": (
+        "Ramón Quiroga.\n"
+        "Se me acaba el aceite. Dejo el libro donde lo encontré, abierto.\n"
+        "Al que venga: no apagues el farol para descansar. Ahí te esperan."
+    ),
+    "book.page.100": (
+        "Sin firma.\n"
+        "Si leés esto, sos el último. Los de antes no volvimos, pero la luz que dejamos "
+        "sigue acá: tomala.\n"
+        "Lo que viene ya no es un custodio. Es un rey, y sabe tu nombre."
+    ),
+    "blessing.title": "Bendición del farol",
+    "blessing.hint": "Elegí una, dura toda la partida: clic, 1/2/3 o flechas + Enter",
+    "blessing.card": "Bendición",
+    "blessing.card_owned": "Bendición · ya la tenés x{count}",
+    "blessing.steady_flame.name": "La llama no tiembla",
+    "blessing.steady_flame.desc": "{percent} % menos de daño recibido",
+    "blessing.noon_glow.name": "El mediodía en la mano",
+    "blessing.noon_glow.desc": "+{percent} % de daño",
+    "blessing.quick_hours.name": "Horas ligeras",
+    "blessing.quick_hours.desc": "+{percent} % de cadencia de disparo",
+    "blessing.night_round.name": "Paso de ronda",
+    "blessing.night_round.desc": "+{percent} % de velocidad",
+    "blessing.long_vigil.name": "Vela larga",
+    "blessing.long_vigil.desc": "Recuperás {value:.0f} de vida por segundo",
+    "blessing.calling_light.name": "Luz que llama",
+    "blessing.calling_light.desc": "+{percent} % de radio para juntar gemas y monedas",
+    # Final (nivel 1000): game/intro.py → FINALE
+    "finale.1": "Las dos mitades del corazón laten juntas en tus manos.\nLa necrópolis calla.",
+    "finale.2": "Por una grieta del cielo entra una luz gris, después rosa.\nEl alba vuelve.",
+    "finale.3": (
+        "En el libro de guardia, por fin, un sereno escribe una palabra que nadie había escrito:\n"
+        "volví."
+    ),
+    "finale.4": (
+        "Pero la niebla no olvida.\nMientras quede un muerto en pie, el sereno sigue su ronda."
+    ),
+    "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
 }

@@ -69,6 +69,15 @@ UPGRADE_CARD_GAP = 40
 # Jefe
 BOSS_BAR_W = 600
 BOSS_BAR_H = 16
+# Indicador de dónde está el jefe (game/boss_marker.py, game/render_boss.py)
+BOSS_MARKER_MARGIN = 28  # px del borde de la pantalla donde se pega la flecha
+BOSS_MARKER_TOP = 120  # px desde arriba: la flecha no se mete debajo del HUD
+BOSS_MARKER_SIZE = 13  # px de largo (desde el centro) de la flecha
+BOSS_MARKER_ANGLES = 32  # rotaciones pre-renderizadas de la flecha
+BOSS_MARKER_FADE = 1500  # px fuera de la pantalla en los que la flecha llega a su mínimo
+BOSS_MARKER_ALPHA_MIN = 70  # opacidad de la flecha con el jefe lejos
+BOSS_MARKER_ALPHA_MAX = 210  # opacidad con el jefe a punto de entrar en la pantalla
+BOSS_GLOW_ALPHA = 170  # opacidad del aura con el jefe en plena niebla
 
 # Nivel de juego (barra arriba al centro del HUD)
 LEVEL_BAR_W = 180
@@ -91,8 +100,12 @@ SHOP_ROW_GAP = 12
 
 # Menú de inicio y pausa
 MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
-MENU_BUTTON_H = 60
-MENU_BUTTON_GAP = 18
+MENU_BUTTON_H = 52
+MENU_BUTTON_GAP = 14
+# El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
+MAIN_MENU_BUTTON_H = 38  # más bajos que los de la pausa: entran 7 (con libro y tutorial)
+MAIN_MENU_BUTTON_GAP = 6
+MAIN_MENU_BOTTOM_MARGIN = 135  # px del último botón al borde (entran las ayudas)
 
 # Modo debug (game/debug.py): F1 lo prende fuera de producción
 DEBUG_PRODUCTION_HOSTS = ("last-watchman.pages.dev",)

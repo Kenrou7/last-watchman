@@ -4,6 +4,8 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 
 ## Temática
 
+La historia (el alba robada, las horas del farol, el libro de guardia) y el tono de los textos están en [historia.md](historia.md): es el canon para nombres y descripciones.
+
 **The Last Watchman** (en español, **El último sereno**). Un guardia nocturno de época (capa, gorra, farol y campana, en la transición del gas a la electricidad) recorre una necrópolis en ruinas. La luz de su farol es lo único que lo protege de los muertos que salen de la niebla. Sus armas son herramientas de esa época: la chispa del farol, y más adelante una bobina de descarga, un mortero de aceite y la campana.
 
 | Elemento | Figura | Código |
@@ -17,6 +19,7 @@ Guía corta para que todo lo que se dibuje siga el mismo estilo.
 | Tanque | gólem de lápidas | `art_enemies.golem` |
 | Jefes (cada 10 niveles) | no-muertos de cripta, teñidos con un color de su categoría y tamaño ±10 %. Comunes: espectro, momia, gólem de huesos, naga de huesos, cieno negro translúcido (con huesos adentro), necrófago y vampiro; dos seguidos nunca comparten forma. Especiales (super, mega, divinidad): dracolich, caballero de la muerte y archilich, cada uno con una combinación propia que no se repite. Rasgos por semilla: cuernos, ojos, extremidades, marcas del torso y proporciones. Ojos sin pupila que brillan y fauces con dientes, nunca ojos saltones ni sonrisas. Super jefe: corona y un par de alas óseas. Mega jefe: además halo verde espectral. Divinidad: dos pares de alas | `art_bosses.boss_art`, formas en `art_boss_shapes`, `art_boss_beasts`, `art_boss_specials` |
 | Peligros del jefe | todo en magenta maldito: zonas y círculos de invocación (aviso = borde, activo = relleno), líneas de embestida y ráfaga punteadas, rayo como fila de destellos | `art_bosses.hazard_area`, `hazard_dot` |
+| Dónde está el jefe | solo en la pelea. Fuera de la pantalla: flecha chica en el borde (punta de runa con brillo tenue), del color del jefe aclarado, que apunta hacia él y se ve más cuanto más cerca está. En la pantalla pero en la niebla: aura difusa del mismo color alrededor de su silueta, más fuerte cuanto más oscuro. A la luz del farol: nada. Pre-renderizado una vez por jefe y rotaciones cacheadas por ángulo | `boss_marker.boss_marker`, `art_bosses.boss_arrow`, `boss_aura`, `render_boss.BossMarkerRenderer` |
 | Aviso de entrada | "Nivel 50 · Super jefe: …" en magenta, al centro, unos segundos | `render_boss.draw_boss_intro` |
 | Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
 | Aviso de disparo / embestida | anillo magenta alrededor del enemigo (el gólem lo usa antes de embestir) | `art_items.attack_warning` |

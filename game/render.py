@@ -19,12 +19,14 @@ from game.art_items import sereno
 from game.art_obstacles import obstacle_surface
 from game.art_world import ground_tile, hurt_vignette, light_map
 from game.boss_defs import BOSS_KIND
+from game.boss_marker import boss_marker
 from game.i18n import t
 from game.menu import Screen
 from game.obstacles import Obstacle, ObstacleMap
-from game.render_boss import draw_boss_intro, hazard_sprites
+from game.render_boss import BossMarkerRenderer, draw_boss_intro, hazard_sprites
 from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
+from game.render_intro import IntroRenderer
 from game.render_level_break import draw_level_break
 from game.render_menus import (
     Fonts,
@@ -36,6 +38,7 @@ from game.render_menus import (
 )
 from game.render_shop import draw_shop
 from game.render_skills import SkillFxRenderer, draw_skill_hud, draw_welcome
+from game.render_story import StoryRenderer
 from game.render_touch import TouchRenderer
 from game.render_tutorial import draw_tutorial
 from game.scene import light_layout, visible_tiles
@@ -46,6 +49,7 @@ from game.touch import hint
 from game.ui import upgrade_card_rects
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
+LANTERNS_TOP = 8  # px de la fila de grandes faroles al borde de arriba (menú y pausa)
 AFFIX_RING_START = 1.3  # radio del primer anillo de élite, en radios del enemigo
 AFFIX_RING_GAP = 5  # px entre anillos de un élite con varios afijos
 
@@ -94,12 +98,20 @@ class Renderer:
             self.light = self.light.convert()
             self.hurt = self.hurt.convert_alpha()
         self.backdrop = self._menu_backdrop(size)
+        # Final y menú con el juego completado. Superficie nueva y no copy(): la copia sale
+        # con alfa y, al blitearla, no taparía lo que había en pantalla.
+        self.dawn_backdrop = pygame.Surface(size)
+        self.dawn_backdrop.blit(self.backdrop, (0, 0))
+        self.dawn_backdrop.fill(pal.DAWN, special_flags=pygame.BLEND_RGB_ADD)
         # Imágenes de los obstáculos de la partida actual, armadas la primera vez que se ven.
         self._obstacle_map: ObstacleMap | None = None
         self._obstacle_art: dict[Obstacle, pygame.Surface] = {}
         self.hero = sereno(MENU_HERO_RADIUS)
         self.skill_fx = SkillFxRenderer()
+        self.intro = IntroRenderer(self.mid_font, self.font)
+        self.story = StoryRenderer(self.font, self.mid_font)
         self.touch = TouchRenderer()
+        self.boss_marker = BossMarkerRenderer()
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -121,18 +133,35 @@ class Renderer:
             draw_debug(screen, state.debug, self.font)
 
     def _draw_screen(self, screen: pygame.Surface, state: GameState) -> None:
-        if state.screen is Screen.MENU:
+        if state.screen in (Screen.PLAYING, Screen.GAME_OVER):
+            self._draw_play(screen, state)
+        elif state.screen in (Screen.MENU, Screen.FINALE):
+            screen.blit(self.dawn_backdrop if state.profile.completed else self.backdrop, (0, 0))
+            self._draw_title(screen, state)
+        else:
             screen.blit(self.backdrop, (0, 0))
-            draw_main_menu(screen, state, self.fonts, self.hero)
+            self._draw_menu(screen, state)
+
+    def _draw_title(self, screen: pygame.Surface, state: GameState) -> None:
+        """Menú de inicio y final: con el juego completado, sobre el alba."""
+        if state.screen is Screen.FINALE:
+            self.intro.draw(screen, state.finale)
             return
+        draw_main_menu(screen, state, self.fonts, self.hero)
+        self.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
+
+    def _draw_menu(self, screen: pygame.Surface, state: GameState) -> None:
+        """Pantallas sobre el fondo fijo: tienda, confirmación, intro y libro."""
         if state.screen is Screen.SHOP:
-            screen.blit(self.backdrop, (0, 0))
             draw_shop(screen, state, self.big_font, self.font)
-            return
-        if state.screen is Screen.CONFIRM_NEW:
-            screen.blit(self.backdrop, (0, 0))
+        elif state.screen is Screen.CONFIRM_NEW:
             draw_confirm_new(screen, state, self.fonts)
-            return
+        elif state.screen is Screen.INTRO:
+            self.intro.draw(screen, state.intro)
+        elif state.screen is Screen.BOOK:
+            self.story.draw_book(screen, state)
+
+    def _draw_play(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_world(screen, state)
         self._draw_hurt(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
@@ -146,12 +175,19 @@ class Renderer:
         elif state.paused:
             screen.blit(self.overlay, (0, 0))
             draw_pause(screen, state, self.fonts)
+            self.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
         elif state.welcoming:
             screen.blit(self.choice_overlay, (0, 0))
             draw_welcome(screen, state, self.fonts)
+        elif state.reading:
+            screen.blit(self.choice_overlay, (0, 0))
+            self.story.draw_chronicle_page(screen, state.chronicle)
 
     def _draw_notices(self, screen: pygame.Surface, state: GameState) -> None:
-        """Avisos sobre el mundo: jefe, corte de nivel y punto de guardado."""
+        """Avisos sobre el mundo: victoria, jefe, corte de nivel y punto de guardado."""
+        if state.chronicle.animating:
+            x, y = state.camera.world_to_screen(state.player.x, state.player.y)
+            self.story.draw_victory(screen, state.chronicle, (round(x), round(y)))
         if state.boss_fight is not None:
             draw_boss_intro(screen, state.boss_fight, self.mid_font)
         if state.level_break.active:
@@ -165,6 +201,7 @@ class Renderer:
         self.skill_fx.draw_ground(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemies(screen, state)
         self._draw_light(screen, state)
+        self._draw_boss_marker(screen, state)
         self._draw_loot(screen, state)
         self._draw_projectiles(screen, state)
         self._draw_player(screen, state)
@@ -215,6 +252,11 @@ class Renderer:
         screen.blit(self.light, dest, special_flags=pygame.BLEND_RGB_MULT)
         for strip in strips:
             screen.fill(pal.FOG, strip, special_flags=pygame.BLEND_RGB_MULT)
+
+    def _draw_boss_marker(self, screen: pygame.Surface, state: GameState) -> None:
+        """Flecha o aura que delata al jefe fuera de la vista o en la niebla."""
+        fight, p = state.boss_fight, state.player
+        self.boss_marker.draw(screen, fight, boss_marker(fight, state.camera, (p.x, p.y)))
 
     def _draw_enemies(self, screen: pygame.Surface, state: GameState) -> None:
         cx, cy = state.camera.x, state.camera.y
@@ -313,8 +355,10 @@ class Renderer:
 
 
 def offer_texts(state: GameState) -> tuple[str, str]:
-    """Título y ayuda de la oferta en pantalla (jefe, mejora de nivel o subida de habilidad)."""
+    """Título y ayuda de la oferta en pantalla (jefe, bendición, mejora o subida de habilidad)."""
     reward = state.skill_reward
+    if state.blessings.choosing and not reward.choosing:
+        return t("blessing.title"), t("blessing.hint")
     if reward.choosing:
         if reward.kind is OfferKind.LEVEL:
             return t("skill_level_up.title"), hint(state.touch, "skill_level_up.hint")

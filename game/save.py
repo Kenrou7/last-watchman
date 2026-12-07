@@ -7,7 +7,9 @@ viejos se migran al cargar (`MIGRATIONS`).
 
 Además del perfil (monedas y tienda) lleva, opcionales, el punto de guardado y
 el progreso del jugador (game/progress.py), el volumen de la música
-(game/audio_settings.py), el idioma elegido (game/i18n) y lo visto del
+(game/audio_settings.py), el idioma elegido (game/i18n), si ya se vio la
+intro (game/intro.py), la historia (game/chronicle.py): páginas del libro de
+guardia ya leídas, récord de nivel y si el juego se completó, y lo visto del
 tutorial (game/tutorial.py).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
@@ -25,14 +27,17 @@ from typing import Any, Protocol
 
 from game import config
 from game.audio_settings import AudioSettings
+from game.chronicle import story_pages
 from game.i18n import LANGUAGES
 from game.progress import Checkpoint, RunProgress, bosses_defeated
 from game.skills import recalled_skills
+from game.story_defs import STORY
 from game.tutorial import TutorialProgress
+from game.wave_defs import BOSS_EVERY
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 6
+SAVE_VERSION = 8
 
 
 @dataclass
@@ -43,6 +48,10 @@ class SaveData:
     progress: RunProgress | None = None  # nivel, XP, mejoras y armas del jugador
     audio: AudioSettings = field(default_factory=AudioSettings)
     language: str | None = None  # None = todavía no eligió: el del navegador o sistema
+    intro_seen: bool = False  # la intro se ve sola solo la primera vez
+    book: tuple[int, ...] = ()  # niveles de jefe cuya página del libro ya se leyó
+    best_level: int = 1  # récord: el nivel de juego más alto alcanzado
+    completed: bool = False  # se vio el final (nivel 1000): vuelve el alba
     tutorial: TutorialProgress = field(default_factory=TutorialProgress)
     version: int = SAVE_VERSION
 
@@ -150,8 +159,39 @@ def _migrate_v4(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _migrate_v5(raw: dict[str, Any]) -> dict[str, Any]:
-    """v5 → v6: suma el tutorial, sin ver: también los jugadores de antes lo ven (o lo saltean)."""
-    return {**raw, "version": 6, "tutorial": None}
+    """v5 → v6: suma si ya se vio la intro. Nadie la vio todavía: les aparece una vez."""
+    return {**raw, "version": 6, "intro_seen": False}
+
+
+def _migrate_v6(raw: dict[str, Any]) -> dict[str, Any]:
+    """v6 → v7: suma la historia de los jefes.
+
+    Los jefes ya vencidos dejan sus páginas en el libro y sus bendiciones por
+    elegir (se ofrecen al continuar); el récord es el nivel donde se continúa.
+    """
+    checkpoint = raw.get("checkpoint")
+    boss_level = checkpoint.get("boss_level") if isinstance(checkpoint, dict) else None
+    boss_level = boss_level if isinstance(boss_level, int) and boss_level > 0 else 0
+    progress = raw.get("progress")
+    if isinstance(progress, dict):
+        progress = {
+            **progress,
+            "blessings": [],
+            "blessing_choices": boss_level // STORY.blessing_every,
+        }
+    return {
+        **raw,
+        "version": 7,
+        "progress": progress,
+        "book": story_pages(boss_level, STORY, BOSS_EVERY),
+        "best_level": boss_level + 1,
+        "completed": False,
+    }
+
+
+def _migrate_v7(raw: dict[str, Any]) -> dict[str, Any]:
+    """v7 → v8: suma el tutorial, sin ver: también los jugadores de antes lo ven (o lo saltean)."""
+    return {**raw, "version": 8, "tutorial": None}
 
 
 # versión de origen → función que la lleva a la siguiente
@@ -161,6 +201,8 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     3: _migrate_v3,
     4: _migrate_v4,
     5: _migrate_v5,
+    6: _migrate_v6,
+    7: _migrate_v7,
 }
 
 
@@ -194,8 +236,17 @@ def _progress(raw: dict[str, Any]) -> RunProgress:
     skills = raw.get("skills")
     if not isinstance(skills, dict):
         raise TypeError("skills tiene que ser un objeto")
+    blessings = raw.get("blessings", [])
+    if not isinstance(blessings, list):
+        raise TypeError("blessings tiene que ser una lista")
     return RunProgress(
-        **{**raw, "upgrades": dict(upgrades), "weapons": tuple(weapons), "skills": dict(skills)}
+        **{
+            **raw,
+            "upgrades": dict(upgrades),
+            "weapons": tuple(weapons),
+            "skills": dict(skills),
+            "blessings": tuple(blessings),
+        }
     )
 
 
@@ -212,6 +263,33 @@ def _tutorial(raw: dict[str, Any]) -> TutorialProgress:
     if not isinstance(seen, list):
         raise TypeError("seen tiene que ser una lista")
     return TutorialProgress(**{**raw, "seen": tuple(seen)})
+
+
+def _flag(raw: object, name: str) -> bool:
+    """Un booleano opcional; si está corrupto vale False (y se loguea)."""
+    if isinstance(raw, bool):
+        return raw
+    log.warning("%s corrupto (%r): se toma como False", name, raw)
+    return False
+
+
+def _book(raw: object) -> tuple[int, ...]:
+    """Páginas leídas: niveles de jefe. Si está corrupto se descarta (y se loguea)."""
+    ok = isinstance(raw, list) and all(
+        isinstance(n, int) and not isinstance(n, bool) and n > 0 and n % BOSS_EVERY == 0
+        for n in raw
+    )
+    if ok and isinstance(raw, list):
+        return tuple(sorted(set(raw)))
+    log.warning("Libro de guardia corrupto (%r): se descarta", raw)
+    return ()
+
+
+def _best_level(raw: object) -> int:
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 1:
+        return raw
+    log.warning("Récord corrupto (%r): se toma 1", raw)
+    return 1
 
 
 def parse(text: str) -> SaveData:
@@ -234,6 +312,10 @@ def parse(text: str) -> SaveData:
         audio=_optional(raw.get("audio"), lambda d: AudioSettings(**d), "Volumen")
         or AudioSettings(),
         language=_language(raw.get("language")),
+        intro_seen=_flag(raw.get("intro_seen"), "intro_seen"),
+        book=_book(raw.get("book")),
+        best_level=_best_level(raw.get("best_level")),
+        completed=_flag(raw.get("completed"), "completed"),
         tutorial=_optional(raw.get("tutorial"), _tutorial, "Tutorial") or TutorialProgress(),
     )
 
@@ -248,6 +330,10 @@ def dump(data: SaveData) -> str:
             "checkpoint": None if cp is None else {"boss_level": cp.boss_level},
             "audio": {"volume": audio.volume, "muted": audio.muted},
             "language": data.language,
+            "intro_seen": data.intro_seen,
+            "book": list(data.book),
+            "best_level": data.best_level,
+            "completed": data.completed,
             "tutorial": {"seen": list(tut.seen), "skipped": tut.skipped},
             "progress": None
             if pr is None
@@ -261,6 +347,8 @@ def dump(data: SaveData) -> str:
                 "skill_rewards": pr.skill_rewards,
                 "skill_level_ups": pr.skill_level_ups,
                 "welcome_bosses": pr.welcome_bosses,
+                "blessings": list(pr.blessings),
+                "blessing_choices": pr.blessing_choices,
             },
         },
         sort_keys=True,

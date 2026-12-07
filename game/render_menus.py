@@ -1,6 +1,7 @@
 """Dibujado de menú de inicio, pausa y Game over. No modifica el estado."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import pygame
@@ -13,7 +14,7 @@ from game.numbers import compact
 from game.render_hud import format_time
 from game.state import GameState
 from game.touch import hint
-from game.ui import menu_button_rects
+from game.ui import main_menu_rects, menu_button_rects
 
 BUTTON_PADDING = 20  # px libres a los costados del texto de un botón
 CONFIRM_LABELS = {ConfirmOption.CANCEL: "confirm.cancel", ConfirmOption.CONFIRM: "confirm.confirm"}
@@ -37,9 +38,18 @@ def menu_labels(state: GameState) -> dict[MenuOption, str]:
         ),
         MenuOption.PLAY: _play_label(state),
         MenuOption.SHOP: t("menu.shop"),
+        MenuOption.STORY: t("menu.story"),
+        MenuOption.BOOK: t("menu.book"),
         MenuOption.TUTORIAL: t("menu.tutorial"),
         MenuOption.LANGUAGE: t("menu.language", name=t("language.name")),
     }
+
+
+def menu_status(state: GameState) -> str:
+    """Monedas y, si ya pasó del nivel 1, el récord: "Monedas: 120 · Récord: nivel 37"."""
+    coins = t("menu.coins", coins=compact(state.total_coins))
+    best = state.profile.best_level
+    return coins if best <= 1 else f"{coins} · {t('menu.record', level=best)}"
 
 
 def volume_label(audio: AudioSettings) -> str:
@@ -93,7 +103,11 @@ def draw_panel(
 
 
 def _draw_buttons(
-    screen: pygame.Surface, menu: Selection, labels: dict, fonts: Fonts
+    screen: pygame.Surface,
+    menu: Selection,
+    labels: dict,
+    fonts: Fonts,
+    layout: Callable[[int, int, int], list[pygame.Rect]] = menu_button_rects,
 ) -> pygame.Rect:
     """Dibuja los botones del menú y devuelve el rectángulo que los contiene.
 
@@ -101,7 +115,7 @@ def _draw_buttons(
     va con la fuente chica.
     """
     w, h = screen.get_size()
-    rects = menu_button_rects(w, h, len(menu.items))
+    rects = layout(w, h, len(menu.items))
     for i, (option, rect) in enumerate(zip(menu.items, rects, strict=True)):
         draw_panel(screen, rect, i == menu.selected)
         label = _text(fonts.mid, labels[option])
@@ -116,14 +130,16 @@ def draw_main_menu(
 ) -> None:
     """Menú de inicio: el sereno, el título, las monedas y los botones."""
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.main_menu, menu_labels(state), fonts)
+    labels = menu_labels(state)
+    buttons = _draw_buttons(screen, state.main_menu, labels, fonts, main_menu_rects)
     title = fonts.big.render(t("game.title"), True, pal.ACCENT)
-    title_y = buttons.top - 135
+    title_y = buttons.top - 106  # arriba queda lugar para la fila de grandes faroles
     _blit_center(screen, title, (cx, title_y))
     _blit_center(screen, hero, (cx, title_y - title.get_height() // 2 - hero.get_height() // 2))
-    subtitle = fonts.small.render(t("game.subtitle"), True, pal.TEXT_DIM)
+    subtitle_key = "menu.dawn" if state.profile.completed else "game.subtitle"
+    subtitle = fonts.small.render(t(subtitle_key), True, pal.TEXT_DIM)
     _blit_center(screen, subtitle, (cx, title_y + 50))
-    coins = fonts.small.render(t("menu.coins", coins=compact(state.total_coins)), True, pal.GOLD)
+    coins = fonts.small.render(menu_status(state), True, pal.GOLD)
     _blit_center(screen, coins, (cx, buttons.top - 30))
     _blit_center(
         screen, _text(fonts.small, hint(state.touch, "menu.hint")), (cx, buttons.bottom + 40)

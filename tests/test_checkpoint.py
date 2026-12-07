@@ -76,8 +76,11 @@ def test_checkpoint_notice_fades():
     s = state(MemoryStorage())
     kill_boss(s, BOSS_EVERY)
     s.enemies = []
+    s.chronicle.animation = 0.0  # la página sale después de la animación de victoria
     s.update(DT)
     assert not s.choosing and s.skill_reward.pending == 1  # queda pendiente (carta 47)
+    assert s.reading  # la página del libro de guardia sale sola (carta 44)
+    s.close_page()
     for _ in range(round(config.CHECKPOINT_NOTICE_TIME / DT) + 5):
         s.update(DT)
     assert s.checkpoint_notice == 0
@@ -182,6 +185,7 @@ def test_menu_without_progress_has_no_continue():
     assert s.main_menu.items == [
         MenuOption.PLAY,
         MenuOption.SHOP,
+        MenuOption.STORY,
         MenuOption.TUTORIAL,
         MenuOption.LANGUAGE,
     ]
@@ -197,6 +201,8 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
         MenuOption.CONTINUE,
         MenuOption.PLAY,
         MenuOption.SHOP,
+        MenuOption.STORY,
+        MenuOption.BOOK,  # el jefe dejó su página del libro de guardia (carta 44)
         MenuOption.TUTORIAL,
         MenuOption.LANGUAGE,
     ]
@@ -231,7 +237,10 @@ def test_confirmed_new_game_clears_run_but_keeps_coins_and_shop():
     handle_event(s, key(pygame.K_RETURN))
     assert s.screen is Screen.PLAYING and s.game_level.level == 1
     reloaded = state(storage)
-    assert reloaded.profile == SaveData(coins=50, shop_levels={"damage": 2})
+    # El libro y el récord no son de la partida: quedan (carta 44)
+    assert reloaded.profile == SaveData(
+        coins=50, shop_levels={"damage": 2}, book=(10,), best_level=11
+    )
     assert not reloaded.has_progress
 
 
@@ -252,7 +261,7 @@ def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
     assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 6
+    assert data.version == SAVE_VERSION == 8
     assert data.checkpoint is None and data.progress is None
 
 

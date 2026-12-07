@@ -154,12 +154,13 @@ def test_tutorial_progress_round_trips_through_the_save():
     assert parse(dump(data)) == data
 
 
-def test_v5_save_migrates_with_the_tutorial_unseen():
-    v5 = json.loads(dump(SaveData(coins=12, language="en")))
-    v5["version"] = 5
-    del v5["tutorial"]
-    data = parse(json.dumps(v5))
+def test_v7_save_migrates_with_the_tutorial_unseen():
+    v7 = json.loads(dump(SaveData(coins=12, language="en", intro_seen=True, best_level=11)))
+    v7["version"] = 7
+    del v7["tutorial"]
+    data = parse(json.dumps(v7))
     assert data.tutorial == TutorialProgress() and data.coins == 12 and data.language == "en"
+    assert data.intro_seen and data.best_level == 11  # lo de la historia (v7) se conserva
 
 
 @pytest.mark.parametrize(
