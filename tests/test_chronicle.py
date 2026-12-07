@@ -165,6 +165,34 @@ def test_finale_waits_for_the_last_page():
     assert c.take_finale() and not c.take_finale()  # una sola vez
 
 
+def test_chronicle_progress_is_complete_without_animation_and_halfway_mid_animation():
+    c = Chronicle()
+    assert c.progress == 1.0
+    c.on_boss(rewards_for(10))
+    c.tick(STORY.victory_time / 2)
+    assert c.progress == pytest.approx(0.5)
+
+
+def test_chronicle_page_key_needs_a_page_on_screen():
+    c = Chronicle()
+    c.next_page()  # sin páginas: no hace nada
+    assert not c.reading
+    with pytest.raises(RuntimeError):
+        _ = c.page_key
+
+
+def test_chronicle_pages_are_read_in_order_one_at_a_time():
+    c = Chronicle()
+    c.on_boss(rewards_for(10))
+    c.on_boss(rewards_for(20))
+    c.next_page()
+    c.next_page()  # con una abierta no pasa a la siguiente
+    assert c.page == 10
+    c.close_page()
+    c.next_page()
+    assert c.page == 20
+
+
 # --- Bendiciones -----------------------------------------------------------------
 
 
@@ -197,6 +225,47 @@ def test_blessing_offer_choose_and_card():
     assert not b.choosing and b.pending == 0 and b.owned == ["noon_glow"]
     assert mods.damage_mult == pytest.approx(1.2)
     assert t("blessing.card_owned", count=1) == b.card("noon_glow").level
+
+
+def test_blessing_selection_wraps_and_is_ignored_without_offer():
+    b = Blessings(random.Random(0))
+    b.move_selection(1)  # sin oferta: no hace nada
+    assert b.selected == 0
+    b.queue()
+    b.next_offer()
+    b.move_selection(-1)
+    assert b.selected == 2
+    b.move_selection(1)
+    assert b.selected == 0
+    b.select(1)
+    assert b.selected == 1
+
+
+def test_choosing_a_blessing_without_offer_fails():
+    with pytest.raises(RuntimeError):
+        Blessings(random.Random(0)).choose(0, Player(0, 0, 100, 10), Modifiers())
+
+
+def test_choosing_an_out_of_range_blessing_keeps_the_offer():
+    p, mods = Player(0, 0, 100, 10), Modifiers()
+    b = Blessings(random.Random(0))
+    b.queue()
+    b.next_offer()
+    b.choose(3, p, mods)
+    b.choose(-1, p, mods)
+    assert b.choosing and b.pending == 1 and b.owned == []
+
+
+def test_two_pending_blessings_are_offered_one_after_the_other():
+    p, mods = Player(0, 0, 100, 10), Modifiers()
+    b = Blessings(random.Random(0))
+    b.queue()
+    b.queue()
+    b.next_offer()
+    b.choose(0, p, mods)
+    assert b.choosing and b.pending == 1  # la segunda se ofrece sola
+    b.choose(0, p, mods)
+    assert not b.choosing and b.pending == 0 and len(b.owned) == 2
 
 
 # --- En la partida ---------------------------------------------------------------
