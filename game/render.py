@@ -28,6 +28,7 @@ from game.render_debug import draw_debug
 from game.render_hud import draw_checkpoint_notice, draw_hud
 from game.render_intro import IntroRenderer
 from game.render_level_break import draw_level_break
+from game.render_level_up import LevelUpRenderer
 from game.render_menus import (
     Fonts,
     draw_confirm_new,
@@ -111,6 +112,7 @@ class Renderer:
         self.story = StoryRenderer(self.font, self.mid_font)
         self.touch = TouchRenderer()
         self.boss_marker = BossMarkerRenderer()
+        self.level_up = LevelUpRenderer(self.mid_font)
 
     def _menu_backdrop(self, size: tuple[int, int]) -> pygame.Surface:
         """Fondo fijo de menús: el mismo suelo bajo la luz del farol, armado una vez."""
@@ -159,6 +161,7 @@ class Renderer:
 
     def _draw_play(self, screen: pygame.Surface, state: GameState) -> None:
         self._draw_world(screen, state)
+        self._draw_level_up(screen, state)
         self._draw_hurt(screen, state)
         draw_hud(screen, state, self.font, self.sprites.coin(config.COIN_RADIUS).image)
         draw_skill_hud(screen, state.skills, self.font)
@@ -203,6 +206,10 @@ class Renderer:
         self._draw_player(screen, state)
         self.skill_fx.draw(screen, state.skill_field, (state.camera.x, state.camera.y))
         self._draw_enemy_attacks(screen, state)
+
+    def _draw_level_up(self, screen: pygame.Surface, state: GameState) -> None:
+        x, y = state.camera.world_to_screen(state.player.x, state.player.y)
+        self.level_up.draw(screen, state.level_fx, (round(x), round(y)))
 
     def _draw_hurt(self, screen: pygame.Surface, state: GameState) -> None:
         """Viñeta roja al recibir daño: la superficie ya armada, solo cambia su opacidad."""

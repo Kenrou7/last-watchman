@@ -124,3 +124,5 @@ LANTERN_UNLIT: Color = (58, 60, 74)  # gran farol todavía apagado
 DAWN: Color = (56, 26, 14)  # se suma al fondo: el alba del final y del menú completado
 PAGE: Color = (44, 40, 52)  # papel del libro de guardia, a la luz del farol
 HURT_VIGNETTE: Color = (150, 14, 18)  # borde de la pantalla al recibir un golpe
+LEVEL_UP_RING: Color = SOUL  # anillo al subir de nivel: el color de las almas que lo llenaron
+LEVEL_UP_TEXT: Color = SOUL_LIGHT  # "¡Nivel N!" sobre el jugador
