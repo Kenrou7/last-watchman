@@ -3,18 +3,18 @@
 import pygame
 import pytest
 
-from game import config
-from game.controls import handle_event
-from game.menu import Screen
-from game.numbers import compact
-from game.player import Player
-from game.save import MemoryStorage, SaveData, SaveStore
-from game.shop import apply_permanent, buy, can_buy, level_of, next_cost
-from game.shop_defs import SHOP_DEFS, ShopItemDef
-from game.state import GameState
-from game.ui import shop_row_rects
-from game.upgrades import Modifiers
-from game.validation import DefinitionError
+from game.core import config
+from game.core.save import MemoryStorage, SaveData, SaveStore
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.player import Player
+from game.progression.shop import apply_permanent, buy, can_buy, level_of, next_cost
+from game.progression.shop_defs import SHOP_DEFS, ShopItemDef
+from game.progression.upgrades import Modifiers
+from game.ui.controls import handle_event
+from game.ui.layout import shop_row_rects
+from game.ui.menu import Screen
+from game.ui.numbers import compact
 
 
 def key(k: int) -> pygame.event.Event:
@@ -198,7 +198,7 @@ def test_restart_leaves_shop():
 
 
 def test_render_shop_does_not_crash():
-    from game.render import Renderer
+    from game.render.frame import Renderer
 
     pygame.init()
     try:
@@ -212,7 +212,7 @@ def test_render_shop_does_not_crash():
 
 
 def test_shop_row_shows_level_without_max_and_compact_cost():
-    from game.render_shop import shop_row_lines
+    from game.render.shop import shop_row_lines
 
     s = game_over_state()
     s.profile.shop_levels["damage"] = 50

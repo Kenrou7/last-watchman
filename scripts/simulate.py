@@ -7,7 +7,7 @@ Uso (ver README → "Simulación de dificultad"):
     python scripts/simulate.py --profile habil --seeds 10 --jobs 5
 
 Imprime por semilla el nivel de juego alcanzado (y tiempo, nivel de jugador y
-kills), la mediana y si se cumplen los objetivos de game/sim_defs.py. Semillas 0..N-1 y dt fijo:
+kills), la mediana y si se cumplen los objetivos de game/sim/sim_defs.py. Semillas 0..N-1 y dt fijo:
 la misma corrida da siempre el mismo resultado.
 """
 
@@ -21,9 +21,9 @@ from functools import partial
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from game.bot import PROFILES  # noqa: E402 - después de ajustar sys.path
-from game.sim_defs import SIM_MAX_TIME, TARGETS  # noqa: E402
-from game.simulation import (  # noqa: E402
+from game.sim.bot import PROFILES  # noqa: E402 - después de ajustar sys.path
+from game.sim.sim_defs import SIM_MAX_TIME, TARGETS  # noqa: E402
+from game.sim.simulation import (  # noqa: E402
     RunResult,
     check_idle,
     check_skilled,

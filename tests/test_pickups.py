@@ -2,11 +2,11 @@
 
 import pytest
 
-from game import config
-from game.loot import Coin
-from game.pickups import collect_pickups
-from game.state import GameState
-from game.xp import Gem
+from game.core import config
+from game.core.state import GameState
+from game.entities.loot import Coin
+from game.entities.pickups import collect_pickups
+from game.progression.xp import Gem
 
 
 class Collector:

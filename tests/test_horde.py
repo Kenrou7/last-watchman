@@ -1,16 +1,16 @@
-"""La horda (game/horde.py): súbditos del jefe y topes al morir un élite divisor."""
+"""La horda (game/world/horde.py): súbditos del jefe y topes al morir un élite divisor."""
 
 import random
 
-from game import config
-from game.affix_defs import AFFIX_DEFS, MAX_ELITES, ArmoredDef, SplitterDef
-from game.elites import make_elite
-from game.enemy import Enemy
-from game.game_level import GameLevel
-from game.horde import Horde
-from game.obstacles import Obstacle, ObstacleMap, empty_map
-from game.spawner import build_enemy
-from game.waves import EnemyScaling
+from game.core import config
+from game.entities.affix_defs import AFFIX_DEFS, MAX_ELITES, ArmoredDef, SplitterDef
+from game.entities.elites import make_elite
+from game.entities.enemy import Enemy
+from game.world.game_level import GameLevel
+from game.world.horde import Horde
+from game.world.obstacles import Obstacle, ObstacleMap, empty_map
+from game.world.spawner import build_enemy
+from game.world.waves import EnemyScaling
 
 SCALING = EnemyScaling()
 

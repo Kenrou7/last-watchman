@@ -1,6 +1,6 @@
 import pytest
 
-from game.state import GameState
+from game.core.state import GameState
 
 
 def test_update_accumulates_time_and_frames():
@@ -31,7 +31,7 @@ def test_update_moves_player_and_camera_follows():
 
 
 def test_huge_dt_is_capped():
-    from game import config
+    from game.core import config
 
     state = GameState()
     x0 = state.player.x

@@ -1,4 +1,4 @@
-from game.camera import Camera
+from game.core.camera import Camera
 
 
 def cam():

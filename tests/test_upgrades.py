@@ -3,18 +3,15 @@ import random
 import pygame
 import pytest
 
-from game import config
-from game.bot import pick_by_priority
-from game.controls import handle_event
-from game.enemy import Enemy
-from game.level_up import LevelUpChoices
-from game.player import Player
-from game.progress import apply_upgrade_levels
-from game.sim_defs import BOT
-from game.state import GameState
-from game.ui import upgrade_card_rects
-from game.upgrade_defs import FILLER_DEFS, MAX_ARMOR, SOFT_CAP_FACTOR, UPGRADE_DEFS
-from game.upgrades import (
+from game.combat.weapons import Projectile, create_weapon, resolve_hits
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy
+from game.entities.player import Player
+from game.progression.level_up import LevelUpChoices
+from game.progression.progress import apply_upgrade_levels
+from game.progression.upgrade_defs import FILLER_DEFS, MAX_ARMOR, SOFT_CAP_FACTOR, UPGRADE_DEFS
+from game.progression.upgrades import (
     CardText,
     Modifiers,
     apply_upgrade,
@@ -23,8 +20,11 @@ from game.upgrades import (
     card_text,
     roll_offer,
 )
-from game.weapons import Projectile, create_weapon, resolve_hits
-from game.xp import Gem
+from game.progression.xp import Gem
+from game.sim.bot import pick_by_priority
+from game.sim.sim_defs import BOT
+from game.ui.controls import handle_event
+from game.ui.layout import upgrade_card_rects
 
 
 def state_choosing(seed=0, levels=1):
@@ -275,7 +275,7 @@ def test_pierce_goes_through_n_enemies_once_each():
 
 
 def test_every_defined_upgrade_has_known_effect():
-    from game.upgrades import EFFECTS
+    from game.progression.upgrades import EFFECTS
 
     for uid, d in UPGRADE_DEFS.items():
         assert d.effect in EFFECTS, uid

@@ -6,19 +6,19 @@ from functools import partial
 
 import pytest
 
-from game import config
-from game.attack_defs import RangedAttackDef
-from game.enemy import Enemy
-from game.enemy_attacks import move_enemy, update_attacks, update_enemy_projectiles
-from game.enemy_defs import ENEMY_DEFS
-from game.navigation import clear_line
-from game.obstacles import Obstacle, ObstacleMap
-from game.player import Player
-from game.spawner import build_enemy
-from game.state import GameState
-from game.validation import DefinitionError
-from game.waves import unlock_level
-from game.weapons import Projectile
+from game.combat.weapons import Projectile
+from game.core import config
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.attack_defs import RangedAttackDef
+from game.entities.enemy import Enemy
+from game.entities.enemy_attacks import move_enemy, update_attacks, update_enemy_projectiles
+from game.entities.enemy_defs import ENEMY_DEFS
+from game.entities.player import Player
+from game.world.navigation import clear_line
+from game.world.obstacles import Obstacle, ObstacleMap
+from game.world.spawner import build_enemy
+from game.world.waves import unlock_level
 
 DT = 1 / 60
 
@@ -30,7 +30,7 @@ def ranged(kind: str) -> RangedAttackDef:
 
 
 ARCHER = ranged("archer")
-# Anillo genérico (ningún enemigo común lo usa; los jefes disparan por game/boss_patterns.py).
+# Anillo genérico (ningún enemigo común lo usa; los jefes disparan por game/bosses/patterns.py).
 RING = RangedAttackDef(
     pattern="ring",
     cooldown=2.0,

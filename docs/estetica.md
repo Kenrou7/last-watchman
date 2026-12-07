@@ -38,7 +38,7 @@ Los enemigos que vengan siguen la misma línea: élites con aura verde espectral
 
 ## Paleta
 
-Todos los colores viven en `game/palette.py`. Ningún otro módulo define colores (tampoco `config.py`); `EnemyDef.color` también sale de ahí.
+Todos los colores viven en `game/render/palette.py`. Ningún otro módulo define colores (tampoco `config.py`); `EnemyDef.color` también sale de ahí.
 
 - **Noche:** fondo azul-verdoso muy oscuro (`NIGHT`, `GROUND`, `GRASS`).
 - **Piedra:** gris-violácea (`STONE`, `STONE_DARK`, `STONE_LIGHT`).

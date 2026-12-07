@@ -5,16 +5,17 @@ import dataclasses
 import pygame
 import pytest
 
-from game import config, palette
-from game.art_bosses import boss_art
-from game.art_enemies import ENEMY_ART
-from game.art_world import MARGIN, ground_tile, light_map
-from game.boss_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
-from game.boss_gen import generate_boss
-from game.boss_looks import BossLook, Traits
-from game.enemy_defs import ENEMY_DEFS
-from game.sprites import Sprite, SpriteBank
-from game.validation import DefinitionError
+from game.bosses.boss_defs import BOSS_SHAPES, SPECIAL_SHAPES, TRAIT_NAMES, TRAIT_VARIANTS
+from game.bosses.gen import generate_boss
+from game.bosses.looks import BossLook, Traits
+from game.core import config
+from game.core.validation import DefinitionError
+from game.entities.enemy_defs import ENEMY_DEFS
+from game.render import palette
+from game.render.art.bosses import boss_art
+from game.render.art.enemies import ENEMY_ART
+from game.render.art.world import MARGIN, ground_tile, light_map
+from game.render.sprites import Sprite, SpriteBank
 
 BOSS_LEVELS = (10, 50, 100, 500)  # uno por categoría
 PALETTE_COLORS = {v for k, v in vars(palette).items() if k.isupper()}

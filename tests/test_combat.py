@@ -3,15 +3,15 @@ import time
 
 import pytest
 
-from game import config
-from game.combat import update_projectiles
-from game.enemy import Enemy, separate
-from game.enemy_defs import ENEMY_DEFS
-from game.player import Player
-from game.spawner import Spawner, spawn_position
-from game.state import GameState
-from game.wave_defs import WAVES
-from game.weapons import NO_MODS, Projectile, Weapon
+from game.combat.combat import update_projectiles
+from game.combat.weapons import NO_MODS, Projectile, Weapon
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy, separate
+from game.entities.enemy_defs import ENEMY_DEFS
+from game.entities.player import Player
+from game.world.spawner import Spawner, spawn_position
+from game.world.wave_defs import WAVES
 
 BASIC = ENEMY_DEFS["basic"]
 

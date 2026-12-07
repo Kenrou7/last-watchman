@@ -5,13 +5,13 @@ import json
 import pygame
 import pytest
 
-from game.audio import music_input
-from game.audio_settings import AudioSettings
-from game.controls import handle_event
-from game.menu import PauseOption, Screen
-from game.music_defs import MUSIC_SETTINGS
-from game.save import SAVE_VERSION, MemoryStorage, SaveStore, parse
-from game.state import GameState
+from game.audio.music_defs import MUSIC_SETTINGS
+from game.audio.playback import music_input
+from game.audio.settings import AudioSettings
+from game.core.save import SAVE_VERSION, MemoryStorage, SaveStore, parse
+from game.core.state import GameState
+from game.ui.controls import handle_event
+from game.ui.menu import PauseOption, Screen
 
 
 def key(k: int) -> pygame.event.Event:

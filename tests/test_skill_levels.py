@@ -8,12 +8,16 @@ from typing import TypeVar
 import pygame
 import pytest
 
-from game import config, i18n, wave_defs
-from game.controls import handle_event
-from game.level_up import LevelUpChoices
-from game.progress import RunProgress, bosses_defeated
-from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
-from game.skill_defs import (
+from game import i18n
+from game.core import config
+from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.progression.level_up import LevelUpChoices
+from game.progression.progress import RunProgress, bosses_defeated
+from game.progression.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
+from game.skills.reward import LEARN, UPGRADE, OfferKind, SkillReward
+from game.skills.skill_defs import (
     SKILL_DEFS,
     SKILL_LEVEL_DAMAGE,
     SKILL_LEVEL_EVERY,
@@ -24,11 +28,9 @@ from game.skill_defs import (
     SkillDef,
     params_at,
 )
-from game.skill_reward import LEARN, UPGRADE, OfferKind, SkillReward
-from game.skills import Skill, SkillSlots, recalled_skills
-from game.state import GameState
-from game.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS
-from game.validation import DefinitionError
+from game.skills.slots import Skill, SkillSlots, recalled_skills
+from game.ui.controls import handle_event
+from game.world import wave_defs
 
 P = TypeVar("P", CoilParams, MortarParams, BellParams)
 

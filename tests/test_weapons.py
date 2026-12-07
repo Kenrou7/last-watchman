@@ -1,10 +1,7 @@
 import pytest
 
-from game.enemy import Enemy
-from game.player import Player
-from game.state import GameState
-from game.weapon_defs import WEAPON_DEFS, WeaponDef
-from game.weapons import (
+from game.combat.weapon_defs import WEAPON_DEFS, WeaponDef
+from game.combat.weapons import (
     WEAPON_KINDS,
     Projectile,
     ProjectileWeapon,
@@ -13,6 +10,9 @@ from game.weapons import (
     nearest_enemy,
     resolve_hits,
 )
+from game.core.state import GameState
+from game.entities.enemy import Enemy
+from game.entities.player import Player
 
 BOLT = WEAPON_DEFS["magic_bolt"]
 

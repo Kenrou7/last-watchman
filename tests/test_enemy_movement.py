@@ -7,9 +7,11 @@ from typing import ClassVar
 
 import pytest
 
-from game.enemy import Enemy
-from game.enemy_defs import ENEMY_DEFS, EnemyDef
-from game.enemy_movement import (
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.enemy import Enemy
+from game.entities.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.entities.enemy_movement import (
     MoveContext,
     approach_direction,
     intercept_target,
@@ -17,13 +19,11 @@ from game.enemy_movement import (
     surround_target,
     validate_behaviors,
 )
-from game.movement_defs import ChargeDef, ChaseDef, InterceptDef, SurroundDef
-from game.navigation import clear_line
-from game.obstacles import Obstacle, ObstacleMap
-from game.spawner import build_enemy
-from game.state import GameState
-from game.validation import DefinitionError
-from game.waves import unlock_level
+from game.entities.movement_defs import ChargeDef, ChaseDef, InterceptDef, SurroundDef
+from game.world.navigation import clear_line
+from game.world.obstacles import Obstacle, ObstacleMap
+from game.world.spawner import build_enemy
+from game.world.waves import unlock_level
 
 DT = 1 / 60
 
@@ -117,7 +117,7 @@ def test_wolf_unlocks_at_game_level_six_and_golem_at_eight():
 
 
 def test_wolf_is_slower_than_the_player():
-    from game import config
+    from game.core import config
 
     assert ENEMY_DEFS["wolf"].speed < config.PLAYER_SPEED
 

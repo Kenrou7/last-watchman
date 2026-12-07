@@ -3,14 +3,21 @@
 import pygame
 import pytest
 
-from game import config
-from game.audio import PygameSound, SilentSound, _hurt_sound, create_effects, play_effects
-from game.enemy import Enemy
-from game.hurt import HURT_SETTINGS, HurtFeedback, HurtSettings
-from game.player import Player
-from game.sfx import HURT_SOUND, PCM_MAX, SoundEffects, ThumpSettings, pcm_frames, thump_samples
-from game.state import GameState
-from game.validation import DefinitionError
+from game.audio.playback import PygameSound, SilentSound, _hurt_sound, create_effects, play_effects
+from game.audio.sfx import (
+    HURT_SOUND,
+    PCM_MAX,
+    SoundEffects,
+    ThumpSettings,
+    pcm_frames,
+    thump_samples,
+)
+from game.combat.hurt import HURT_SETTINGS, HurtFeedback, HurtSettings
+from game.core import config
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.enemy import Enemy
+from game.entities.player import Player
 
 DT = 1 / 60
 RATE = 44100
@@ -206,8 +213,8 @@ def test_create_effects_with_and_without_mixer():
 
 
 def test_vignette_surface_is_clear_in_center_and_red_on_edges():
-    from game import palette as pal
-    from game.art_world import hurt_vignette
+    from game.render import palette as pal
+    from game.render.art.world import hurt_vignette
 
     w, h = 320, 180
     surf = hurt_vignette((w, h), pal.HURT_VIGNETTE, config.HURT_VIGNETTE_INNER)
@@ -218,7 +225,7 @@ def test_vignette_surface_is_clear_in_center_and_red_on_edges():
 
 
 def test_renderer_blits_the_prerendered_vignette_only_after_a_hit():
-    from game.render import Renderer
+    from game.render.frame import Renderer
 
     pygame.init()
     screen = pygame.Surface((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))

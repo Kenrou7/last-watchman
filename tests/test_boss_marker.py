@@ -3,12 +3,12 @@ import math
 import pygame
 import pytest
 
-from game import config
-from game.boss_fight import BossFight, build_boss
-from game.boss_gen import generate_boss
-from game.boss_marker import BossGlow, EdgeMarker, boss_marker
-from game.camera import Camera
-from game.render_boss import BossMarkerRenderer
+from game.bosses.fight import BossFight, build_boss
+from game.bosses.gen import generate_boss
+from game.bosses.marker import BossGlow, EdgeMarker, boss_marker
+from game.core import config
+from game.core.camera import Camera
+from game.render.boss import BossMarkerRenderer
 
 W, H = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
 M = config.BOSS_MARKER_MARGIN

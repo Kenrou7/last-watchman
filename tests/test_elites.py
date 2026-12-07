@@ -2,8 +2,10 @@ import random
 
 import pytest
 
-from game import config
-from game.affix_defs import (
+from game.core import config
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.affix_defs import (
     AFFIX_DEFS,
     ELITE_LOOT,
     ELITE_TIERS,
@@ -18,7 +20,7 @@ from game.affix_defs import (
     VampiricDef,
     validate_tiers,
 )
-from game.elites import (
+from game.entities.elites import (
     blasts_from,
     drain,
     make_elite,
@@ -28,14 +30,12 @@ from game.elites import (
     tier_for_level,
     update_blasts,
 )
-from game.enemy import Enemy
-from game.loot import elite_bonus
-from game.obstacles import empty_map
-from game.player import Player
-from game.spawner import build_enemy
-from game.state import GameState
-from game.validation import DefinitionError
-from game.waves import EnemyScaling, scaling_for_level
+from game.entities.enemy import Enemy
+from game.entities.loot import elite_bonus
+from game.entities.player import Player
+from game.world.obstacles import empty_map
+from game.world.spawner import build_enemy
+from game.world.waves import EnemyScaling, scaling_for_level
 
 
 def affix_id(effect_type: type) -> str:

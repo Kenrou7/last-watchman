@@ -2,7 +2,7 @@ from collections import defaultdict
 
 import pygame
 
-from game.input import direction_from_keys
+from game.ui.input import direction_from_keys
 
 
 def pressed(*keys):
@@ -19,7 +19,7 @@ def test_wasd_does_not_move():
 
 
 def test_menu_navigation_uses_only_arrows():
-    from game.input import NEXT_KEYS, PREV_KEYS
+    from game.ui.input import NEXT_KEYS, PREV_KEYS
 
     letters = {pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d}
     assert not letters & set(PREV_KEYS + NEXT_KEYS)
@@ -39,7 +39,7 @@ def test_diagonal_and_opposites_cancel():
 
 
 def test_restart_keys():
-    from game.input import is_restart_key
+    from game.ui.input import is_restart_key
 
     assert is_restart_key(pygame.K_r)
     assert is_restart_key(pygame.K_RETURN)

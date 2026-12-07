@@ -4,19 +4,20 @@ import dataclasses
 
 import pytest
 
-from game import boss_defs, config
-from game.boss_defs import PATTERNS, TIERS, BossTierDef, PatternDef
-from game.boss_fight import BossFight, build_boss
-from game.boss_gen import BossSpec, generate_boss, tier_for_level
-from game.boss_looks import Traits, is_special_level, look_for_level, shape_for_level
-from game.boss_patterns import FightContext
-from game.game_level import GameLevel
-from game.obstacles import ObstacleMap
-from game.player import Player
-from game.progress import Checkpoint
-from game.state import GameState
-from game.validation import DefinitionError
-from game.weapons import Projectile
+from game.bosses import boss_defs
+from game.bosses.boss_defs import PATTERNS, TIERS, BossTierDef, PatternDef
+from game.bosses.fight import BossFight, build_boss
+from game.bosses.gen import BossSpec, generate_boss, tier_for_level
+from game.bosses.looks import Traits, is_special_level, look_for_level, shape_for_level
+from game.bosses.patterns import FightContext
+from game.combat.weapons import Projectile
+from game.core import config
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.player import Player
+from game.progression.progress import Checkpoint
+from game.world.game_level import GameLevel
+from game.world.obstacles import ObstacleMap
 
 DT = 1 / 60
 BOSS_LEVELS = range(10, 1001, 10)

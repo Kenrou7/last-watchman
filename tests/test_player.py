@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from game.player import Player
+from game.entities.player import Player
 
 MAP = 4000
 

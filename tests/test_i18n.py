@@ -8,18 +8,18 @@ import pygame
 import pytest
 
 from game import i18n
-from game.boss_gen import generate_boss
-from game.controls import handle_event
-from game.game_level import GameLevel
+from game.bosses.gen import generate_boss
+from game.core.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
+from game.core.state import GameState
+from game.core.validation import DefinitionError
 from game.i18n import LANGUAGES, match_language, next_language, t, validate
-from game.menu import MenuOption
-from game.render_hud import game_level_text, hud_texts
-from game.render_menus import menu_labels, pause_labels, summary_lines
-from game.render_shop import shop_row_lines
-from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
-from game.state import GameState
-from game.upgrades import CardText, card_text
-from game.validation import DefinitionError
+from game.progression.upgrades import CardText, card_text
+from game.render.hud import game_level_text, hud_texts
+from game.render.menus import menu_labels, pause_labels, summary_lines
+from game.render.shop import shop_row_lines
+from game.ui.controls import handle_event
+from game.ui.menu import MenuOption
+from game.world.game_level import GameLevel
 
 GAME = Path(__file__).resolve().parent.parent / "game"
 
@@ -164,16 +164,16 @@ def test_language_round_trips_and_unknown_one_is_dropped():
 # Módulos que arman texto visible. render_debug queda afuera: el modo debug es una
 # herramienta de desarrollo que no existe en producción.
 TEXT_MODULES = (
-    "render.py",
-    "render_hud.py",
-    "render_menus.py",
-    "render_shop.py",
-    "render_boss.py",
-    "render_skills.py",
-    "skill_reward.py",
-    "upgrades.py",
-    "boss_gen.py",
-    "app.py",
+    "render/frame.py",
+    "render/hud.py",
+    "render/menus.py",
+    "render/shop.py",
+    "render/boss.py",
+    "render/skills.py",
+    "skills/reward.py",
+    "progression/upgrades.py",
+    "bosses/gen.py",
+    "core/app.py",
 )
 
 

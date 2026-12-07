@@ -3,12 +3,12 @@ import random
 
 import pytest
 
-from game import config
-from game.enemy import Enemy
-from game.obstacles import empty_map
-from game.pickups import attract_and_collect, merge_overflow
-from game.state import GameState
-from game.xp import Experience, Gem, xp_to_next
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy
+from game.entities.pickups import attract_and_collect, merge_overflow
+from game.progression.xp import Experience, Gem, xp_to_next
+from game.world.obstacles import empty_map
 
 # --- Curva y niveles ------------------------------------------------------------
 
@@ -82,7 +82,7 @@ def test_state_collects_gem_and_levels_up_with_log(caplog):
     s = GameState(seed=0)
     p = s.player
     s.gems.append(Gem(p.x + 30, p.y, xp_to_next(1, config.XP_BASE, config.XP_EXPONENT), 6))
-    with caplog.at_level(logging.INFO, logger="game.xp"):
+    with caplog.at_level(logging.INFO, logger="game.progression.xp"):
         s.update(1 / 60)
     assert s.experience.level == 2
     assert "nivel 2" in caplog.text

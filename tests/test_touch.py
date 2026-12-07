@@ -6,22 +6,22 @@ import pygame
 import pytest
 from test_controls import choosing_state, game_over_state
 
-from game import config
-from game.controls import handle_event
-from game.enemy import Enemy
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy
 from game.i18n import set_language
-from game.menu import Screen
-from game.obstacles import empty_map
-from game.render import Renderer
-from game.state import GameState
-from game.touch import (
+from game.render.frame import Renderer
+from game.ui.controls import handle_event
+from game.ui.layout import shop_back_rect
+from game.ui.menu import Screen
+from game.ui.touch import (
     TouchControls,
     hint,
     pause_button_rect,
     skill_button_at,
     skill_button_centers,
 )
-from game.ui import shop_back_rect
+from game.world.obstacles import empty_map
 
 W, H = config.SCREEN_WIDTH, config.SCREEN_HEIGHT
 
@@ -112,7 +112,7 @@ def test_pause_button_pauses_and_choice_goes_back_to_pause():
 def test_tap_works_as_click_in_pause_menu():
     s = GameState(seed=0)
     s.toggle_pause()
-    from game.ui import menu_button_rects
+    from game.ui.layout import menu_button_rects
 
     resume = menu_button_rects(W, H, len(s.pause_menu.items))[0]
     handle_event(s, down(*resume.center))
@@ -121,7 +121,7 @@ def test_tap_works_as_click_in_pause_menu():
 
 def test_tap_picks_an_upgrade_card():
     s = choosing_state()
-    from game.ui import upgrade_card_rects
+    from game.ui.layout import upgrade_card_rects
 
     pending = s.pending_count
     card = upgrade_card_rects(W, H, len(s.active_offer.offer or []))[0]
@@ -133,7 +133,7 @@ def test_browser_click_after_a_tap_is_ignored():
     s = GameState(seed=0)
     s.show_menu()
     handle_event(s, down(10, 10))  # toque en un lugar vacío
-    from game.ui import menu_button_rects
+    from game.ui.layout import menu_button_rects
 
     shop = menu_button_rects(W, H, len(s.main_menu.items))[-2]
     click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=shop.center, button=1)

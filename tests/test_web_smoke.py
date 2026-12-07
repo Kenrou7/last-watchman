@@ -9,7 +9,7 @@ from scripts.web_smoke import PageSnapshot, evaluate, find_traceback, game_url, 
 
 K_A_TRACEBACK = (
     "default.tmpl: done# 862: evalTraceback (most recent call last):"
-    '  File "/data/data/app/assets/game/input.py", line 8, in <module>'
+    '  File "/data/data/app/assets/game/ui/input.py", line 8, in <module>'
     "AttributeError: module 'pygame' has no attribute 'K_a'>>>"
 )
 

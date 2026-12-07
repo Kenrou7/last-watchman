@@ -3,15 +3,16 @@ from collections import Counter
 
 import pytest
 
-from game import config, wave_defs
-from game.boss_defs import BOSS_KIND
-from game.enemy import Enemy, separate
-from game.enemy_defs import ENEMY_DEFS
-from game.game_level import GameLevel
-from game.spawner import build_enemy
-from game.state import GameState
-from game.wave_defs import QuotaDef
-from game.waves import (
+from game.bosses.boss_defs import BOSS_KIND
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy, separate
+from game.entities.enemy_defs import ENEMY_DEFS
+from game.world import wave_defs
+from game.world.game_level import GameLevel
+from game.world.spawner import build_enemy
+from game.world.wave_defs import QuotaDef
+from game.world.waves import (
     EnemyScaling,
     enemies_for_level,
     is_boss_level,

@@ -22,14 +22,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from game import config  # noqa: E402 - después de ajustar sys.path
-from game.game_level import GameLevel  # noqa: E402
-from game.loot import Coin  # noqa: E402
-from game.menu import Screen  # noqa: E402
-from game.spawner import build_enemy  # noqa: E402
-from game.state import GameState  # noqa: E402
-from game.weapons import Projectile  # noqa: E402
-from game.xp import Gem  # noqa: E402
+from game.combat.weapons import Projectile  # noqa: E402
+from game.core import config  # noqa: E402 - después de ajustar sys.path
+from game.core.state import GameState  # noqa: E402
+from game.entities.loot import Coin  # noqa: E402
+from game.progression.xp import Gem  # noqa: E402
+from game.ui.menu import Screen  # noqa: E402
+from game.world.game_level import GameLevel  # noqa: E402
+from game.world.spawner import build_enemy  # noqa: E402
 
 log = logging.getLogger("bench_render")
 
@@ -76,7 +76,7 @@ def measure(frames: int, full: bool = False) -> list[float]:
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     import pygame  # noqa: PLC0415 - después de fijar el driver de video
 
-    from game.render import Renderer  # noqa: PLC0415
+    from game.render.frame import Renderer  # noqa: PLC0415
 
     pygame.init()
     try:

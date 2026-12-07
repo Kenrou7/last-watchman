@@ -4,14 +4,14 @@ import itertools
 
 import pygame
 
-from game import config
-from game.enemy import Enemy
-from game.obstacles import empty_map
-from game.render import Renderer
-from game.render_skills import skill_icon_rects, slot_views, welcome_view, zigzag
-from game.skill_defs import SKILL_DEFS
-from game.skills import SkillSlots
-from game.state import GameState
+from game.core import config
+from game.core.state import GameState
+from game.entities.enemy import Enemy
+from game.render.frame import Renderer
+from game.render.skills import skill_icon_rects, slot_views, welcome_view, zigzag
+from game.skills.skill_defs import SKILL_DEFS
+from game.skills.slots import SkillSlots
+from game.world.obstacles import empty_map
 
 
 def test_slot_views_show_keys_names_levels_and_cooldown():
@@ -31,7 +31,7 @@ def test_skill_icons_sit_top_left_below_hp_and_coins_without_overlap():
     rects = skill_icon_rects(len(SKILL_DEFS))
     for a, b in itertools.pairwise(rects):
         assert a.right < b.left and a.top == b.top
-    hud_bottom = 18 + 14 + 8 + 20  # barra de vida + fila de monedas (game/render_hud.py)
+    hud_bottom = 18 + 14 + 8 + 20  # barra de vida + fila de monedas (game/render/hud.py)
     assert rects[0].top - config.FONT_SIZE >= hud_bottom - 4  # la tecla entra arriba
     # Lejos del centro, donde está el jugador, y de la barra del jefe
     assert rects[-1].right < (config.SCREEN_WIDTH - config.BOSS_BAR_W) // 2
