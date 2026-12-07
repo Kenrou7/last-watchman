@@ -1,13 +1,13 @@
 # last-watchman (The Last Watchman)
 
-Survivors-like en Python con Pygame, publicado en Cloudflare Pages con pygbag. Lo desarrolla un agente con Kanbot en modo `prod`.
+Survivors-like en Python con Pygame, publicado en Cloudflare Pages con pygbag. Lo desarrolla un agente con Kanbot en modo `prod-qa`.
 
 - Board: `The Last Watchman` · https://trello.com/b/ca3F2HHW
 - Configuración del agente: `.agent/config.toml`.
 - Ramas: `main` es producción (https://last-watchman.pages.dev) y `dev` es integración (https://dev.last-watchman.pages.dev). Cada carta va en `card/NN-slug` con PR a `dev` y su preview en Cloudflare (`kanbot preview`).
-- A producción sale solo con el PR de release `dev` → `main`, que el despachador mergea con el CI en verde (`approval = "auto"`). Dani aprueba cada carta al moverla a To deploy.
+- Dani aprueba cada carta al moverla a Tested. El despachador la mergea a `dev` en la próxima tanda de QA y crea su carta en el board de QA (https://trello.com/b/IiFEHBql), con la sección `## Para QA` del PR. Con toda la tanda aprobada, el release `dev` → `main` sale solo con el CI en verde (`approval = "auto"`).
 
-Las reglas del modo `prod` de Kanbot te las inyecta el despachador en el system prompt.
+Las reglas del modo `prod-qa` de Kanbot te las inyecta el despachador en el system prompt.
 
 ---
 
