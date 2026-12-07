@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from game.music_defs import MUSIC_DIR, MUSIC_TRACKS, MusicTrack, Situation
+from game.audio.music_defs import MUSIC_DIR, MUSIC_TRACKS, MusicTrack, Situation
 from scripts.make_music import THEMES, credits_text, pair_themes, render_track
 from scripts.music_compose import Layer, Theme
 from scripts.music_synth import envelope, reverb

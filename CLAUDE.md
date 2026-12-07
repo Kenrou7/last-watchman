@@ -28,3 +28,12 @@ Las reglas del modo `prod` de Kanbot te las inyecta el despachador en el system 
 - Fail-fast: no tragar excepciones; solo se tolera un guardado corrupto (se recrea y se loguea).
 - Rendimiento: pensar siempre en el navegador. Límite de entidades vivas y nada de trabajo pesado por frame.
 - Definiciones de enemigos, armas, mejoras, oleadas y guardado con `dataclass`, validadas al cargar.
+
+## Estructura del código
+
+**Nada suelto en la raíz de `game/`, archivos chicos con una responsabilidad, features nuevas por registro.** El mapa de paquetes y cómo registrar una feature está en `docs/arquitectura.md`.
+
+- Cada módulo va en el paquete de su dominio (`core/`, `entities/`, `combat/`, `bosses/`, `skills/`, `progression/`, `world/`, `story/`, `audio/`, `sim/`, `render/`, `ui/`). Balance en el `*_defs.py` del dominio y constantes en su `*_config.py`.
+- Una opción de menú, una pantalla, una capa o un cartel nuevo es **un archivo nuevo** en `ui/menus/`, `ui/scenes/`, `render/scenes/` o `render/layers/`, no un `if` en un archivo central.
+- `GameState` se arma por partes en cada dominio: no sumar lógica a `core/state.py`.
+- `tests/test_structure.py` falla si aparece un `.py` en la raíz de `game/` o un módulo de más de 300 líneas (límites en `pyproject.toml`): ahí se parte por responsabilidad.

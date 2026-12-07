@@ -22,14 +22,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from game import config  # noqa: E402 - después de ajustar sys.path
-from game.game_level import GameLevel  # noqa: E402
-from game.loot import Coin  # noqa: E402
-from game.menu import Screen  # noqa: E402
-from game.spawner import build_enemy  # noqa: E402
-from game.state import GameState  # noqa: E402
-from game.weapons import Projectile  # noqa: E402
-from game.xp import Gem  # noqa: E402
+from game.combat.weapons import Projectile  # noqa: E402
+from game.core import config  # noqa: E402 - después de ajustar sys.path
+from game.core.state import GameState  # noqa: E402
+from game.entities import entity_config
+from game.entities.loot import Coin  # noqa: E402
+from game.progression.xp import Gem  # noqa: E402
+from game.ui.menu import Screen  # noqa: E402
+from game.world.game_level import GameLevel  # noqa: E402
+from game.world.spawner import build_enemy  # noqa: E402
 
 log = logging.getLogger("bench_render")
 
@@ -52,7 +53,7 @@ def build_scene(seed: int = 0) -> GameState:
     def spot() -> tuple[float, float]:
         return cam.x + rng.uniform(0, cam.view_w), cam.y + rng.uniform(0, cam.view_h)
 
-    for i in range(config.MAX_ENEMIES):
+    for i in range(entity_config.MAX_ENEMIES):
         x, y = spot()
         enemy = build_enemy(KINDS[i % len(KINDS)], x, y)
         enemy.flash = 0.05 if i % 10 == 0 else 0.0  # algunos con parpadeo de impacto
@@ -61,9 +62,10 @@ def build_scene(seed: int = 0) -> GameState:
     boss = state.start_boss_fight().boss
     boss.x, boss.y = p.x + 200, p.y
     state.gems = [
-        Gem(*spot(), value=1 + (i % 7 == 0) * 4, radius=config.GEM_RADIUS) for i in range(GEMS)
+        Gem(*spot(), value=1 + (i % 7 == 0) * 4, radius=entity_config.GEM_RADIUS)
+        for i in range(GEMS)
     ]
-    state.coins = [Coin(*spot(), value=1, radius=config.COIN_RADIUS) for _ in range(COINS)]
+    state.coins = [Coin(*spot(), value=1, radius=entity_config.COIN_RADIUS) for _ in range(COINS)]
     state.projectiles = [
         Projectile(*spot(), vx=300.0, vy=100.0, damage=1, radius=5, max_distance=900)
         for _ in range(PROJECTILES)
@@ -76,7 +78,7 @@ def measure(frames: int, full: bool = False) -> list[float]:
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     import pygame  # noqa: PLC0415 - después de fijar el driver de video
 
-    from game.render import Renderer  # noqa: PLC0415
+    from game.render.frame import Renderer  # noqa: PLC0415
 
     pygame.init()
     try:

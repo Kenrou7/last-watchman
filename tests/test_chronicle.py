@@ -9,26 +9,27 @@ import pygame
 import pytest
 
 from game import i18n
-from game.blessing_defs import BLESSING_DEFS, BlessingDef
-from game.blessings import Blessings, validate_blessings
-from game.chronicle import (
+from game.core.save import SaveData, SaveStore, dump, parse
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.core.validation import DefinitionError
+from game.entities.player import Player
+from game.i18n import t
+from game.progression.blessing_defs import BLESSING_DEFS, BlessingDef
+from game.progression.blessings import Blessings, validate_blessings
+from game.progression.upgrades import Modifiers
+from game.render.menus import menu_status
+from game.story.chronicle import (
     Chronicle,
     heart_halves,
     lanterns_lit,
     page_text_key,
     rewards_for,
 )
-from game.controls import handle_event
-from game.game_level import GameLevel
-from game.i18n import t
-from game.menu import MenuOption, Screen
-from game.player import Player
-from game.render_menus import menu_status
-from game.save import MemoryStorage, SaveData, SaveStore, dump, parse
-from game.state import GameState
-from game.story_defs import STORY
-from game.upgrades import Modifiers
-from game.validation import DefinitionError
+from game.story.story_defs import STORY
+from game.ui.controls import handle_event
+from game.ui.menu import MenuOption, Screen
+from game.world.game_level import GameLevel
 
 DT = 1 / 60
 
@@ -458,7 +459,7 @@ def test_unknown_blessing_discards_the_progress_only():
 
 
 def test_story_screens_render():
-    from game.render import Renderer  # noqa: PLC0415 - necesita pygame iniciado
+    from game.render.frame import Renderer  # noqa: PLC0415 - necesita pygame iniciado
 
     pygame.init()
     try:

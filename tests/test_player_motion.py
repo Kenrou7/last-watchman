@@ -2,9 +2,9 @@
 
 import pytest
 
-from game.obstacles import Obstacle, ObstacleMap
-from game.player import Player
-from game.player_motion import walk
+from game.entities.player import Player
+from game.entities.player_motion import walk
+from game.world.obstacles import Obstacle, ObstacleMap
 
 CELL = 40
 

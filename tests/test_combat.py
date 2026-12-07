@@ -3,15 +3,16 @@ import time
 
 import pytest
 
-from game import config
-from game.combat import update_projectiles
-from game.enemy import Enemy, separate
-from game.enemy_defs import ENEMY_DEFS
-from game.player import Player
-from game.spawner import Spawner, spawn_position
-from game.state import GameState
-from game.wave_defs import WAVES
-from game.weapons import NO_MODS, Projectile, Weapon
+from game.combat import combat_config
+from game.combat.combat import update_projectiles
+from game.combat.weapons import NO_MODS, Projectile, Weapon
+from game.core.state import GameState
+from game.entities import entity_config
+from game.entities.enemy import Enemy, separate
+from game.entities.enemy_defs import ENEMY_DEFS
+from game.entities.player import Player
+from game.world.spawner import Spawner, spawn_position
+from game.world.wave_defs import WAVES
 
 BASIC = ENEMY_DEFS["basic"]
 
@@ -99,7 +100,7 @@ def test_spawn_is_outside_view_and_inside_map(player_pos):
     for _ in range(300):
         x, y = spawn_position(
             (cam.x, cam.y, cam.view_w, cam.view_h),
-            config.ENEMY_SPAWN_MARGIN,
+            entity_config.ENEMY_SPAWN_MARGIN,
             r,
             s.map_w,
             s.map_h,
@@ -114,8 +115,16 @@ def test_spawn_is_outside_view_and_inside_map(player_pos):
         )
         assert fully_outside
         sx, sy = cam.world_to_screen(x, y)  # cerca: dentro del margen
-        assert -config.ENEMY_SPAWN_MARGIN - r <= sx <= cam.view_w + config.ENEMY_SPAWN_MARGIN + r
-        assert -config.ENEMY_SPAWN_MARGIN - r <= sy <= cam.view_h + config.ENEMY_SPAWN_MARGIN + r
+        assert (
+            -entity_config.ENEMY_SPAWN_MARGIN - r
+            <= sx
+            <= cam.view_w + entity_config.ENEMY_SPAWN_MARGIN + r
+        )
+        assert (
+            -entity_config.ENEMY_SPAWN_MARGIN - r
+            <= sy
+            <= cam.view_h + entity_config.ENEMY_SPAWN_MARGIN + r
+        )
 
 
 def test_enemies_spawn_over_time_and_respect_cap():
@@ -124,9 +133,9 @@ def test_enemies_spawn_over_time_and_respect_cap():
     for _ in range(frames):
         s.update(1 / 60)
     assert len(s.enemies) == 1
-    for _ in range(config.MAX_ENEMIES + 50):
+    for _ in range(entity_config.MAX_ENEMIES + 50):
         s.spawn_enemy()
-    assert len(s.enemies) == config.MAX_ENEMIES
+    assert len(s.enemies) == entity_config.MAX_ENEMIES
 
 
 # --- Game over y reinicio -----------------------------------------------------
@@ -144,7 +153,7 @@ def test_game_over_freezes_and_restart_resets():
 
     s.restart()
     assert not s.game_over
-    assert s.player.hp == config.PLAYER_MAX_HP
+    assert s.player.hp == entity_config.PLAYER_MAX_HP
     assert s.enemies == []
     assert s.elapsed == 0
 
@@ -157,7 +166,7 @@ def test_update_with_max_enemies_is_fast():
     s = GameState(seed=0)
     s.player.hp = 10**9
     rng = random.Random(0)
-    for _ in range(config.MAX_ENEMIES):
+    for _ in range(entity_config.MAX_ENEMIES):
         s.enemies.append(
             Enemy(
                 rng.uniform(1500, 2500),
@@ -201,9 +210,9 @@ class _Burst(Weapon):
 
 
 def test_projectile_count_is_capped():
-    p = Player(0, 0, config.PLAYER_SPEED, 16)
+    p = Player(0, 0, entity_config.PLAYER_SPEED, 16)
     alive = update_projectiles([_Burst(10)], p, [], NO_MODS, [], 1 / 60)
     assert len(alive) == 10
-    for _ in range(config.MAX_PROJECTILES):
+    for _ in range(combat_config.MAX_PROJECTILES):
         alive = update_projectiles([_Burst(10)], p, [], NO_MODS, alive, 1 / 60)
-    assert len(alive) == config.MAX_PROJECTILES
+    assert len(alive) == combat_config.MAX_PROJECTILES

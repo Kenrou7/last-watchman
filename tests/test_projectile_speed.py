@@ -4,18 +4,18 @@ import math
 
 import pytest
 
-from game.config import PLAYER_RADIUS, PLAYER_SPEED
-from game.enemy import Enemy
-from game.player import Player
-from game.upgrades import EFFECTS, Modifiers
-from game.validation import DefinitionError
-from game.weapon_defs import (
+from game.combat.weapon_defs import (
     PROJECTILE_SPEED_MARGIN,
     WEAPON_DEFS,
     WeaponDef,
     validate_speed_margin,
 )
-from game.weapons import Projectile, create_weapon
+from game.combat.weapons import Projectile, create_weapon
+from game.core.validation import DefinitionError
+from game.entities.enemy import Enemy
+from game.entities.entity_config import PLAYER_RADIUS, PLAYER_SPEED
+from game.entities.player import Player
+from game.progression.upgrades import EFFECTS, Modifiers
 
 SHOP_STEP = 0.05  # una compra de "Agilidad" en la tienda
 

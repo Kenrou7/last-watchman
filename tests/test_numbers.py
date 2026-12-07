@@ -2,7 +2,7 @@
 
 import pytest
 
-from game.numbers import compact
+from game.ui.numbers import compact
 
 
 @pytest.mark.parametrize(

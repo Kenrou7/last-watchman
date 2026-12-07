@@ -1,6 +1,6 @@
 import pytest
 
-from game.state import GameState
+from game.core.state import GameState
 
 
 def test_update_accumulates_time_and_frames():
@@ -31,9 +31,10 @@ def test_update_moves_player_and_camera_follows():
 
 
 def test_huge_dt_is_capped():
-    from game import config
+    from game.core import config
+    from game.entities import entity_config
 
     state = GameState()
     x0 = state.player.x
     state.update(5.0, (1, 0))
-    assert state.player.x - x0 == pytest.approx(config.PLAYER_SPEED * config.MAX_DT)
+    assert state.player.x - x0 == pytest.approx(entity_config.PLAYER_SPEED * config.MAX_DT)

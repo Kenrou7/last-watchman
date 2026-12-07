@@ -6,19 +6,19 @@ import random
 
 import pytest
 
-from game.combat import update_projectiles
-from game.enemy import Enemy
-from game.game_level import GameLevel
-from game.navigation import FlowField, clear_line
-from game.obstacle_defs import LAYOUT, ObstacleLayout, ShapeDef
-from game.obstacle_gen import _check_connected, generate
-from game.obstacles import Obstacle, ObstacleMap
-from game.player import Player
-from game.state import GameState
-from game.upgrades import Modifiers
-from game.validation import DefinitionError
-from game.wave_defs import BOSS_EVERY
-from game.weapons import Projectile, create_weapon
+from game.combat.combat import update_projectiles
+from game.combat.weapons import Projectile, create_weapon
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.enemy import Enemy
+from game.entities.player import Player
+from game.progression.upgrades import Modifiers
+from game.world.game_level import GameLevel
+from game.world.navigation import FlowField, clear_line
+from game.world.obstacle_defs import LAYOUT, ObstacleLayout, ShapeDef
+from game.world.obstacle_gen import _check_connected, generate
+from game.world.obstacles import Obstacle, ObstacleMap
+from game.world.wave_defs import BOSS_EVERY
 
 MAP = 4000
 CENTER = (MAP / 2, MAP / 2)

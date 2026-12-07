@@ -1,6 +1,6 @@
 import asyncio
 
-from game.app import run
+from game.core.app import run
 
 
 def test_runs_300_frames_headless():
@@ -11,8 +11,8 @@ def test_runs_300_frames_headless():
 def test_render_at_map_corner_does_not_crash():
     import pygame
 
-    from game.render import Renderer
-    from game.state import GameState
+    from game.core.state import GameState
+    from game.render.frame import Renderer
 
     pygame.init()
     try:
@@ -29,10 +29,10 @@ def test_render_at_map_corner_does_not_crash():
 def test_render_enemy_attacks_does_not_crash():
     import pygame
 
-    from game.render import Renderer
-    from game.spawner import build_enemy
-    from game.state import GameState
-    from game.weapons import Projectile
+    from game.combat.weapons import Projectile
+    from game.core.state import GameState
+    from game.render.frame import Renderer
+    from game.world.spawner import build_enemy
 
     pygame.init()
     try:
@@ -51,11 +51,11 @@ def test_render_enemy_attacks_does_not_crash():
 def test_render_elites_and_blasts_does_not_crash():
     import pygame
 
-    from game.affix_defs import AFFIX_DEFS
-    from game.elites import Blast, make_elite
-    from game.render import Renderer
-    from game.spawner import build_enemy
-    from game.state import GameState
+    from game.core.state import GameState
+    from game.entities.affix_defs import AFFIX_DEFS
+    from game.entities.elites import Blast, make_elite
+    from game.render.frame import Renderer
+    from game.world.spawner import build_enemy
 
     pygame.init()
     try:

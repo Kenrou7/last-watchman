@@ -6,8 +6,8 @@ import random
 import pytest
 
 from game.i18n import t
-from game.skill_reward import LEARN, UPGRADE, OfferKind, SkillReward
-from game.skills import Skill, SkillSlots
+from game.skills.reward import LEARN, UPGRADE, OfferKind, SkillReward
+from game.skills.slots import Skill, SkillSlots
 
 
 def empty_reward(**kwargs: int) -> SkillReward:
