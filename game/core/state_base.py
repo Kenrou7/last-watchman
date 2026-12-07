@@ -8,6 +8,7 @@ así cada parte se lee y se tipa sola.
 
 import random
 from abc import ABC, abstractmethod
+from enum import Enum
 
 from game.combat.hurt import HurtFeedback
 from game.combat.weapons import LineOfSight, Projectile, Weapon
@@ -25,7 +26,7 @@ from game.skills.reward import SkillReward
 from game.skills.slots import SkillSlots
 from game.story.chronicle import Chronicle
 from game.story.intro import Intro
-from game.ui.menu import ConfirmOption, MenuOption, PauseOption, Screen, Selection
+from game.ui.menu import Selection
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
 from game.world.horde import Horde
@@ -46,9 +47,9 @@ class StateBase(ABC):
     store: SaveStore
     profile: SaveData
     shop: Selection[str]
-    main_menu: Selection[MenuOption]
-    confirm_menu: Selection[ConfirmOption]
-    pause_menu: Selection[PauseOption]
+    main_menu: Selection[Enum]  # opciones registradas en game/ui/menus/
+    confirm_menu: Selection[Enum]
+    pause_menu: Selection[Enum]
     shop_in_run: bool
     bosses_defeated: int
     intro: Intro
@@ -56,7 +57,7 @@ class StateBase(ABC):
     book: Selection[int]
 
     # Partida: se rearman en cada `restart()`.
-    screen: Screen
+    screen: Enum  # Screen, o la pantalla que registre una feature (game/ui/scene_input.py)
     paused: bool
     picking: bool
     restart_timer: float

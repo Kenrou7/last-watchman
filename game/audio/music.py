@@ -8,6 +8,7 @@ subiendo y bajando el volumen, así se testean con tiempo simulado.
 
 import random
 from dataclasses import dataclass
+from enum import Enum
 from typing import Protocol
 
 from game.audio.music_defs import (
@@ -34,7 +35,7 @@ class AudioAdapter(Protocol):
 
 @dataclass(frozen=True)
 class MusicInput:
-    screen: Screen
+    screen: Enum  # Screen o una pantalla registrada por una feature (suena la del menú)
     boss_alive: bool
     bosses_defeated: int  # contador: si sube, suena la victoria
     volume: float  # general, ya con el silencio aplicado (0 = silencio)

@@ -44,7 +44,8 @@ from game.skills.slots import starting_slots
 from game.story.chronicle import Chronicle
 from game.story.intro import FINALE, Intro
 from game.story.story_flow import StoryMixin
-from game.ui.menu import ConfirmOption, PauseOption, Screen, Selection
+from game.ui.menu import Screen, Selection
+from game.ui.menu_items import CONFIRM_MENU, PAUSE_MENU
 from game.ui.screen_flow import ScreenMixin
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
@@ -88,8 +89,8 @@ class GameState(
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
         self.shop = Selection(list(SHOP_DEFS))
         self.main_menu = Selection(self._menu_options())
-        self.confirm_menu = Selection(list(ConfirmOption))
-        self.pause_menu = Selection(list(PauseOption))
+        self.confirm_menu = Selection(CONFIRM_MENU.options(self))
+        self.pause_menu = Selection(PAUSE_MENU.options(self))
         self.shop_in_run = False  # tienda abierta desde la pausa: al salir vuelve a la partida
         self.bosses_defeated = 0  # en toda la sesión: la música lo usa para la victoria
         self.intro = Intro()

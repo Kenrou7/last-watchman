@@ -1,8 +1,15 @@
 """Pantallas de `GameState`: menú, intro, tienda, pausa y confirmación. Sin dibujado."""
 
+from enum import Enum
+from typing import TYPE_CHECKING, cast
+
 from game.core.state_base import StateBase
 from game.story.intro import Intro
-from game.ui.menu import MenuOption, Screen, Selection
+from game.ui.menu import Screen, Selection
+from game.ui.menu_items import MAIN_MENU
+
+if TYPE_CHECKING:
+    from game.core.state import GameState
 
 
 class ScreenMixin(StateBase):
@@ -53,12 +60,10 @@ class ScreenMixin(StateBase):
         self.store.save(self.profile)
         self.restart(self.debug.play_level)
 
-    def _menu_options(self) -> list[MenuOption]:
-        options = [MenuOption.PLAY, MenuOption.SHOP, MenuOption.STORY]
-        if self.profile.book:
-            options.append(MenuOption.BOOK)
-        options.append(MenuOption.LANGUAGE)
-        return [MenuOption.CONTINUE, *options] if self.has_progress else options
+    def _menu_options(self) -> list[Enum]:
+        """Opciones registradas en game/ui/menus/ que se ven ahora."""
+        # Las opciones leen el estado entero (GameState), no solo esta parte.
+        return MAIN_MENU.options(cast("GameState", self))
 
     def open_shop(self) -> None:
         """Tienda desde el menú o al caer: al salir se va al menú."""

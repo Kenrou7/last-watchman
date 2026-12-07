@@ -3,21 +3,21 @@
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import Enum
 
 import pygame
 
-from game.audio.settings import AudioSettings
 from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
 from game.render.hud import format_time
 from game.ui.layout import main_menu_rects, menu_button_rects
-from game.ui.menu import ConfirmOption, MenuOption, PauseOption, Selection
+from game.ui.menu import Selection
+from game.ui.menu_items import CONFIRM_MENU, MAIN_MENU, PAUSE_MENU
 from game.ui.numbers import compact
 from game.ui.touch import hint
 
 BUTTON_PADDING = 20  # px libres a los costados del texto de un botón
-CONFIRM_LABELS = {ConfirmOption.CANCEL: "confirm.cancel", ConfirmOption.CONFIRM: "confirm.confirm"}
 CONFIRM_TEXT = ("confirm.erased", "confirm.kept")  # claves de game/i18n
 
 
@@ -28,20 +28,9 @@ class Fonts:
     big: pygame.font.Font
 
 
-def menu_labels(state: GameState) -> dict[MenuOption, str]:
-    """Con progreso guardado: "Continuar (nivel de juego 11 · jugador 34)" y "Partida nueva"."""
-    progress = state.profile.progress
-    player_level = 1 if progress is None else progress.player_level
-    return {
-        MenuOption.CONTINUE: t(
-            "menu.continue", game_level=state.continue_level, player_level=player_level
-        ),
-        MenuOption.PLAY: _play_label(state),
-        MenuOption.SHOP: t("menu.shop"),
-        MenuOption.STORY: t("menu.story"),
-        MenuOption.BOOK: t("menu.book"),
-        MenuOption.LANGUAGE: t("menu.language", name=t("language.name")),
-    }
+def menu_labels(state: GameState) -> dict[Enum, str]:
+    """Texto de cada opción del menú de inicio (registradas en game/ui/menus/)."""
+    return MAIN_MENU.labels(state)
 
 
 def menu_status(state: GameState) -> str:
@@ -51,26 +40,8 @@ def menu_status(state: GameState) -> str:
     return coins if best <= 1 else f"{coins} · {t('menu.record', level=best)}"
 
 
-def volume_label(audio: AudioSettings) -> str:
-    """ "Música: 60 %", o "Música: silencio (M)" si está silenciada."""
-    return t("music.muted") if audio.muted else t("music.volume", percent=round(audio.volume * 100))
-
-
-def pause_labels(state: GameState) -> dict[PauseOption, str]:
-    return {
-        PauseOption.RESUME: t("pause.resume"),
-        PauseOption.UPGRADES: t("pause.upgrades", count=state.pending_count),
-        PauseOption.SHOP: t("pause.shop"),
-        PauseOption.VOLUME: volume_label(state.profile.audio),
-        PauseOption.MENU: t("pause.menu"),
-    }
-
-
-def _play_label(state: GameState) -> str:
-    label = t("menu.new_game") if state.has_progress else t("menu.play")
-    if state.debug.active:  # nivel de inicio elegido con las flechas
-        label += t("menu.start_level", level=state.debug.start_level)
-    return label
+def pause_labels(state: GameState) -> dict[Enum, str]:
+    return PAUSE_MENU.labels(state)
 
 
 def summary_lines(state: GameState) -> list[str]:
@@ -182,8 +153,7 @@ def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> No
 def draw_confirm_new(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     """ "¿Partida nueva?": avisa qué se borra y qué no."""
     cx = screen.get_width() // 2
-    labels = {option: t(key) for option, key in CONFIRM_LABELS.items()}
-    buttons = _draw_buttons(screen, state.confirm_menu, labels, fonts)
+    buttons = _draw_buttons(screen, state.confirm_menu, CONFIRM_MENU.labels(state), fonts)
     title = fonts.big.render(t("confirm.title"), True, pal.ACCENT)
     _blit_center(screen, title, (cx, buttons.top - 150))
     for i, key in enumerate(CONFIRM_TEXT):
