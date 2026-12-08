@@ -10,6 +10,7 @@ from game.entities import entity_config
 from game.entities.enemy_attacks import update_enemy_projectiles
 from game.entities.pickups import collect_pickups
 from game.skills.effects import SkillContext
+from game.tutorial.tutorial_defs import Trigger
 
 
 class SystemsMixin(StateBase):
@@ -56,6 +57,7 @@ class SystemsMixin(StateBase):
             self.gems, entity_config.MAX_GEMS, self.player, radius, speed, dt
         )
         if xp:
+            self._tutorial_notify(Trigger.GEM_COLLECTED)
             self.experience.add(xp)
         self.coins, got = collect_pickups(
             self.coins, entity_config.MAX_COINS, self.player, radius, speed, dt

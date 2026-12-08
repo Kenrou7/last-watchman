@@ -10,6 +10,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - horda, jefe y muertes: game/world/horde_flow.py
 - combate, ataques enemigos, botín y habilidades: game/core/systems.py
 - idioma y música: game/core/preferences.py
+- tutorial: game/tutorial/tutorial_flow.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
 """
@@ -49,6 +50,9 @@ from game.skills.slots import starting_slots
 from game.story.chronicle import Chronicle
 from game.story.intro import FINALE, Intro
 from game.story.story_flow import StoryMixin
+from game.tutorial.tutorial import Tutorial
+from game.tutorial.tutorial_defs import Trigger
+from game.tutorial.tutorial_flow import TutorialMixin
 from game.ui.menu import Screen, Selection
 from game.ui.menu_items import CONFIRM_MENU, PAUSE_MENU
 from game.ui.screen_flow import ScreenMixin
@@ -71,17 +75,20 @@ class GameState(
     HordeMixin,
     SystemsMixin,
     PreferencesMixin,
+    TutorialMixin,
 ):
     def __init__(
         self,
         seed: int | None = None,
         store: SaveStore | None = None,
         debug: DebugState | None = None,
+        tutorial: bool = False,
     ):
         """Arranca jugando (tests); el juego llama a `show_menu()` al abrir.
 
         Sin `store`, el guardado vive solo en memoria (tests). Sin `debug`, el modo
-        debug no se puede prender.
+        debug no se puede prender. Sin `tutorial`, sus carteles no aparecen (así los
+        tests de otros sistemas no quedan frenados en el primero).
         """
         self.running = True
         self.debug = debug if debug is not None else DebugState()
@@ -92,6 +99,7 @@ class GameState(
         self.camera = Camera(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, self.map_w, self.map_h)
         self.store = store if store is not None else SaveStore(MemoryStorage())
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
+        self.tutorial = Tutorial(self.profile.tutorial, enabled=tutorial)
         self.shop = Selection(list(SHOP_DEFS))
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(CONFIRM_MENU.options(self))
@@ -142,6 +150,7 @@ class GameState(
         self.experience.on_level_up.append(log_level_up)
         self.experience.on_level_up.append(self.upgrades.queue)
         self.experience.on_level_up.append(self.skill_reward.on_player_level)
+        self.experience.on_level_up.append(lambda _: self._tutorial_notify(Trigger.LEVEL_UP))
         self.level_fx = LevelUpFeedback()  # anillo, "¡Nivel N!" y jingle al subir de nivel
         self.experience.on_level_up.append(self.level_fx.trigger)
         self.checkpoint_notice = 0.0  # s que queda el aviso "Punto de guardado"
@@ -150,6 +159,7 @@ class GameState(
         self.horde = Horde(self.rng, self.game_level.wave.spawn_interval)
         self.level_break = LevelBreak(LEVEL_BREAK)
         self.camera.follow(self.player.x, self.player.y)
+        self._tutorial_notify(Trigger.START)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
         """Cambia los obstáculos de la partida (tests: mapa vacío o armado a mano)."""
@@ -199,6 +209,7 @@ class GameState(
         self._update_combat(dt)
         self._update_enemy_attacks(dt)
         self._update_pickups(dt)
+        self._check_enemy_near()
         hitter = contact_damage(self.enemies, p)
         if hitter is not None:
             drain(hitter)
@@ -239,6 +250,7 @@ class GameState(
             and not self.choosing
             and not self.welcoming
             and not self.reading
+            and self.tutorial_step is None
         )
 
     def quit(self) -> None:

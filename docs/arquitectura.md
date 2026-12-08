@@ -17,6 +17,7 @@ features nuevas por registro.** `tests/test_structure.py` lo verifica (límites 
 | `progression/` | Experiencia, mejoras, bendiciones, tienda, punto de guardado y ofertas pendientes |
 | `world/` | Obstáculos, navegación, oleadas, horda, niveles de juego y corte de nivel |
 | `story/` | Intro, final, recompensas de historia y libro |
+| `tutorial/` | Tutorial para jugadores nuevos: pasos (`tutorial_defs.py`), qué cartel se ve (`tutorial.py`) y su parte de la partida (`tutorial_flow.py`) |
 | `audio/` | Música, efectos y volumen |
 | `sim/` | Bots y simulación de partidas |
 | `render/` | Todo lo que dibuja; `render/art/` es el arte procedural, `render/scenes/` y `render/layers/` se registran solos |
@@ -31,7 +32,7 @@ configuración: en el `*_config.py` del dominio (`core/config.py` solo lo genera
 `core/state.py` crea la partida y ordena cada frame. El resto son partes (mixins) en el
 paquete de su dominio: `ui/screen_flow.py`, `progression/offers.py`,
 `progression/run_progress.py`, `story/story_flow.py`, `world/horde_flow.py`,
-`core/systems.py` y `core/preferences.py`. Los campos compartidos y lo que una parte usa
+`core/systems.py`, `core/preferences.py` y `tutorial/tutorial_flow.py`. Los campos compartidos y lo que una parte usa
 de otra se declaran en `core/state_base.py`.
 
 Algo nuevo en la partida: una parte nueva en su paquete (o un método en la parte que

@@ -10,6 +10,7 @@ from game.entities import entity_config
 from game.entities.enemy import Enemy
 from game.entities.loot import Coin
 from game.progression.xp import Gem
+from game.tutorial.tutorial_defs import Trigger
 from game.world.spawner import Spawner, spawn_position
 
 
@@ -82,3 +83,7 @@ class HordeMixin(StateBase):
         self.obstacles.settle(coins)
         self.gems.extend(gems)
         self.coins.extend(coins)
+        if gems:
+            self._tutorial_notify(Trigger.GEM_DROPPED)
+        if coins:
+            self._tutorial_notify(Trigger.COIN_DROPPED)

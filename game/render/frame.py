@@ -5,7 +5,7 @@ suelo, luz del farol; los obstáculos, la primera vez que entran en pantalla);
 por frame solo se blitea. Cada pantalla se dibuja desde su módulo de
 game/render/scenes/ y la partida, por capas de game/render/layers/ (registros en
 game/render/registries.py). Acá quedan los recursos compartidos y lo que va
-encima de todo: controles táctiles y modo debug.
+encima de todo: controles táctiles, el cartel del tutorial y modo debug.
 """
 
 import pygame
@@ -27,6 +27,7 @@ from game.render.skills import SkillFxRenderer
 from game.render.sprites import SpriteBank
 from game.render.story import StoryRenderer
 from game.render.touch import TouchRenderer
+from game.render.tutorial import draw_tutorial
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 LANTERNS_TOP = 8  # px de la fila de grandes faroles al borde de arriba (menú y pausa)
@@ -86,5 +87,8 @@ class Renderer:
     def draw(self, screen: pygame.Surface, state: GameState) -> None:
         SCENE_DRAW.get(state.screen)(self, screen, state)
         self.touch.draw(screen, state, self.fonts)
+        step = state.tutorial_step
+        if step is not None:  # arriba de todo: la pausa, la elección y la tienda
+            draw_tutorial(screen, state, step, (self.mid_font, self.font))
         if state.debug.active:
             draw_debug(screen, state.debug, self.font)

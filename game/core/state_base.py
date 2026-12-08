@@ -26,6 +26,8 @@ from game.skills.reward import SkillReward
 from game.skills.slots import SkillSlots
 from game.story.chronicle import Chronicle
 from game.story.intro import Intro
+from game.tutorial.tutorial import Tutorial
+from game.tutorial.tutorial_defs import Action, Trigger
 from game.ui.menu import Selection
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
@@ -55,6 +57,7 @@ class StateBase(ABC):
     intro: Intro
     finale: Intro
     book: Selection[int]
+    tutorial: Tutorial  # carteles para jugadores nuevos (game/tutorial/)
 
     # Partida: se rearman en cada `restart()`.
     screen: Enum  # Screen, o la pantalla que registre una feature (game/ui/scene_input.py)
@@ -118,7 +121,16 @@ class StateBase(ABC):
     def has_progress(self) -> bool: ...
 
     @abstractmethod
+    def continue_run(self) -> None: ...
+
+    @abstractmethod
     def _save_progress(self) -> None: ...
+
+    @abstractmethod
+    def _tutorial_notify(self, trigger: Trigger) -> None: ...
+
+    @abstractmethod
+    def _tutorial_action(self, action: Action) -> None: ...
 
     @abstractmethod
     def _deposit_run_coins(self) -> None: ...

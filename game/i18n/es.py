@@ -1,5 +1,7 @@
 """Textos en español. Mismas claves y campos que en.py (se valida al importar)."""
 
+from game.i18n import tutorial
+
 STRINGS: dict[str, str] = {
     # Juego
     "game.title": "El último sereno",
@@ -33,6 +35,7 @@ STRINGS: dict[str, str] = {
     ),
     "intro.hint": "Cualquier tecla o clic para saltear",
     "menu.language": "Idioma: {name}",
+    "menu.tutorial": "Repetir tutorial",
     "menu.start_level": " < nivel {level} >",
     "menu.coins": "Monedas: {coins}",
     "menu.hint": "Clic o Enter para elegir · T: tienda · L: idioma · M: silenciar música",
@@ -273,4 +276,5 @@ STRINGS: dict[str, str] = {
         "Pero la niebla no olvida.\nMientras quede un muerto en pie, el sereno sigue su ronda."
     ),
     "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
+    **tutorial.STRINGS_ES,
 }

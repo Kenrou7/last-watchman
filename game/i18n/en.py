@@ -1,5 +1,7 @@
 """English texts. Same keys and fields as es.py (validated on import)."""
 
+from game.i18n import tutorial
+
 STRINGS: dict[str, str] = {
     # Game
     "game.title": "The Last Watchman",
@@ -33,6 +35,7 @@ STRINGS: dict[str, str] = {
     ),
     "intro.hint": "Press any key or click to skip",
     "menu.language": "Language: {name}",
+    "menu.tutorial": "Replay tutorial",
     "menu.start_level": " < stage {level} >",
     "menu.coins": "Coins: {coins}",
     "menu.hint": "Click or Enter to choose · T: shop · L: language · M: mute music",
@@ -281,4 +284,5 @@ STRINGS: dict[str, str] = {
     "finale.credits": (
         "The Last Watchman\nMade with Python and Pygame\nThank you for keeping the watch"
     ),
+    **tutorial.STRINGS_EN,
 }
