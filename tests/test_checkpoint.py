@@ -316,6 +316,15 @@ def test_corrupt_progress_keeps_valid_checkpoint():
     assert data.checkpoint == Checkpoint(10) and data.progress is None
 
 
+def test_current_save_with_blessings_not_a_list_drops_progress(caplog):
+    progress = {**GOOD_PROGRESS, "skills": {}, "blessings": "luz"}
+    text = json.dumps({"version": SAVE_VERSION, "coins": 9, "progress": progress})
+    with caplog.at_level(logging.WARNING, logger="game.core.save"):
+        data = SaveStore(MemoryStorage(text)).load()
+    assert data.coins == 9 and data.progress is None
+    assert "blessings" in caplog.text
+
+
 def test_upgrade_over_hard_cap_is_invalid():
     uid, d = next((u, d) for u, d in UPGRADE_DEFS.items() if d.hard_max_level is not None)
     assert d.hard_max_level is not None
