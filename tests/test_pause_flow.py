@@ -2,15 +2,16 @@
 
 import pygame
 
-from game import config
-from game.controls import handle_event
-from game.game_level import GameLevel
-from game.menu import PauseOption, Screen
-from game.render_menus import countdown_text
-from game.save import MemoryStorage, SaveStore
-from game.shop import next_cost
-from game.shop_defs import SHOP_DEFS
-from game.state import GameState
+from game.core import config
+from game.core.save import SaveStore
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.progression.shop import next_cost
+from game.progression.shop_defs import SHOP_DEFS
+from game.render.menus import countdown_text
+from game.ui.controls import handle_event
+from game.ui.menu import PauseOption, Screen
+from game.world.game_level import GameLevel
 
 DT = 1 / 60
 

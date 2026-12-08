@@ -7,7 +7,7 @@ idiomas tengan exactamente las mismas claves y los mismos `{campos}` en cada
 una: un idioma incompleto falla al arrancar, no al mostrar el texto.
 
 El idioma activo es global (lo leen todos los módulos de dibujado). Lo elige el
-jugador en el menú y se guarda en el perfil (game/save.py); sin elección, sale
+jugador en el menú y se guarda en el perfil (game/core/save.py); sin elección, sale
 del navegador o del sistema (`detect_language`).
 """
 
@@ -17,8 +17,8 @@ from collections.abc import Iterable, Mapping
 from string import Formatter
 from typing import Any
 
+from game.core.validation import DefinitionError, require
 from game.i18n import en, es
-from game.validation import DefinitionError, require
 
 Strings = Mapping[str, str]
 

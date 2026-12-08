@@ -42,7 +42,7 @@ class Layer:
 
 @dataclass(frozen=True)
 class Theme:
-    track_id: str  # MusicTrack.id de game/music_defs.py (de ahí sale la duración)
+    track_id: str  # MusicTrack.id de game/audio/music_defs.py (de ahí sale la duración)
     root: int  # MIDI de la tónica
     mode: str
     tempo: float  # beats por minuto

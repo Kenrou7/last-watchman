@@ -4,9 +4,9 @@ import math
 
 import pytest
 
-from game.boss_patterns import Hazard
-from game.render_boss import MIN_DOT_STEP, hazard_sprites
-from game.sprites import SpriteBank
+from game.bosses.patterns import Hazard
+from game.render.boss import MIN_DOT_STEP, hazard_sprites
+from game.render.sprites import SpriteBank
 
 
 @pytest.fixture(scope="module")

@@ -3,17 +3,18 @@
 import pygame
 import pytest
 
-from game import config, i18n
-from game.loot import Coin
-from game.menu import PauseOption
-from game.render import Renderer
-from game.render_tutorial import hint_text, panel_rect, step_text, target_rect, wrap
-from game.spawner import build_enemy
-from game.state import GameState
-from game.touch import TouchControls, pause_button_rect, tutorial_skip_rect
-from game.tutorial_defs import TUTORIAL_STEPS, Target
-from game.ui import menu_button_rects
-from game.xp import Gem
+from game import i18n
+from game.core import config
+from game.core.state import GameState
+from game.entities.loot import Coin
+from game.progression.xp import Gem
+from game.render.frame import Renderer
+from game.render.tutorial import hint_text, panel_rect, step_text, target_rect, wrap
+from game.tutorial.tutorial_defs import TUTORIAL_STEPS, Target
+from game.ui.layout import menu_button_rects
+from game.ui.menu import PauseOption
+from game.ui.touch import TouchControls, pause_button_rect, tutorial_skip_rect
+from game.world.spawner import build_enemy
 
 SIZE = (config.SCREEN_WIDTH, config.SCREEN_HEIGHT)
 STEPS = {s.id: s for s in TUTORIAL_STEPS}

@@ -6,17 +6,18 @@ import logging
 import pygame
 import pytest
 
-from game import config
-from game.controls import handle_event
-from game.game_level import GameLevel
-from game.menu import ConfirmOption, MenuOption, Screen
-from game.progress import Checkpoint, RunProgress
-from game.render_menus import menu_labels
-from game.save import SAVE_VERSION, MemoryStorage, SaveData, SaveStore, dump, parse
-from game.state import GameState
-from game.upgrade_defs import UPGRADE_DEFS
-from game.validation import DefinitionError
-from game.wave_defs import BOSS_EVERY
+from game.core import config
+from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.core.validation import DefinitionError
+from game.progression.progress import Checkpoint, RunProgress
+from game.progression.upgrade_defs import UPGRADE_DEFS
+from game.render.menus import menu_labels
+from game.ui.controls import handle_event
+from game.ui.menu import ConfirmOption, MenuOption, Screen
+from game.world.game_level import GameLevel
+from game.world.wave_defs import BOSS_EVERY
 
 DT = 1 / 60
 
@@ -302,7 +303,7 @@ GOOD_PROGRESS = {"player_level": 3, "xp": 0, "upgrades": {}, "weapons": ["magic_
     ],
 )
 def test_corrupt_checkpoint_or_progress_is_dropped_keeping_profile(parts, caplog):
-    with caplog.at_level(logging.WARNING, logger="game.save"):
+    with caplog.at_level(logging.WARNING, logger="game.core.save"):
         data = SaveStore(MemoryStorage(_with(**parts))).load()
     assert (data.coins, data.shop_levels) == (9, {"damage": 1})
     assert data.checkpoint is None and data.progress is None

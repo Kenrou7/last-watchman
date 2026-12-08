@@ -5,15 +5,17 @@ import asyncio
 import pygame
 import pytest
 
-from game import config
-from game.app import run
-from game.controls import handle_event
-from game.game_level import GameLevel
-from game.menu import MenuOption, PauseOption, Screen, Selection
-from game.render_hud import hud_texts
-from game.save import MemoryStorage, SaveData, SaveStore, dump
-from game.state import GameState
-from game.ui import main_menu_rects, menu_button_rects
+from game.core import config
+from game.core.app import run
+from game.core.save import SaveData, SaveStore, dump
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.entities import entity_config
+from game.render.hud import hud_texts
+from game.ui.controls import handle_event
+from game.ui.layout import main_menu_rects, menu_button_rects
+from game.ui.menu import MenuOption, PauseOption, Screen, Selection
+from game.world.game_level import GameLevel
 
 DT = 1 / 60
 
@@ -54,7 +56,7 @@ def die(s: GameState) -> None:
 @pytest.mark.parametrize(("intro_seen", "screen"), [(True, Screen.MENU), (False, Screen.INTRO)])
 def test_game_opens_in_intro_or_menu_and_world_does_not_advance(monkeypatch, intro_seen, screen):
     storage = MemoryStorage(dump(SaveData(intro_seen=intro_seen)))
-    monkeypatch.setattr("game.app.default_store", lambda: SaveStore(storage))
+    monkeypatch.setattr("game.core.app.default_store", lambda: SaveStore(storage))
     state = asyncio.run(run(max_frames=30))
     assert state.screen is screen
     assert state.elapsed == 0
@@ -219,7 +221,7 @@ def test_full_flow_menu_run_game_over_shop_menu():
 
 
 def test_render_every_screen_does_not_crash():
-    from game.render import Renderer
+    from game.render.frame import Renderer
 
     pygame.init()
     try:
@@ -248,7 +250,7 @@ def test_hud_shows_the_four_values_and_follows_state():
     s = GameState(seed=0)
     before = hud_texts(s)
     assert before == {
-        "hp": f"{config.PLAYER_MAX_HP}/{config.PLAYER_MAX_HP}",
+        "hp": f"{entity_config.PLAYER_MAX_HP}/{entity_config.PLAYER_MAX_HP}",
         "level": "Nivel de jugador 1",
         "game_level": "Nivel de juego 1",
         "time": "00:00",

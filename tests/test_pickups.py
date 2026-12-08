@@ -2,11 +2,11 @@
 
 import pytest
 
-from game import config
-from game.loot import Coin
-from game.pickups import collect_pickups
-from game.state import GameState
-from game.xp import Gem
+from game.core.state import GameState
+from game.entities import entity_config
+from game.entities.loot import Coin
+from game.entities.pickups import collect_pickups
+from game.progression.xp import Gem
 
 
 class Collector:
@@ -29,8 +29,8 @@ def test_state_collects_gems_and_coins_the_same_way():
     s = GameState(seed=0)
     s.weapons = []
     p = s.player
-    s.gems.append(Gem(p.x + 80, p.y, 1, config.GEM_RADIUS))
-    s.coins.append(Coin(p.x - 80, p.y, 1, config.COIN_RADIUS))
+    s.gems.append(Gem(p.x + 80, p.y, 1, entity_config.GEM_RADIUS))
+    s.coins.append(Coin(p.x - 80, p.y, 1, entity_config.COIN_RADIUS))
     for _ in range(60):
         s.update(1 / 60)
     assert s.gems == [] and s.coins == []

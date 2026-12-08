@@ -2,10 +2,11 @@
 
 import pygame
 
-from game.controls import handle_event
-from game.menu import Screen
-from game.save import MemoryStorage, SaveStore
-from game.state import GameState
+from game.core.save import SaveStore
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.ui.controls import handle_event
+from game.ui.menu import Screen
 
 
 def key(k: int) -> pygame.event.Event:

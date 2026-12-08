@@ -20,7 +20,7 @@ Hay tres niveles distintos:
 - **Nivel de jugador** (arriba a la derecha, barra de XP): sube juntando almas y da a elegir mejoras.
 - **Nivel de cada mejora**: cuántas veces se eligió.
 
-Los valores están en `game/wave_defs.py`. El timer es solo una estadística.
+Los valores están en `game/world/wave_defs.py`. El timer es solo una estadística.
 
 ## Habilidades
 
@@ -32,7 +32,7 @@ Además del disparo automático, el sereno tiene **un espacio por habilidad**, c
 
 Toda partida arranca con la **bobina**. Las otras se consiguen al **vencer un jefe**: se elige 1 de 2 entre una habilidad nueva o subir de nivel una que ya se tiene.
 
-**Niveles de habilidad:** cada 5 niveles de jugador aparece la pantalla "Subí una habilidad" y se elige cuál sube (si coincide con una mejora de nivel, van una después de la otra). Cada nivel suma daño (un % del daño base) y una mejora propia: la bobina salta a un enemigo más, el mortero gana radio de explosión y de fuego, la campana gana empuje y radio. Sin tope. Los valores están en `game/skill_defs.py`; los efectos, en `game/skill_effects.py`. El jefe recibe el daño pero no se aturde ni se empuja.
+**Niveles de habilidad:** cada 5 niveles de jugador aparece la pantalla "Subí una habilidad" y se elige cuál sube (si coincide con una mejora de nivel, van una después de la otra). Cada nivel suma daño (un % del daño base) y una mejora propia: la bobina salta a un enemigo más, el mortero gana radio de explosión y de fuego, la campana gana empuje y radio. Sin tope. Los valores están en `game/skills/skill_defs.py`; los efectos, en `game/skills/effects.py`. El jefe recibe el daño pero no se aturde ni se empuja.
 
 Una partida guardada de antes de las habilidades, al continuar, muestra una sola pantalla de bienvenida: "El sereno recuerda sus batallas". Recibe una habilidad por jefe vencido (contados desde el punto de guardado) hasta llenar los espacios; los jefes que sobran y las subidas que le tocaban por su nivel de jugador se vuelven niveles de habilidad.
 
@@ -41,8 +41,8 @@ Una partida guardada de antes de las habilidades, al continuar, muestra una sola
 - **Menú:** clic o flechas + Enter (Jugar / Tienda / Repetir tutorial / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
 - **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa. Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
 - **Mejoras pendientes:** subir de nivel, vencer un jefe y la subida de habilidad no cortan la partida: quedan pendientes (el HUD muestra `+N` junto a las monedas) y se eligen desde la pausa, de a una, con clic, `1`/`2`/`3` o flechas + Enter. `Esc` vuelve a la pausa sin perder las que faltan. Se conservan al caer, al reiniciar y al guardar y continuar otro día (van en el progreso guardado).
-- **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
-- **Tutorial:** la primera vez que pasa cada cosa (empezar, un enemigo cerca, la primera gema, subir de nivel, la primera moneda) aparece un cartel que la señala y frena la partida. Enter o Espacio siguen; los que piden algo ("Poné pausa con Esc") siguen solos al hacerlo. `S` saltea todo el tutorial. Lo visto se guarda en el perfil y **Repetir tutorial** del menú lo vuelve a mostrar desde el principio. Los pasos están en `game/tutorial_defs.py`.
+- **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/core/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
+- **Tutorial:** la primera vez que pasa cada cosa (empezar, un enemigo cerca, la primera gema, subir de nivel, la primera moneda) aparece un cartel que la señala y frena la partida. Enter o Espacio siguen; los que piden algo ("Poné pausa con Esc") siguen solos al hacerlo. `S` saltea todo el tutorial. Lo visto se guarda en el perfil y **Repetir tutorial** del menú lo vuelve a mostrar desde el principio. Los pasos están en `game/tutorial/tutorial_defs.py`.
 - **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú. Abierta desde la pausa, primero deposita las monedas juntadas en la partida, lo comprado se nota ya en la partida actual y al salir se vuelve a la pausa.
 
 ## Requisitos
@@ -92,7 +92,7 @@ python scripts/simulate.py --profile habil --seeds 10 --jobs 5  # en paralelo
 
 - `quieto`: no se mueve. `habil`: se aleja de los enemigos cercanos y de los bordes, y junta gemas cuando no hay peligro.
 - Imprime por semilla el **nivel de juego alcanzado** (y tiempo, nivel de jugador y kills), la mediana, y si se cumplen los objetivos. La partida termina al morir, al llegar a `--max-level` (por defecto, el nivel que el bot hábil nunca debería alcanzar) o al tope de seguridad `--minutes`.
-- Los objetivos, la prioridad de mejoras del bot y sus parámetros están en `game/sim_defs.py`.
+- Los objetivos, la prioridad de mejoras del bot y sus parámetros están en `game/sim/sim_defs.py`.
 - Una corrida completa del bot hábil tarda ~1 min por semilla; en `pytest` solo corre un test corto de determinismo.
 
 ## Estructura

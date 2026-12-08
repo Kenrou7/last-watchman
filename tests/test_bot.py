@@ -2,7 +2,11 @@
 
 import pytest
 
-from game.bot import (
+from game.core.state import GameState
+from game.core.validation import DefinitionError
+from game.entities.enemy import Enemy
+from game.progression.xp import Gem
+from game.sim.bot import (
     PROFILES,
     IdleBot,
     SkilledBot,
@@ -11,13 +15,9 @@ from game.bot import (
     pick_by_priority,
     wall_push,
 )
-from game.enemy import Enemy
-from game.obstacles import Obstacle, ObstacleMap, empty_map
-from game.sim_defs import BOT, BotDef, DifficultyTargets
-from game.simulation import RunResult, check_idle, check_skilled, run_bot
-from game.state import GameState
-from game.validation import DefinitionError
-from game.xp import Gem
+from game.sim.sim_defs import BOT, BotDef, DifficultyTargets
+from game.sim.simulation import RunResult, check_idle, check_skilled, run_bot
+from game.world.obstacles import Obstacle, ObstacleMap, empty_map
 
 TARGETS = DifficultyTargets(
     idle_max=4, skilled_median_min=8, skilled_median_max=15, skilled_never=30

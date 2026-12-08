@@ -4,13 +4,13 @@ import dataclasses
 
 import pytest
 
-from game.enemy_defs import ENEMY_DEFS, EnemyDef
-from game.upgrade_defs import UPGRADE_DEFS, UpgradeDef
-from game.upgrades import validate_effects
-from game.validation import DefinitionError
-from game.wave_defs import WAVES, LevelBreakDef, QuotaDef, ScalingDef, WaveDef, validate_table
-from game.weapon_defs import WEAPON_DEFS, WeaponDef
-from game.weapons import validate_kinds
+from game.combat.weapon_defs import WEAPON_DEFS, WeaponDef
+from game.combat.weapons import validate_kinds
+from game.core.validation import DefinitionError
+from game.entities.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.progression.upgrade_defs import UPGRADE_DEFS, UpgradeDef
+from game.progression.upgrades import validate_effects
+from game.world.wave_defs import WAVES, LevelBreakDef, QuotaDef, ScalingDef, WaveDef, validate_table
 
 BASIC = ENEMY_DEFS["basic"]
 BOLT = WEAPON_DEFS["magic_bolt"]

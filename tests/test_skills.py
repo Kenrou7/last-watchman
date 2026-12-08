@@ -7,22 +7,23 @@ from typing import TypeVar
 import pygame
 import pytest
 
-from game.bot import IdleBot, SkilledBot
-from game.controls import handle_event
-from game.enemy import Enemy
-from game.enemy_attacks import update_attacks
-from game.enemy_movement import hold_by_status
-from game.input import SKILL_KEYS
-from game.obstacles import empty_map
-from game.player import Player
-from game.save import MemoryStorage, SaveStore
-from game.sim_defs import BOT
-from game.skill_defs import SKILL_DEFS, STARTING_SKILL, BellParams, CoilParams, MortarParams
-from game.skill_effects import SkillContext, SkillField, chain_targets, densest_point
-from game.skills import Skill, SkillSlots
-from game.spawner import build_enemy
-from game.state import GameState
-from game.weapons import Projectile
+from game.combat.weapons import Projectile
+from game.core.save import SaveStore
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.entities.enemy import Enemy
+from game.entities.enemy_attacks import update_attacks
+from game.entities.enemy_movement import hold_by_status
+from game.entities.player import Player
+from game.sim.bot import IdleBot, SkilledBot
+from game.sim.sim_defs import BOT
+from game.skills.effects import SkillContext, SkillField, chain_targets, densest_point
+from game.skills.skill_defs import SKILL_DEFS, STARTING_SKILL, BellParams, CoilParams, MortarParams
+from game.skills.slots import Skill, SkillSlots
+from game.ui.controls import handle_event
+from game.ui.input import SKILL_KEYS
+from game.world.obstacles import empty_map
+from game.world.spawner import build_enemy
 
 P = TypeVar("P", CoilParams, MortarParams, BellParams)
 

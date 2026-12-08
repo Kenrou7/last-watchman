@@ -2,15 +2,15 @@
 
 import pytest
 
-from game import wave_defs
-from game.game_level import GameLevel
-from game.level_break import LevelBreak
-from game.obstacles import ObstacleMap
-from game.render_level_break import FLASH_ALPHA, break_view
-from game.state import GameState
-from game.wave_defs import LEVEL_BREAK, LevelBreakDef
-from game.weapons import Projectile
-from game.xp import Gem
+from game.combat.weapons import Projectile
+from game.core.state import GameState
+from game.progression.xp import Gem
+from game.render.level_break import FLASH_ALPHA, break_view
+from game.world import wave_defs
+from game.world.game_level import GameLevel
+from game.world.level_break import LevelBreak
+from game.world.obstacles import ObstacleMap
+from game.world.wave_defs import LEVEL_BREAK, LevelBreakDef
 
 DT = 1 / 60
 

@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from game.save import MemoryStorage, SaveData, SaveStore, dump, parse
-from game.tutorial import Tutorial, TutorialProgress, any_near
-from game.tutorial_defs import TUTORIAL_STEPS, Action, Trigger, TutorialStep, validate
-from game.validation import DefinitionError
+from game.core.save import SaveData, SaveStore, dump, parse
+from game.core.storage import MemoryStorage
+from game.core.validation import DefinitionError
+from game.tutorial.tutorial import Tutorial, TutorialProgress, any_near
+from game.tutorial.tutorial_defs import TUTORIAL_STEPS, Action, Trigger, TutorialStep, validate
 
 STEPS = {s.id: s for s in TUTORIAL_STEPS}
 

@@ -1,5 +1,7 @@
 """Textos en español. Mismas claves y campos que en.py (se valida al importar)."""
 
+from game.i18n import tutorial
+
 STRINGS: dict[str, str] = {
     # Juego
     "game.title": "El último sereno",
@@ -15,7 +17,7 @@ STRINGS: dict[str, str] = {
     "menu.new_game": "Partida nueva",
     "menu.shop": "Tienda",
     "menu.story": "Historia",
-    # Intro (game/intro.py, canon en docs/historia.md): "\n" corta la línea
+    # Intro (game/story/intro.py, canon en docs/historia.md): "\n" corta la línea
     "intro.1": (
         "Fines del siglo XIX. En el pueblo pegado al cementerio, el sereno enciende "
         "los faroles, canta las horas y cuida el sueño de los vivos."
@@ -79,7 +81,7 @@ STRINGS: dict[str, str] = {
     "card.extra": "Nivel extra",
     "card.extra_capped": "Nivel extra (tope {cap})",
     "card.filler": "Relleno",
-    # Habilidades (game/skill_defs.py): .level es lo que gana por nivel además del daño
+    # Habilidades (game/skills/skill_defs.py): .level es lo que gana por nivel además del daño
     "boss_reward.title": "¡Jefe vencido!",
     "boss_reward.hint": "Elegí una recompensa: clic, 1/2/3 o flechas + Enter · Esc: pausa",
     "boss_reward.hint.touch": "Tocá una recompensa para elegirla",
@@ -107,37 +109,7 @@ STRINGS: dict[str, str] = {
     "welcome.keys.touch": "Tocá sus botones cuando estén cargadas · arrastrá para moverte",
     "welcome.hint": "Enter o clic para seguir",
     "welcome.hint.touch": "Tocá para seguir",
-    # Tutorial (game/tutorial_defs.py): {option} es el nombre del botón de la pausa
-    "tutorial.you": (
-        "Este sos vos. Te movés con las flechas y disparás solo: no hace falta apuntar."
-    ),
-    "tutorial.enemy": (
-        "Este es un enemigo: te hace daño si te toca. Más adelante vas a encontrar "
-        "enemigos que atacan de otras formas."
-    ),
-    "tutorial.gem": "Esto es una gema de experiencia. Aparece cuando matás a un enemigo: agarrala.",
-    "tutorial.xp_bar": "Con cada gema crece tu barra de experiencia.",
-    "tutorial.level": "Cuando se llena, subís de nivel. Acá ves tu nivel.",
-    "tutorial.level_up": "¡Subiste de nivel! Poné pausa con Esc.",
-    "tutorial.open_upgrades": "Entrá en «{option}».",
-    "tutorial.choose_upgrade": "Elegí la mejora que quieras.",
-    "tutorial.coin": (
-        "Esto es una moneda. Con las monedas comprás mejoras permanentes en la tienda."
-    ),
-    "tutorial.coin_pause": "Poné pausa con Esc.",
-    "tutorial.open_shop": "Abrí «{option}».",
-    "tutorial.shop": "Cuando tengas suficientes monedas, vas a poder comprar mejoras acá.",
-    "tutorial.hint": "Enter o Espacio: seguir · S: saltear tutorial",
-    "tutorial.hint_action": "S: saltear tutorial",
-    "tutorial.you.touch": (
-        "Este sos vos. Arrastrá el dedo para moverte; disparás solo: no hace falta apuntar."
-    ),
-    "tutorial.level_up.touch": "¡Subiste de nivel! Tocá el botón de pausa.",
-    "tutorial.coin_pause.touch": "Tocá el botón de pausa.",
-    "tutorial.hint.touch": "Tocá para seguir",
-    "tutorial.hint_action.touch": "Hacelo para seguir",
-    "tutorial.skip": "Saltear tutorial",
-    # Mejoras de nivel (game/upgrade_defs.py)
+    # Mejoras de nivel (game/progression/upgrade_defs.py)
     "upgrade.damage.name": "Llama viva",
     "upgrade.damage.desc": "+{value:.0%} daño",
     "upgrade.fire_rate.name": "Brasas rápidas",
@@ -160,7 +132,7 @@ STRINGS: dict[str, str] = {
     "filler.rest.desc": "Cura {heal} de vida",
     "filler.purse.name": "Bolsa",
     "filler.purse.desc": "+{coins} monedas",
-    # Tienda (game/shop_defs.py)
+    # Tienda (game/progression/shop_defs.py)
     "shop.title": "TIENDA",
     "shop.hint": "1-4 o Enter para comprar · flechas para elegir · T o Esc: menú",
     "shop.hint.touch": "Tocá una mejora para comprarla",
@@ -177,7 +149,7 @@ STRINGS: dict[str, str] = {
     "shop.move_speed.desc": "+{value:.0%} velocidad de movimiento",
     "shop.pickup.name": "Cristal pulido",
     "shop.pickup.desc": "+{value:.0%} radio de recolección",
-    # Jefes (game/boss_defs.py): nombre = título + lugar
+    # Jefes (game/bosses/boss_defs.py): nombre = título + lugar
     "boss.intro": "Nivel {level} · {tier}: {name}",
     "boss.tier.divine": "Divinidad",
     "boss.tier.mega": "Mega jefe",
@@ -208,7 +180,7 @@ STRINGS: dict[str, str] = {
     "boss.place.ossuary": "del osario",
     "boss.place.tombstones": "de las lápidas",
     "boss.place.mausoleum": "del mausoleo",
-    # Recompensas de historia de los jefes (game/chronicle.py, canon en docs/historia.md)
+    # Recompensas de historia de los jefes (game/story/chronicle.py, canon en docs/historia.md)
     "menu.book": "Libro de guardia",
     "menu.record": "Récord: nivel {level}",
     "menu.dawn": "El alba volvió. La ronda sigue",
@@ -293,7 +265,7 @@ STRINGS: dict[str, str] = {
     "blessing.long_vigil.desc": "Recuperás {value:.0f} de vida por segundo",
     "blessing.calling_light.name": "Luz que llama",
     "blessing.calling_light.desc": "+{percent} % de radio para juntar gemas y monedas",
-    # Final (nivel 1000): game/intro.py → FINALE
+    # Final (nivel 1000): game/story/intro.py → FINALE
     "finale.1": "Las dos mitades del corazón laten juntas en tus manos.\nLa necrópolis calla.",
     "finale.2": "Por una grieta del cielo entra una luz gris, después rosa.\nEl alba vuelve.",
     "finale.3": (
@@ -304,4 +276,5 @@ STRINGS: dict[str, str] = {
         "Pero la niebla no olvida.\nMientras quede un muerto en pie, el sereno sigue su ronda."
     ),
     "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
+    **tutorial.STRINGS_ES,
 }

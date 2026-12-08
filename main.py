@@ -10,7 +10,7 @@ import logging
 
 import pygame  # noqa: F401  # requerido por pygbag, ver docstring
 
-from game.app import run
+from game.core.app import run
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 

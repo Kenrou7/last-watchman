@@ -4,13 +4,13 @@ import random
 
 import pytest
 
-from game.enemy import Enemy
-from game.enemy_defs import ENEMY_DEFS, EnemyDef
-from game.game_level import GameLevel
-from game.loot import Coin, drop_gems, roll_coins, scatter_coins
-from game.render_menus import summary_lines
-from game.state import GameState
-from game.wave_defs import BOSS_EVERY
+from game.core.state import GameState
+from game.entities.enemy import Enemy
+from game.entities.enemy_defs import ENEMY_DEFS, EnemyDef
+from game.entities.loot import Coin, drop_gems, roll_coins, scatter_coins
+from game.render.menus import summary_lines
+from game.world.game_level import GameLevel
+from game.world.wave_defs import BOSS_EVERY
 
 # --- Probabilidades ---------------------------------------------------------------
 

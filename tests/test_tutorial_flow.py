@@ -5,17 +5,18 @@ import json
 import pygame
 import pytest
 
-from game import config
-from game.controls import handle_event
-from game.loot import Coin
-from game.menu import MenuOption, PauseOption, Screen
-from game.save import MemoryStorage, SaveStore
-from game.spawner import build_enemy
-from game.state import GameState
-from game.touch import pause_button_rect, tutorial_skip_rect
-from game.tutorial import TutorialProgress
-from game.tutorial_defs import ENEMY_NEAR_DISTANCE
-from game.xp import Gem
+from game.core import config
+from game.core.save import SaveStore
+from game.core.state import GameState
+from game.core.storage import MemoryStorage
+from game.entities.loot import Coin
+from game.progression.xp import Gem
+from game.tutorial.tutorial import TutorialProgress
+from game.tutorial.tutorial_defs import ENEMY_NEAR_DISTANCE
+from game.ui.controls import handle_event
+from game.ui.menu import MenuOption, PauseOption, Screen
+from game.ui.touch import pause_button_rect, tutorial_skip_rect
+from game.world.spawner import build_enemy
 
 DT = 1 / 60
 
