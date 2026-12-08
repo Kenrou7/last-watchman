@@ -11,7 +11,7 @@ test = "pytest"
 build = "pygbag --build ."
 
 [review]
-limit_work = 4
+limit_work = 1  # temporal (pedido de Dani, 2026-12-07): una sola carta de feat/bug en revisión; antes 4
 limit_idle = 5
 
 [release]
