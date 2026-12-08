@@ -21,6 +21,7 @@ from game.ui.input import (
 from game.ui.menu import Screen
 from game.ui.scene_input import SCENE_INPUT
 from game.ui.touch import finger_pos, pause_button_rect, skill_button_at
+from game.ui.tutorial_input import handle_tutorial_event, tutorial_tap
 
 __all__ = ["ALL_MOUSE_EVENTS", "FINGER_EVENTS", "handle_event"]
 
@@ -37,7 +38,7 @@ def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if is_key(event, MUTE_KEYS):
         state.toggle_mute()
         return
-    if _handle_debug(state, event):
+    if _handle_debug(state, event) or handle_tutorial_event(state, event):
         return
     SCENE_INPUT.get(state.screen)(state, event)
 
@@ -76,6 +77,8 @@ def _handle_finger(state: GameState, event: pygame.event.Event) -> None:
         touch.move_stick(event.finger_id, pos)
     elif event.type == pygame.FINGERUP:
         touch.release(event.finger_id)
+    elif tutorial_tap(state, pos):
+        return
     elif (
         state.screen is Screen.PLAYING
         and not state.welcoming

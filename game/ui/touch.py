@@ -108,6 +108,13 @@ def pause_button_rect(w: int) -> pygame.Rect:
     return pygame.Rect(w - 12 - size, ui_config.TOUCH_PAUSE_TOP, size, size)
 
 
+def tutorial_skip_rect(h: int) -> pygame.Rect:
+    """Botón "Saltear tutorial": abajo a la izquierda, lejos de las habilidades y la pausa."""
+    w, bh = ui_config.TOUCH_TUTORIAL_SKIP_SIZE
+    m = ui_config.TOUCH_TUTORIAL_SKIP_MARGIN
+    return pygame.Rect(m, h - m - bh, w, bh)
+
+
 def hint(touch: TouchControls, key: str, **values: object) -> str:
     """Ayuda en pantalla: en modo táctil, la versión que habla de tocar y no de teclas."""
     return t(f"{key}.touch" if touch.active else key, **values)

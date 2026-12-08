@@ -1,6 +1,6 @@
 """Opciones del menú de inicio: continuar, jugar, tienda, historia e idioma.
 
-El libro de guardia se registra aparte (book.py): solo aparece con alguna página.
+El libro de guardia (book.py) y "Repetir tutorial" (tutorial.py) se registran aparte.
 """
 
 from game.core.state import GameState

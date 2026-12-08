@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast
 
 from game.core.state_base import StateBase
 from game.story.intro import Intro
+from game.tutorial.tutorial_defs import Action
 from game.ui.menu import Screen, Selection
 from game.ui.menu_items import MAIN_MENU
 
@@ -79,6 +80,7 @@ class ScreenMixin(StateBase):
             self.screen = Screen.SHOP
             self.shop_in_run = True
             self.shop.reset()
+            self._tutorial_action(Action.OPEN_SHOP)
 
     def close_shop(self) -> None:
         """Salir de la tienda: a la pausa si se abrió en partida, si no al menú."""
@@ -101,6 +103,8 @@ class ScreenMixin(StateBase):
         if self.screen is Screen.PLAYING and not (self.choosing or self.welcoming or self.reading):
             self.paused = not self.paused
             self.pause_menu.reset()
+            if self.paused:
+                self._tutorial_action(Action.PAUSE)
 
     def abandon_run(self) -> None:
         """Volver al menú a mitad de partida: las monedas juntadas se guardan igual."""

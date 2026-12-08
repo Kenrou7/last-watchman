@@ -25,8 +25,8 @@ MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 52
 MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
-MAIN_MENU_BUTTON_H = 44  # más bajos que los de la pausa: entran 6 (con el libro)
-MAIN_MENU_BUTTON_GAP = 10
+MAIN_MENU_BUTTON_H = 38  # más bajos que los de la pausa: entran 7 (con libro y tutorial)
+MAIN_MENU_BUTTON_GAP = 6
 MAIN_MENU_BOTTOM_MARGIN = 135  # px del último botón al borde (entran las ayudas)
 SKILL_ICON = 44  # px del ícono de cada habilidad en el HUD
 
@@ -39,6 +39,8 @@ TOUCH_SKILL_MARGIN = 100  # del borde al centro del botón principal
 TOUCH_SKILL_SPREAD = 150  # del botón principal a los demás, en arco
 TOUCH_PAUSE_SIZE = 64
 TOUCH_PAUSE_TOP = 70  # debajo del nivel de jugador y el reloj
+TOUCH_TUTORIAL_SKIP_SIZE = (220, 56)  # botón "Saltear tutorial", abajo a la izquierda
+TOUCH_TUTORIAL_SKIP_MARGIN = 24
 TOUCH_MOUSE_GRACE = 0.8  # s después de un toque en que se ignoran los clics del navegador
 GAME_OVER_TAP_GRACE = 1.0  # s de "Caíste" antes de que tocar siga la partida
 SHOP_BACK_BUTTON = (220, 50)  # botón "Volver" de la tienda (ancho, alto)

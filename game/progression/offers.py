@@ -8,6 +8,7 @@ from game.core.state_base import StateBase
 from game.progression.blessings import Blessings
 from game.progression.level_up import LevelUpChoices
 from game.skills.reward import SkillReward
+from game.tutorial.tutorial_defs import Action
 
 
 class OffersMixin(StateBase):
@@ -43,6 +44,8 @@ class OffersMixin(StateBase):
         self.picking = True
         self._next_offer()
         self.picking = self.choosing
+        if self.picking:
+            self._tutorial_action(Action.OPEN_UPGRADES)
 
     def close_pending(self) -> None:
         """Vuelve a la pausa; lo que falta elegir queda pendiente (y la oferta, sorteada)."""
@@ -65,6 +68,7 @@ class OffersMixin(StateBase):
             self.blessings.choose(index, self.player, self.upgrades.mods)
         else:
             self.run_coins += self.upgrades.choose(index, self.player)
+        self._tutorial_action(Action.CHOOSE_UPGRADE)
         if self.picking:  # sigue con la próxima pendiente; sin ninguna, vuelve a la pausa
             self._next_offer()
             self.picking = self.choosing

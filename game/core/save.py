@@ -8,8 +8,9 @@ un archivo JSON en desktop y uno en memoria para los tests. El JSON lleva
 Además del perfil (monedas y tienda) lleva, opcionales, el punto de guardado y
 el progreso del jugador (game/progression/progress.py), el volumen de la música
 (game/audio/settings.py), el idioma elegido (game/i18n), si ya se vio la
-intro (game/story/intro.py) y la historia (game/story/chronicle.py): páginas del libro de
-guardia ya leídas, récord de nivel y si el juego se completó.
+intro (game/story/intro.py), la historia (game/story/chronicle.py): páginas del libro de
+guardia ya leídas, récord de nivel y si el juego se completó, y lo visto del
+tutorial (game/tutorial/tutorial.py).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
 se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
@@ -30,6 +31,7 @@ from game.core.save_migrations import SAVE_VERSION, CorruptSave, migrate
 from game.core.storage import FileStorage, LocalStorage, Storage
 from game.i18n import LANGUAGES
 from game.progression.progress import Checkpoint, RunProgress
+from game.tutorial.tutorial import TutorialProgress
 from game.world.wave_defs import BOSS_EVERY
 
 log = logging.getLogger(__name__)
@@ -47,6 +49,7 @@ class SaveData:
     book: tuple[int, ...] = ()  # niveles de jefe cuya página del libro ya se leyó
     best_level: int = 1  # récord: el nivel de juego más alto alcanzado
     completed: bool = False  # se vio el final (nivel 1000): vuelve el alba
+    tutorial: TutorialProgress = field(default_factory=TutorialProgress)
     version: int = SAVE_VERSION
 
     def clear_run(self) -> None:
@@ -103,6 +106,13 @@ def _language(raw: object) -> str | None:
     return None
 
 
+def _tutorial(raw: dict[str, Any]) -> TutorialProgress:
+    seen = raw.get("seen")
+    if not isinstance(seen, list):
+        raise TypeError("seen tiene que ser una lista")
+    return TutorialProgress(**{**raw, "seen": tuple(seen)})
+
+
 def _flag(raw: object, name: str) -> bool:
     """Un booleano opcional; si está corrupto vale False (y se loguea)."""
     if isinstance(raw, bool):
@@ -154,11 +164,12 @@ def parse(text: str) -> SaveData:
         book=_book(raw.get("book")),
         best_level=_best_level(raw.get("best_level")),
         completed=_flag(raw.get("completed"), "completed"),
+        tutorial=_optional(raw.get("tutorial"), _tutorial, "Tutorial") or TutorialProgress(),
     )
 
 
 def dump(data: SaveData) -> str:
-    cp, pr, audio = data.checkpoint, data.progress, data.audio
+    cp, pr, audio, tut = data.checkpoint, data.progress, data.audio, data.tutorial
     return json.dumps(
         {
             "version": data.version,
@@ -171,6 +182,7 @@ def dump(data: SaveData) -> str:
             "book": list(data.book),
             "best_level": data.best_level,
             "completed": data.completed,
+            "tutorial": {"seen": list(tut.seen), "skipped": tut.skipped},
             "progress": None
             if pr is None
             else {

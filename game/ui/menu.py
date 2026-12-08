@@ -26,6 +26,7 @@ class MenuOption(Enum):
     SHOP = auto()
     STORY = auto()  # vuelve a mostrar la intro
     BOOK = auto()  # libro de guardia: solo si ya se leyó alguna página
+    TUTORIAL = auto()  # "Repetir tutorial": lo vuelve a mostrar desde el principio
     LANGUAGE = auto()  # pasa al idioma siguiente y lo guarda
 
 
