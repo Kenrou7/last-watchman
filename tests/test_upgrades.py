@@ -146,6 +146,16 @@ def test_all_capped_level_up_shows_fillers_and_they_work():
     assert not choices.choosing
 
 
+def test_closed_offer_is_kept_instead_of_rerolled():
+    choices = LevelUpChoices(random.Random(0), UPGRADE_DEFS)
+    choices.queue(2)
+    choices.queue(3)
+    choices.next_offer()
+    first, pending = choices.offer, choices.pending
+    choices.next_offer()
+    assert choices.offer is first and choices.pending == pending
+
+
 def test_choosing_a_coin_filler_adds_run_coins():
     s = state_choosing()
     s.upgrades.offer = ["purse"]
