@@ -92,3 +92,15 @@ def test_children_are_dropped_when_the_horde_is_full():
     h.enemies.append(parent)  # uno más que el tope: al morir deja un solo lugar
     h.reap(5, 5, SCALING)
     assert len(h.enemies) == entity_config.MAX_ENEMIES
+
+
+# --- Aparición ----------------------------------------------------------------------
+
+
+def test_a_spawn_without_room_does_not_use_up_the_level_wave():
+    h = horde()
+    fill(h, entity_config.MAX_ENEMIES)
+    level = GameLevel(1)
+    h.update_spawns(10.0, level, lambda r: (100.0, 100.0))
+    assert level.spawned == 0  # el que no entró sigue pendiente para el nivel
+    assert len(h.enemies) == entity_config.MAX_ENEMIES
