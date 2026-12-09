@@ -8,6 +8,7 @@ from game.progression.shop import can_buy, level_of, next_cost
 from game.progression.shop_defs import SHOP_DEFS
 from game.render import palette as pal
 from game.render.menus import draw_panel
+from game.ui import ui_config
 from game.ui.layout import shop_back_rect, shop_row_rects
 from game.ui.numbers import compact
 from game.ui.touch import hint
@@ -40,7 +41,7 @@ def draw_shop(
         top, bottom = shop_row_lines(state, item_id)
         for text, y in ((f"[{i + 1}] {top}", rect.y + 12), (bottom, rect.y + 40)):
             surf = font.render(text, True, color)
-            screen.blit(surf, (rect.x + 18, y))
+            screen.blit(surf, (rect.x + ui_config.SHOP_ROW_PADDING, y))
 
     back = shop_back_rect(w, h, len(shop.items))
     draw_panel(screen, back, False, pal.PANEL)

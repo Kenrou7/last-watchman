@@ -12,8 +12,8 @@ from game.core.state import GameState
 from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
 from game.i18n import t
-from game.render.intro import wrap_lines
 from game.render.menus import menu_labels
+from game.render.text import wrap_lines
 from game.story.intro import INTRO, Intro, IntroDef
 from game.ui.controls import handle_event
 from game.ui.layout import main_menu_rects
