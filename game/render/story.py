@@ -110,10 +110,10 @@ class StoryRenderer:
         label = self.font.render(t("book.page_title", level=level), True, pal.TEXT_DIM)
         screen.blit(label, label.get_rect(topright=(panel.right, panel.bottom + 50)))
 
-    def draw_lanterns(self, screen: pygame.Surface, lit: int, top: int) -> None:
-        """La fila de grandes faroles, centrada: encendidos a la izquierda."""
+    def draw_lanterns(self, screen: pygame.Surface, lit: int, top: int) -> pygame.Rect:
+        """La fila de grandes faroles, centrada: encendidos a la izquierda. Devuelve su rect."""
         total = STORY.lantern_count
         step = LANTERN_ICON + LANTERN_GAP
         left = (screen.get_width() - total * step + LANTERN_GAP) // 2
-        for i in range(total):
-            screen.blit(self._icons[i < lit], (left + i * step, top))
+        rects = [screen.blit(self._icons[i < lit], (left + i * step, top)) for i in range(total)]
+        return rects[0].unionall(rects[1:])

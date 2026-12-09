@@ -34,7 +34,15 @@ MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
 MAIN_MENU_BUTTON_H = 38  # más bajos que los de la pausa: entran 7 (con libro y tutorial)
 MAIN_MENU_BUTTON_GAP = 6
-MAIN_MENU_BOTTOM_MARGIN = 135  # px del último botón al borde (entran las ayudas)
+# Debajo de los botones, las dos líneas de ayuda (px entre centros); el margen de abajo
+# del menú sale de acá, así sobra lugar arriba para el sereno con 7 botones.
+MAIN_MENU_HINT_GAP = 32  # del último botón al centro de la primera ayuda
+MAIN_MENU_HINT_LINE = 30  # entre las dos ayudas
+MAIN_MENU_BOTTOM_AIR = 28  # de la última ayuda (centro) al borde de abajo
+# Arriba de los botones (px hacia arriba desde el primero, a cada centro)
+MAIN_MENU_COINS_GAP = 30
+MAIN_MENU_SUBTITLE_GAP = 56
+MAIN_MENU_TITLE_GAP = 106  # el sereno se apoya arriba del título
 SKILL_ICON = 44  # px del ícono de cada habilidad en el HUD
 
 # Celular: controles táctiles (game/ui/touch.py). Medidas en px de la pantalla lógica (1280x720).
