@@ -16,6 +16,8 @@ MAP_WIDTH = 4000
 MAP_HEIGHT = 4000
 
 FONT_SIZE = 28
+MID_FONT_SIZE = 40  # títulos de tarjetas, botones de menú y carteles chicos
+BIG_FONT_SIZE = 96  # títulos de pantalla
 
 # Guardado (game/core/save.py)
 SAVE_KEY = "survivor_save_v1"  # clave de localStorage en el navegador

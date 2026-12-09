@@ -3,9 +3,15 @@
 Medidas en px de la pantalla lógica (1280x720).
 """
 
-UPGRADE_CARD_W = 300
-UPGRADE_CARD_H = 180
-UPGRADE_CARD_GAP = 40
+# Tarjetas de elección (mejoras, jefe, bendiciones, habilidades): 3 = 1140 px en 1280
+UPGRADE_CARD_W = 360
+UPGRADE_CARD_H = 210
+UPGRADE_CARD_GAP = 30
+UPGRADE_CARD_PADDING = 16  # px libres a cada lado del texto (ancho útil: W - 2 * padding)
+UPGRADE_CARD_DESC_LINES = 2  # líneas de la descripción: si un texto pide más, se acorta en i18n
+UPGRADE_CARD_TOP = 16  # px del borde de arriba al "[N]"
+UPGRADE_CARD_LINE_GAP = 10  # px entre el número, el título, la descripción y el nivel
+UPGRADE_CARD_DESC_GAP = 4  # px entre las líneas de la descripción
 
 # Jefe
 BOSS_BAR_W = 600
@@ -19,6 +25,7 @@ LEVEL_BAR_H = 6
 SHOP_ROW_W = 640
 SHOP_ROW_H = 70
 SHOP_ROW_GAP = 12
+SHOP_ROW_PADDING = 18  # px entre el borde de la fila y el texto
 
 # Menú de inicio y pausa
 MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
