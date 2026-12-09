@@ -218,3 +218,14 @@ def test_on_touch_action_cards_wait_for_the_pause_button():
     assert s.paused and step_id(s) == "open_upgrades"
     tap(s, tutorial_skip_rect(config.SCREEN_HEIGHT).center)
     assert s.tutorial_step is None and s.paused
+
+
+def test_skip_and_advance_without_a_card_on_screen_do_nothing():
+    storage = MemoryStorage()
+    s = state(storage)
+    s.show_menu()  # en el menú no se ve "Este sos vos"
+    assert s.tutorial_step is None
+    s.skip_tutorial()
+    s.advance_tutorial()
+    assert s.tutorial.progress == TutorialProgress()
+    assert storage.text is None  # no se guardó nada
