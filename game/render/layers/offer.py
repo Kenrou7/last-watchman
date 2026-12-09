@@ -26,20 +26,10 @@ def draw_upgrade_choice(r: Renderer, screen: pygame.Surface, state: GameState) -
     hint_surf = r.font.render(hint_text, True, pal.TEXT)
     screen.blit(hint_surf, hint_surf.get_rect(center=(w // 2, h // 2 - 95)))
 
-    for i, (uid, rect) in enumerate(zip(offer, upgrade_card_rects(w, h, len(offer)), strict=True)):
-        card = choices.card(uid)
+    surfaces = r.offer_cards.surfaces([choices.card(uid) for uid in offer])
+    for i, rect in enumerate(upgrade_card_rects(w, h, len(offer))):
         draw_panel(screen, rect, i == choices.selected)
-        lines = [
-            (r.font, f"[{i + 1}]"),
-            (r.mid_font, card.title),
-            (r.font, card.description),
-            (r.font, card.level),
-        ]
-        y = rect.y + 22
-        for font, text in lines:
-            surf = font.render(text, True, pal.TEXT)
-            screen.blit(surf, surf.get_rect(midtop=(rect.centerx, y)))
-            y += surf.get_height() + 14
+        screen.blit(surfaces[i], rect)
 
 
 def offer_texts(state: GameState) -> tuple[str, str]:

@@ -92,13 +92,13 @@ STRINGS: dict[str, str] = {
     "skill.level_short": "Lv {level}",
     "skill.card.level": "Lv {level} to {next} · +{gain} % damage",
     "skill.coil.name": "Shock Coil",
-    "skill.coil.desc": "The flame runs down the copper: chain lightning that stuns",
+    "skill.coil.desc": "Chain lightning that stuns",
     "skill.coil.level": "jumps to {targets:.0f} more enemy",
     "skill.mortar.name": "Oil Mortar",
-    "skill.mortar.desc": "Noon in a flask: it bursts in the crowd and leaves fire",
+    "skill.mortar.desc": "Bursts in the crowd and leaves fire",
     "skill.mortar.level": "+{blast_radius:.0f} px blast, +{fire_radius:.0f} fire",
     "skill.bell.name": "Watchman's Bell",
-    "skill.bell.desc": "The toll makes the dead tremble and shoves them back",
+    "skill.bell.desc": "A wave that shoves back those around you",
     "skill.bell.level": "+{knockback:.0f} push, +{radius:.0f} px wave",
     "welcome.title": "The watchman remembers his battles",
     "welcome.no_bosses": "No bosses beaten yet: you start with one skill",
@@ -266,7 +266,7 @@ STRINGS: dict[str, str] = {
     "blessing.long_vigil.name": "Long Vigil",
     "blessing.long_vigil.desc": "Recover {value:.0f} health per second",
     "blessing.calling_light.name": "The Calling Light",
-    "blessing.calling_light.desc": "+{percent}% radius to gather gems and coins",
+    "blessing.calling_light.desc": "+{percent}% pickup radius",
     # Ending (level 1000): game/story/intro.py → FINALE
     "finale.1": (
         "Both halves of the heart beat together in your hands.\nThe necropolis falls silent."

@@ -4,12 +4,11 @@ El texto de cada cuadro se arma una vez por idioma y se guarda; por frame solo
 se le cambia la opacidad y se blitea.
 """
 
-from collections.abc import Callable
-
 import pygame
 
 from game.i18n import language, t
 from game.render import palette as pal
+from game.render.text import wrap_text
 from game.story.intro import Intro
 
 TEXT_MARGIN = 160  # px libres a cada lado del texto
@@ -17,30 +16,11 @@ LINE_GAP = 12  # px entre líneas
 HINT_BOTTOM = 40  # px del aviso "cualquier tecla" al borde de abajo
 
 
-def wrap_lines(text: str, max_width: int, measure: Callable[[str], int]) -> list[str]:
-    """Corta el texto en líneas que entren en `max_width` (según `measure`).
-
-    "\\n" fuerza un corte. Una palabra sola más ancha que el máximo va en su línea.
-    """
-    lines: list[str] = []
-    for paragraph in text.split("\n"):
-        line = ""
-        for word in paragraph.split():
-            candidate = f"{line} {word}" if line else word
-            if line and measure(candidate) > max_width:
-                lines.append(line)
-                line = word
-            else:
-                line = candidate
-        lines.append(line)
-    return lines
-
-
 def text_block(
     font: pygame.font.Font, text: str, width: int, color: pal.Color = pal.TEXT
 ) -> pygame.Surface:
     """El texto cortado en líneas de hasta `width` px, centradas, en una superficie con alfa."""
-    lines = wrap_lines(text, width, lambda s: font.size(s)[0])
+    lines = wrap_text(font, text, width)
     rendered = [font.render(line, True, color) for line in lines]
     height = sum(r.get_height() for r in rendered) + LINE_GAP * (len(rendered) - 1)
     surf = pygame.Surface((width, height), pygame.SRCALPHA)
