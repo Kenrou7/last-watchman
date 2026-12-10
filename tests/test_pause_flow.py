@@ -194,3 +194,11 @@ def test_dying_after_the_pause_shop_does_not_bank_coins_twice():
     s.run_coins = 3
     die(s)
     assert s.total_coins == 8 and s.summary()["coins"] == 8
+
+
+def test_shop_from_the_pause_needs_the_pause():
+    s = state()
+    s.run_coins = 4
+    s.open_run_shop()  # jugando sin pausa: no abre ni deposita
+    assert s.screen is Screen.PLAYING and not s.shop_in_run
+    assert s.run_coins == 4 and s.total_coins == 0

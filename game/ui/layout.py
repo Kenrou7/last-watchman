@@ -43,8 +43,15 @@ def main_menu_rects(screen_w: int, screen_h: int, n: int) -> list[pygame.Rect]:
         ui_config.MAIN_MENU_BUTTON_GAP,
     )
     left = (screen_w - w) // 2
-    top = screen_h - ui_config.MAIN_MENU_BOTTOM_MARGIN - n * h - (n - 1) * gap
+    hints = ui_config.MAIN_MENU_HINT_GAP + ui_config.MAIN_MENU_HINT_LINE
+    top = screen_h - hints - ui_config.MAIN_MENU_BOTTOM_AIR - n * h - (n - 1) * gap
     return [pygame.Rect(left, top + i * (h + gap), w, h) for i in range(n)]
+
+
+def main_menu_hint_ys(buttons_bottom: int) -> tuple[int, int]:
+    """Centro vertical de las dos líneas de ayuda debajo de los botones del menú de inicio."""
+    first = buttons_bottom + ui_config.MAIN_MENU_HINT_GAP
+    return first, first + ui_config.MAIN_MENU_HINT_LINE
 
 
 def shop_back_rect(screen_w: int, screen_h: int, n: int) -> pygame.Rect:

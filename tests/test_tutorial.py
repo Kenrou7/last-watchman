@@ -173,3 +173,9 @@ def test_corrupt_tutorial_is_dropped_and_the_profile_kept(tutorial):
     raw["tutorial"] = tutorial
     data = SaveStore(MemoryStorage(json.dumps(raw))).load()
     assert data.tutorial == TutorialProgress() and data.coins == 7
+
+
+@pytest.mark.parametrize("bad", [{"seen": ("you", 3)}, {"skipped": "yes"}, {"skipped": 1}])
+def test_tutorial_progress_rejects_wrong_types(bad):
+    with pytest.raises(TypeError):
+        TutorialProgress(**bad)

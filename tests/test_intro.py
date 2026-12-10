@@ -6,7 +6,6 @@ import pygame
 import pytest
 
 from game import i18n
-from game.core import config
 from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
 from game.core.storage import MemoryStorage
@@ -16,7 +15,6 @@ from game.render.menus import menu_labels
 from game.render.text import wrap_lines
 from game.story.intro import INTRO, Intro, IntroDef
 from game.ui.controls import handle_event
-from game.ui.layout import main_menu_rects
 from game.ui.menu import MenuOption, Screen
 
 SPEC = IntroDef(frames=("intro.1", "intro.2"), hold=2.0, fade=0.5)  # 3 s por cuadro
@@ -195,10 +193,3 @@ def test_wrap_lines_breaks_on_newline():
 
 def test_wrap_lines_long_word_goes_alone():
     assert wrap_lines("a palabrísima b", 4, measure) == ["a", "palabrísima", "b"]
-
-
-def test_main_menu_with_every_button_leaves_room_for_hero_and_hints():
-    rects = main_menu_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(MenuOption))
-    hero_and_title = 115 + 66 + 120  # sereno del menú, título y su separación
-    assert rects[0].top >= hero_and_title - 66 // 2
-    assert rects[-1].bottom + 80 + 20 <= config.SCREEN_HEIGHT  # dos líneas de ayuda

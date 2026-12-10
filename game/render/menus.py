@@ -11,7 +11,8 @@ from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
 from game.render.hud import format_time
-from game.ui.layout import main_menu_rects, menu_button_rects
+from game.ui import ui_config
+from game.ui.layout import main_menu_hint_ys, main_menu_rects, menu_button_rects
 from game.ui.menu import Selection
 from game.ui.menu_items import CONFIRM_MENU, MAIN_MENU, PAUSE_MENU
 from game.ui.numbers import compact
@@ -55,8 +56,12 @@ def summary_lines(state: GameState) -> list[str]:
     ]
 
 
-def _blit_center(screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]) -> None:
-    screen.blit(surf, surf.get_rect(center=center))
+def _blit_center(
+    screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]
+) -> pygame.Rect:
+    rect = surf.get_rect(center=center)
+    screen.blit(surf, rect)
+    return rect
 
 
 def _text(font: pygame.font.Font, text: str) -> pygame.Surface:
@@ -95,28 +100,47 @@ def _draw_buttons(
     return rects[0].unionall(rects[1:])
 
 
+@dataclass(frozen=True)
+class MainMenuRects:
+    """Dónde quedó cada parte del menú de inicio (para verificar que todo entra)."""
+
+    hero: pygame.Rect
+    title: pygame.Rect
+    subtitle: pygame.Rect
+    coins: pygame.Rect
+    buttons: pygame.Rect
+    hints: tuple[pygame.Rect, ...]  # de arriba abajo
+
+    def all(self) -> list[pygame.Rect]:
+        return [self.hero, self.title, self.subtitle, self.coins, self.buttons, *self.hints]
+
+
 def draw_main_menu(
     screen: pygame.Surface, state: GameState, fonts: Fonts, hero: pygame.Surface
-) -> None:
-    """Menú de inicio: el sereno, el título, las monedas y los botones."""
+) -> MainMenuRects:
+    """Menú de inicio: el sereno, el título, las monedas, los botones y las ayudas.
+
+    Todo se ubica a partir de los botones, anclados abajo (game/ui/layout.py).
+    """
     cx = screen.get_width() // 2
     labels = menu_labels(state)
     buttons = _draw_buttons(screen, state.main_menu, labels, fonts, main_menu_rects)
     title = fonts.big.render(t("game.title"), True, pal.ACCENT)
-    title_y = buttons.top - 106  # arriba queda lugar para la fila de grandes faroles
-    _blit_center(screen, title, (cx, title_y))
-    _blit_center(screen, hero, (cx, title_y - title.get_height() // 2 - hero.get_height() // 2))
+    title_rect = _blit_center(screen, title, (cx, buttons.top - ui_config.MAIN_MENU_TITLE_GAP))
+    hero_rect = hero.get_rect(midbottom=(cx, title_rect.top))
+    screen.blit(hero, hero_rect)
     subtitle_key = "menu.dawn" if state.profile.completed else "game.subtitle"
     subtitle = fonts.small.render(t(subtitle_key), True, pal.TEXT_DIM)
-    _blit_center(screen, subtitle, (cx, title_y + 50))
+    subtitle_y = buttons.top - ui_config.MAIN_MENU_SUBTITLE_GAP
+    subtitle_rect = _blit_center(screen, subtitle, (cx, subtitle_y))
     coins = fonts.small.render(menu_status(state), True, pal.GOLD)
-    _blit_center(screen, coins, (cx, buttons.top - 30))
-    _blit_center(
-        screen, _text(fonts.small, hint(state.touch, "menu.hint")), (cx, buttons.bottom + 40)
+    coins_rect = _blit_center(screen, coins, (cx, buttons.top - ui_config.MAIN_MENU_COINS_GAP))
+    hint_keys = ("menu.hint", "game.controls")
+    hints = tuple(
+        _blit_center(screen, _text(fonts.small, hint(state.touch, key)), (cx, y))
+        for key, y in zip(hint_keys, main_menu_hint_ys(buttons.bottom), strict=True)
     )
-    _blit_center(
-        screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
-    )
+    return MainMenuRects(hero_rect, title_rect, subtitle_rect, coins_rect, buttons, hints)
 
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
