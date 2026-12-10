@@ -187,6 +187,13 @@ def test_portrait_pauses_and_releases_the_stick():
     assert s.paused and not s.touch.portrait  # sigue en pausa hasta que el jugador vuelva
 
 
+def test_portrait_outside_a_run_does_not_pause():
+    s = GameState(seed=0)
+    s.show_menu()
+    s.set_portrait(True)
+    assert s.touch.portrait and not s.paused
+
+
 @pytest.mark.parametrize("lang", ["es", "en"])
 def test_touch_hints_exist_and_differ(lang):
     set_language(lang)
