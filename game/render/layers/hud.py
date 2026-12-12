@@ -20,7 +20,7 @@ def draw_hurt(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
 
 
 def draw_status(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
-    draw_hud(screen, state, r.font, r.sprites.coin(entity_config.COIN_RADIUS).image)
+    draw_hud(screen, state, r.hud_text, r.sprites.coin(entity_config.COIN_RADIUS).image)
 
 
 def draw_notices(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
