@@ -51,6 +51,9 @@ Todos los colores viven en `game/render/palette.py`. Ningún otro módulo define
 - **Daño al jugador:** rojo sangre (`HURT_VIGNETTE`), solo en la viñeta del borde. No se confunde con el magenta de los ataques enemigos.
 - **Subir de nivel:** cian de las almas (`LEVEL_UP_RING`, `LEVEL_UP_TEXT`): el nivel lo llenan las gemas.
 - **Interfaz:** texto hueso cálido (`TEXT`), paneles de piedra oscura (`PANEL`), selección y título en ámbar (`ACCENT`).
+  - Texto secundario en `TEXT_DIM`; el costo que no alcanza en la tienda, en `TEXT_LOCKED` (rojo apagado).
+  - Los textos del HUD y del menú de inicio van con contorno oscuro (`render/outline.py`, `outlined`), armados una vez por slot y vueltos a renderizar solo cuando cambia el texto.
+  - Contraste mínimo 4.5:1 (WCAG AA) de cada color de texto sobre sus fondos; lo verifica `tests/test_contrast.py`.
 
 ## Siluetas
 

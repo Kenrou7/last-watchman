@@ -15,7 +15,7 @@ def _backdrop(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
 
 def draw_menu(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
     _backdrop(r, screen, state)
-    draw_main_menu(screen, state, r.fonts, r.hero)
+    draw_main_menu(screen, state, r.fonts, r.hero, r.menu_text)
     r.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
 
 

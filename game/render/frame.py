@@ -22,6 +22,7 @@ from game.render.intro import IntroRenderer
 from game.render.level_up import LevelUpRenderer
 from game.render.menus import Fonts
 from game.render.offer_cards import OfferCardRenderer
+from game.render.outline import OutlinedTextCache
 from game.render.registries import SCENE_DRAW
 from game.render.scene import visible_tiles
 from game.render.skills import SkillFxRenderer
@@ -47,6 +48,8 @@ class Renderer:
         self.big_font = pygame.font.Font(None, config.BIG_FONT_SIZE)
         self.mid_font = pygame.font.Font(None, config.MID_FONT_SIZE)
         self.fonts = Fonts(self.font, self.mid_font, self.big_font)
+        self.hud_text = OutlinedTextCache(self.font)  # textos del HUD, armados solo al cambiar
+        self.menu_text = OutlinedTextCache(self.font)  # subtítulo y monedas del menú
         self.overlay = _overlay(size, pal.OVERLAY)
         self.choice_overlay = _overlay(size, pal.CHOICE_OVERLAY)
         self.sprites = SpriteBank()

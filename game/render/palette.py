@@ -104,7 +104,8 @@ OIL_ICON: Color = (255, 132, 36)
 
 # Interfaz
 TEXT: Color = (232, 226, 210)  # hueso cálido
-TEXT_DIM: Color = (130, 128, 140)
+TEXT_DIM: Color = (160, 157, 168)  # texto secundario: >= 4.5:1 sobre paneles y suelo
+TEXT_LOCKED: Color = (222, 128, 112)  # costo que no alcanza: rojo apagado, >= 4.5:1 sobre PANEL
 ACCENT: Color = LAMP_GLOW  # selección, título
 PANEL: Color = (38, 36, 50)  # piedra oscura de botones y cartas
 PANEL_EDGE: Color = (74, 70, 90)
