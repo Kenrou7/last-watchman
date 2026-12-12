@@ -8,6 +8,7 @@ from game.bosses.gen import tier_for_level
 from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
+from game.render.outline import OutlinedTextCache
 from game.ui import ui_config
 from game.world.game_level import GameLevel
 
@@ -50,65 +51,77 @@ def draw_bar(  # noqa: PLR0913, PLR0917 - rectángulo, proporción y colores de 
 
 
 def draw_hud(
-    screen: pygame.Surface, state: GameState, font: pygame.font.Font, coin_icon: pygame.Surface
+    screen: pygame.Surface,
+    state: GameState,
+    texts_cache: OutlinedTextCache,
+    coin_icon: pygame.Surface,
 ) -> None:
+    """Todos los textos van con contorno y del caché: se dibujan sobre el mundo."""
     texts = hud_texts(state)
     w = screen.get_width()
     # Barra de XP a lo ancho, arriba de todo
     xp = state.experience
     draw_bar(screen, pygame.Rect(0, 0, w, 8), xp.progress, pal.XP_BAR_BG, pal.XP_BAR_FG)
-    lvl = font.render(texts["level"], True, pal.TEXT)
-    screen.blit(lvl, lvl.get_rect(topright=(w - 12, 14)))
-    timer = font.render(texts["time"], True, pal.TEXT_DIM)  # solo estadística
-    screen.blit(timer, timer.get_rect(topright=(w - 12, lvl.get_rect().height + 18)))
-    _draw_game_level(screen, state.game_level, texts["game_level"], font)
+    lvl = texts_cache.get("level", texts["level"], pal.TEXT)
+    screen.blit(lvl, texts_cache.rect(lvl, topright=(w - 12, 14)))
+    timer = texts_cache.get("time", texts["time"], pal.TEXT_DIM)  # solo estadística
+    glyph_h = lvl.get_height() - 2 * texts_cache.width
+    screen.blit(timer, texts_cache.rect(timer, topright=(w - 12, glyph_h + 18)))
+    _draw_game_level(screen, state.game_level, texts["game_level"], texts_cache)
     if state.boss_fight is not None:
-        _draw_boss_bar(screen, state.boss_fight, font)
+        _draw_boss_bar(screen, state.boss_fight, texts_cache)
 
     p = state.player
     bar = pygame.Rect(12, 18, 200, 14)
     draw_bar(screen, bar, p.hp / p.max_hp, pal.HP_BAR_BG, pal.HP_BAR_FG)
-    hp_text = font.render(texts["hp"], True, pal.TEXT)
-    screen.blit(hp_text, (bar.right + 8, bar.y - 3))
+    hp_text = texts_cache.get("hp", texts["hp"], pal.TEXT)
+    screen.blit(hp_text, texts_cache.rect(hp_text, topleft=(bar.right + 8, bar.y - 3)))
     screen.blit(coin_icon, coin_icon.get_rect(center=(19, bar.bottom + 17)))
-    coins = font.render(texts["coins"], True, pal.TEXT)
-    coins_rect = screen.blit(coins, (32, bar.bottom + 8))
+    coins = texts_cache.get("coins", texts["coins"], pal.TEXT)
+    coins_rect = screen.blit(coins, texts_cache.rect(coins, topleft=(32, bar.bottom + 8)))
     if texts["pending"]:  # a la derecha de las monedas: debajo están las habilidades
-        _draw_pending(screen, texts["pending"], font, (coins_rect.right + 22, coins_rect.centery))
+        _draw_pending(
+            screen,
+            texts["pending"],
+            texts_cache,
+            (coins_rect.right - texts_cache.width + 22, coins_rect.centery),
+        )
 
 
 def _draw_pending(
-    screen: pygame.Surface, text: str, font: pygame.font.Font, center: tuple[int, int]
+    screen: pygame.Surface, text: str, texts_cache: OutlinedTextCache, center: tuple[int, int]
 ) -> None:
     """Mejoras sin elegir: una flecha hacia arriba y "+3", chico, junto a las monedas."""
     x, y = center
     pygame.draw.polygon(screen, pal.ACCENT, [(x, y - 7), (x + 7, y + 1), (x - 7, y + 1)])
     pygame.draw.rect(screen, pal.ACCENT, pygame.Rect(x - 3, y + 1, 6, 6))
-    label = font.render(text, True, pal.ACCENT)
-    screen.blit(label, label.get_rect(midleft=(x + 13, y)))
+    label = texts_cache.get("pending", text, pal.ACCENT)
+    screen.blit(label, texts_cache.rect(label, midleft=(x + 13, y)))
 
 
 def _draw_game_level(
-    screen: pygame.Surface, level: GameLevel, text: str, font: pygame.font.Font
+    screen: pygame.Surface, level: GameLevel, text: str, texts_cache: OutlinedTextCache
 ) -> None:
     cx = screen.get_width() // 2
-    label = font.render(text, True, pal.TEXT)
-    rect = label.get_rect(midtop=(cx, 14))
+    label = texts_cache.get("game_level", text, pal.TEXT)
+    rect = texts_cache.rect(label, midtop=(cx, 14))
     screen.blit(label, rect)
     bar = pygame.Rect(0, 0, ui_config.LEVEL_BAR_W, ui_config.LEVEL_BAR_H)
-    bar.midtop = (cx, rect.bottom + 2)
+    bar.midtop = (cx, rect.bottom + 2 - 2 * texts_cache.width)  # debajo de las letras
     draw_bar(screen, bar, level.progress, pal.LEVEL_BAR_BG, pal.LEVEL_BAR_FG)
 
 
-def _draw_boss_bar(screen: pygame.Surface, fight: BossFight, font: pygame.font.Font) -> None:
+def _draw_boss_bar(
+    screen: pygame.Surface, fight: BossFight, texts_cache: OutlinedTextCache
+) -> None:
     boss = fight.boss
     w = screen.get_width()
     bar = pygame.Rect(0, 0, ui_config.BOSS_BAR_W, ui_config.BOSS_BAR_H)
     bar.midtop = (w // 2, 56)  # debajo del nivel de juego
     draw_bar(screen, bar, boss.hp / boss.max_hp, pal.BOSS_BAR_BG, pal.BOSS_BAR_FG)
     pygame.draw.rect(screen, pal.TEXT, bar, 1)
-    name = font.render(fight.spec.label, True, pal.TEXT)
-    screen.blit(name, name.get_rect(midtop=(w // 2, bar.bottom + 4)))
+    name = texts_cache.get("boss", fight.spec.label, pal.TEXT)
+    screen.blit(name, texts_cache.rect(name, midtop=(w // 2, bar.bottom + 4)))
 
 
 def draw_checkpoint_notice(screen: pygame.Surface, font: pygame.font.Font) -> None:

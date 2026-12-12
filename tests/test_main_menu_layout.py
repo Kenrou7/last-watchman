@@ -54,7 +54,7 @@ def test_main_menu_fits_on_screen(
     state.show_menu()
     state.touch.active = touch
 
-    drawn = draw_main_menu(screen, state, r.fonts, r.hero)
+    drawn = draw_main_menu(screen, state, r.fonts, r.hero, r.menu_text)
     lanterns = r.story.draw_lanterns(screen, state.lanterns, LANTERNS_TOP)
 
     bounds = screen.get_rect()

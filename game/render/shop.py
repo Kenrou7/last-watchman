@@ -24,6 +24,13 @@ def shop_row_lines(state: GameState, item_id: str) -> tuple[str, str]:
     return f"{name} · {desc}", f"{t('shop.level', level=level)}   {t('shop.cost', cost=cost)}"
 
 
+def shop_row_colors(can_afford: bool) -> tuple[pal.Color, pal.Color]:
+    """Colores de las dos líneas de una fila: si no alcanza, el costo va en rojo apagado."""
+    if can_afford:
+        return pal.TEXT, pal.TEXT
+    return pal.TEXT_DIM, pal.TEXT_LOCKED
+
+
 def draw_shop(
     screen: pygame.Surface, state: GameState, title_font: pygame.font.Font, font: pygame.font.Font
 ) -> None:
@@ -37,9 +44,10 @@ def draw_shop(
 
     for i, (item_id, rect) in enumerate(zip(shop.items, rects, strict=True)):
         draw_panel(screen, rect, i == shop.selected, pal.PANEL)
-        color = pal.TEXT if can_buy(state.profile, item_id) else pal.TEXT_DIM
+        colors = shop_row_colors(can_buy(state.profile, item_id))
         top, bottom = shop_row_lines(state, item_id)
-        for text, y in ((f"[{i + 1}] {top}", rect.y + 12), (bottom, rect.y + 40)):
+        lines = ((f"[{i + 1}] {top}", rect.y + 12), (bottom, rect.y + 40))
+        for (text, y), color in zip(lines, colors, strict=True):
             surf = font.render(text, True, color)
             screen.blit(surf, (rect.x + ui_config.SHOP_ROW_PADDING, y))
 
