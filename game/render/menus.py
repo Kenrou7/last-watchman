@@ -11,6 +11,7 @@ from game.core.state import GameState
 from game.i18n import t
 from game.render import palette as pal
 from game.render.hud import format_time
+from game.render.outline import OutlinedTextCache
 from game.ui import ui_config
 from game.ui.layout import main_menu_hint_ys, main_menu_rects, menu_button_rects
 from game.ui.menu import Selection
@@ -116,11 +117,16 @@ class MainMenuRects:
 
 
 def draw_main_menu(
-    screen: pygame.Surface, state: GameState, fonts: Fonts, hero: pygame.Surface
+    screen: pygame.Surface,
+    state: GameState,
+    fonts: Fonts,
+    hero: pygame.Surface,
+    texts: OutlinedTextCache,
 ) -> MainMenuRects:
     """Menú de inicio: el sereno, el título, las monedas, los botones y las ayudas.
 
-    Todo se ubica a partir de los botones, anclados abajo (game/ui/layout.py).
+    Todo se ubica a partir de los botones, anclados abajo (game/ui/layout.py). El
+    subtítulo y las monedas van con contorno (`texts`): el fondo tiene piedra clara.
     """
     cx = screen.get_width() // 2
     labels = menu_labels(state)
@@ -130,10 +136,10 @@ def draw_main_menu(
     hero_rect = hero.get_rect(midbottom=(cx, title_rect.top))
     screen.blit(hero, hero_rect)
     subtitle_key = "menu.dawn" if state.profile.completed else "game.subtitle"
-    subtitle = fonts.small.render(t(subtitle_key), True, pal.TEXT_DIM)
+    subtitle = texts.get("subtitle", t(subtitle_key), pal.TEXT_DIM)
     subtitle_y = buttons.top - ui_config.MAIN_MENU_SUBTITLE_GAP
     subtitle_rect = _blit_center(screen, subtitle, (cx, subtitle_y))
-    coins = fonts.small.render(menu_status(state), True, pal.GOLD)
+    coins = texts.get("coins", menu_status(state), pal.GOLD)
     coins_rect = _blit_center(screen, coins, (cx, buttons.top - ui_config.MAIN_MENU_COINS_GAP))
     hint_keys = ("menu.hint", "game.controls")
     hints = tuple(
