@@ -13,13 +13,14 @@ import pygame
 from game.bosses.gen import BossSpec
 from game.core.validation import require_known
 from game.entities import entity_config
+from game.entities.affix_defs import AFFIX_DEFS
 from game.entities.enemy_defs import ENEMY_DEFS, EnemyDef
 from game.render import render_config
+from game.render.art.affix_rings import AFFIX_MARKS, affix_ring
 from game.render.art.bosses import boss_art, hazard_area, hazard_dot
 from game.render.art.common import silhouette
 from game.render.art.enemies import ENEMY_ART
 from game.render.art.items import (
-    affix_ring,
     attack_warning,
     curse_bolt,
     old_coin,
@@ -84,9 +85,11 @@ class SpriteBank:
         """Anillo de aviso para un enemigo de este radio."""
         return self._cached("warning", radius, attack_warning)
 
-    def affix_ring(self, radius: float, color: tuple[int, int, int]) -> Sprite:
-        """Anillo de color de un afijo alrededor de un élite."""
-        return self._cached(f"ring{color}", radius, affix_ring, color)
+    def affix_ring(self, radius: float, affix: str) -> Sprite:
+        """Anillo de un afijo (su color y su marca) alrededor de un élite."""
+        return self._cached(
+            f"ring:{affix}", radius, affix_ring, AFFIX_DEFS[affix].color, AFFIX_MARKS[affix]
+        )
 
     def boss(self, spec: BossSpec) -> Sprite:
         sprite = self._bosses.get(spec.level)
