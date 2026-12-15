@@ -22,6 +22,7 @@ La historia (el alba robada, las horas del farol, el libro de guardia) y el tono
 | Dónde está el jefe | solo en la pelea. Fuera de la pantalla: flecha chica en el borde (punta de runa con brillo tenue), del color del jefe aclarado, que apunta hacia él y se ve más cuanto más cerca está. En la pantalla pero en la niebla: aura difusa del mismo color alrededor de su silueta, más fuerte cuanto más oscuro. A la luz del farol: nada. Pre-renderizado una vez por jefe y rotaciones cacheadas por ángulo | `boss_marker.boss_marker`, `art_bosses.boss_arrow`, `boss_aura`, `render_boss.BossMarkerRenderer` |
 | Aviso de entrada | "Nivel 50 · Super jefe: …" en magenta, al centro, unos segundos | `render_boss.draw_boss_intro` |
 | Proyectil enemigo | bola maldita (halo magenta + núcleo claro) | `art_items.curse_bolt` |
+| Élites | un anillo por afijo, con su color y su marca, para que se reconozca sin color: blindado acero y doble, veloz amarillo y punteado, regenera verde con cruces, vampiro carmesí con colmillos hacia adentro, explosivo naranja con púas hacia afuera, se divide lila partido en dos. Varios afijos van en anillos concéntricos | `art_affix_rings.affix_ring`, `AFFIX_MARKS` |
 | Aviso de disparo / embestida | anillo magenta alrededor del enemigo (el gólem lo usa antes de embestir) | `art_items.attack_warning` |
 | Gema de XP | fragmento de alma cian; fusionada: azul y más grande | `art_items.soul_shard` |
 | Moneda | oro viejo | `art_items.old_coin` |
@@ -35,7 +36,7 @@ La historia (el alba robada, las horas del farol, el libro de guardia) y el tono
 | Subir de nivel | anillo cian que se abre desde el jugador y se apaga en medio segundo, y "¡Nivel N!" claro con contorno oscuro encima de él, que sube un poco y se desvanece en un segundo y medio. Varias subidas seguidas reinician el mismo efecto con el último nivel. Debajo del HUD y de la viñeta de daño. Anillos pre-renderizados por radio y texto armado una vez por nivel: por frame solo se blitea | `art_items.level_ring`, `render_level_up.LevelUpRenderer` |
 | Bienvenida a las habilidades | "El sereno recuerda sus batallas" en ámbar sobre el velo de elección, cuántos jefes venció y una fila por habilidad recuperada (ícono, tecla, nombre y nivel) | `render_skills.draw_welcome` |
 
-Los enemigos que vengan siguen la misma línea: élites con aura verde espectral.
+Los enemigos que vengan siguen la misma línea.
 
 ## Paleta
 
@@ -54,6 +55,7 @@ Todos los colores viven en `game/render/palette.py`. Ningún otro módulo define
   - Texto secundario en `TEXT_DIM`; el costo que no alcanza en la tienda, en `TEXT_LOCKED` (rojo apagado).
   - Los textos del HUD y del menú de inicio van con contorno oscuro (`render/outline.py`, `outlined`), armados una vez por slot y vueltos a renderizar solo cuando cambia el texto.
   - Contraste mínimo 4.5:1 (WCAG AA) de cada color de texto sobre sus fondos; lo verifica `tests/test_contrast.py`.
+- **Afijos de élite** (`AFFIX_*`): distinguibles de a pares también con deuteranopía y protanopía (ΔE ≥ 15), y cada uno con una marca propia que se lee en escala de grises. Lo verifica `tests/test_affix_rings.py`.
 
 ## Siluetas
 

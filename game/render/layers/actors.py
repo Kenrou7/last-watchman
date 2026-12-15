@@ -6,13 +6,12 @@ import pygame
 
 from game.bosses.boss_defs import BOSS_KIND
 from game.core.state import GameState
-from game.entities.affix_defs import AFFIX_DEFS
 from game.render.blits import Placed, sprite_blits
 from game.render.frame import Renderer
 from game.render.registries import PLAY_LAYERS, Layer
 
 AFFIX_RING_START = 1.3  # radio del primer anillo de élite, en radios del enemigo
-AFFIX_RING_GAP = 5  # px entre anillos de un élite con varios afijos
+AFFIX_RING_GAP = 8  # px entre anillos de un élite con varios afijos: deja lugar a las marcas
 
 
 def draw_enemies(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
@@ -27,13 +26,13 @@ def draw_enemies(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
 
 
 def _affix_rings(r: Renderer, state: GameState) -> Iterator[Placed]:
-    """Un anillo del color de cada afijo alrededor de cada élite: se ven de un vistazo."""
+    """Un anillo por afijo (su color y su forma) alrededor de cada élite: se ven de un vistazo."""
     cx, cy = state.camera.x, state.camera.y
     bank = r.sprites
     for e in state.enemies:
         for i, affix in enumerate(e.affixes):
             radius = round(e.radius * AFFIX_RING_START) + i * AFFIX_RING_GAP
-            yield bank.affix_ring(radius, AFFIX_DEFS[affix].color), e.x - cx, e.y - cy, False
+            yield bank.affix_ring(radius, affix), e.x - cx, e.y - cy, False
 
 
 def draw_projectiles(r: Renderer, screen: pygame.Surface, state: GameState) -> None:
