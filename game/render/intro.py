@@ -13,7 +13,7 @@ from game.story.intro import Intro
 
 TEXT_MARGIN = 160  # px libres a cada lado del texto
 LINE_GAP = 12  # px entre líneas
-HINT_BOTTOM = 40  # px del aviso "cualquier tecla" al borde de abajo
+HINT_BOTTOM = 40  # px del aviso "S: saltear" al borde de abajo
 
 
 def text_block(
@@ -48,5 +48,6 @@ class IntroRenderer:
         text = self._frame_surface(intro.text_key, w - 2 * TEXT_MARGIN)
         text.set_alpha(round(255 * intro.alpha))
         screen.blit(text, text.get_rect(center=(w // 2, h // 2)))
-        hint = self.hint_font.render(t("intro.hint"), True, pal.TEXT_DIM)
-        screen.blit(hint, hint.get_rect(midbottom=(w // 2, h - HINT_BOTTOM)))
+        if intro.can_skip:  # antes no se puede saltear: no se avisa
+            hint = self.hint_font.render(t("intro.hint"), True, pal.TEXT_DIM)
+            screen.blit(hint, hint.get_rect(midbottom=(w // 2, h - HINT_BOTTOM)))

@@ -1,24 +1,41 @@
-"""Intro, final y libro de guardia: cualquier tecla o clic saltea; el libro se hojea."""
+"""Intro, final y libro de guardia.
+
+Intro y final: los primeros segundos no hacen nada; después S los saltea y Enter,
+Espacio o clic pasan al cuadro siguiente. El libro se hojea.
+"""
+
+from collections.abc import Callable
 
 import pygame
 
 from game.core.state import GameState
-from game.ui.events import is_click, is_key
-from game.ui.input import MENU_KEYS, NEXT_KEYS, PREV_KEYS
+from game.story.intro import Intro
+from game.ui.events import is_click, is_dismiss, is_key
+from game.ui.input import MENU_KEYS, NEXT_KEYS, PREV_KEYS, SKIP_STORY_KEYS
 from game.ui.menu import Screen
 from game.ui.scene_input import SCENE_INPUT
 
 
+def _story_input(
+    intro: Intro, event: pygame.event.Event, skip: Callable[[], None], advance: Callable[[], None]
+) -> None:
+    """Bloqueada, nada; después S saltea y Enter, Espacio o clic avanzan. Otras teclas, nada."""
+    if not intro.can_skip:
+        return
+    if is_key(event, SKIP_STORY_KEYS):
+        skip()
+    elif is_dismiss(event):
+        advance()
+
+
 def handle_intro(state: GameState, event: pygame.event.Event) -> None:
-    """Cualquier tecla o clic saltea la intro."""
-    if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
-        state.skip_intro()
+    """Saltear lleva al menú."""
+    _story_input(state.intro, event, state.skip_intro, state.advance_intro)
 
 
 def handle_finale(state: GameState, event: pygame.event.Event) -> None:
-    """Cualquier tecla o clic saltea el final: la partida sigue."""
-    if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
-        state.skip_finale()
+    """Saltear o terminar el final: la partida sigue."""
+    _story_input(state.finale, event, state.skip_finale, state.advance_finale)
 
 
 def handle_book(state: GameState, event: pygame.event.Event) -> None:
