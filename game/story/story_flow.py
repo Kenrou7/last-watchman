@@ -54,6 +54,10 @@ class StoryMixin(StateBase):
         self.finale.skip()
         self._update_finale(0.0)
 
+    def advance_finale(self) -> None:
+        self.finale.advance()
+        self._update_finale(0.0)
+
     def _update_finale(self, dt: float) -> None:
         """Al terminar el final, la partida sigue: modo infinito."""
         self.finale.tick(dt)

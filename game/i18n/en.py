@@ -33,7 +33,7 @@ STRINGS: dict[str, str] = {
     "intro.5": (
         "The watchmen before him wrote in the watch book. None came back.\nHe is the last."
     ),
-    "intro.hint": "Press any key or click to skip",
+    "intro.hint": "S: skip the story",
     "menu.language": "Language: {name}",
     "menu.tutorial": "Replay tutorial",
     "menu.start_level": " < stage {level} >",

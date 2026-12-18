@@ -17,7 +17,7 @@ from game.story.intro import INTRO, Intro, IntroDef
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption, Screen
 
-SPEC = IntroDef(frames=("intro.1", "intro.2"), hold=2.0, fade=0.5)  # 3 s por cuadro
+SPEC = IntroDef(frames=("intro.1", "intro.2"), hold=2.0, fade=0.5, lock=1.0)  # 3 s por cuadro
 
 
 def state(storage: MemoryStorage) -> GameState:
@@ -49,10 +49,12 @@ def test_real_intro_has_four_or_five_frames_with_texts():
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"frames": (), "hold": 1.0, "fade": 0.5},
-        {"frames": ("intro.1",), "hold": 0.0, "fade": 0.5},
-        {"frames": ("intro.1",), "hold": 1.0, "fade": -1.0},
-        {"frames": ("intro.no_existe",), "hold": 1.0, "fade": 0.5},
+        {"frames": (), "hold": 1.0, "fade": 0.5, "lock": 0.0},
+        {"frames": ("intro.1",), "hold": 0.0, "fade": 0.5, "lock": 0.0},
+        {"frames": ("intro.1",), "hold": 1.0, "fade": -1.0, "lock": 0.0},
+        {"frames": ("intro.no_existe",), "hold": 1.0, "fade": 0.5, "lock": 0.0},
+        {"frames": ("intro.1",), "hold": 1.0, "fade": 0.5, "lock": -1.0},
+        {"frames": ("intro.1",), "hold": 1.0, "fade": 0.5, "lock": 2.0},
     ],
 )
 def test_invalid_intro_fails_on_load(kwargs):
@@ -113,21 +115,6 @@ def test_intro_ends_alone_goes_to_menu_and_is_remembered():
     assert again.screen is Screen.MENU
 
 
-@pytest.mark.parametrize(
-    "event",
-    [
-        pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE),
-        pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE),
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(10, 10), button=1),
-    ],
-)
-def test_any_key_or_click_skips_to_menu_and_saves(event):
-    s, storage = fresh_title()
-    handle_event(s, event)
-    assert s.screen is Screen.MENU
-    assert saved(storage).intro_seen
-
-
 def test_mouse_motion_does_not_skip():
     s, _ = fresh_title()
     handle_event(s, pygame.event.Event(pygame.MOUSEMOTION, pos=(10, 10)))
@@ -142,8 +129,6 @@ def test_story_option_replays_intro_from_the_start():
     handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
     assert s.screen is Screen.INTRO
     assert s.intro.elapsed == 0 and not s.intro.finished
-    handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
-    assert s.screen is Screen.MENU and saved(storage).intro_seen
 
 
 def test_story_label_in_both_languages():
