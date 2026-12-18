@@ -331,7 +331,8 @@ def test_boss_1000_shows_the_finale_and_the_game_goes_on():
     s.close_page()
     s.update(DT)
     assert s.screen is Screen.FINALE
-    handle_event(s, click())
+    s.finale.tick(s.finale.spec.lock)  # pasado el bloqueo inicial, S saltea (carta 63)
+    handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s))
     assert s.screen is Screen.PLAYING and s.game_level.level == 1001
     kill_boss(s, 1010)  # modo infinito: los jefes siguen, sin páginas
     assert not s.chronicle.pages

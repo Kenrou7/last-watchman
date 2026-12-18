@@ -34,8 +34,13 @@ class ScreenMixin(StateBase):
         self.intro = Intro()
 
     def skip_intro(self) -> None:
-        """Cualquier tecla o clic: corta la intro y pasa al menú."""
+        """Corta la intro y pasa al menú."""
         self.intro.skip()
+        self._update_intro(0.0)
+
+    def advance_intro(self) -> None:
+        """Pasa al cuadro siguiente; después del último, al menú."""
+        self.intro.advance()
         self._update_intro(0.0)
 
     def _update_intro(self, dt: float) -> None:

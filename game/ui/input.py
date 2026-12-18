@@ -58,6 +58,8 @@ MENU_KEYS = (pygame.K_ESCAPE,)
 # Tutorial: saltearlo entero (no Esc: el tutorial pide poner pausa con Esc).
 # Enter o Espacio (CONFIRM_KEYS) pasan al cartel siguiente.
 SKIP_TUTORIAL_KEYS = (pygame.K_s,)
+# Intro y final de la historia: saltearlos enteros. Enter, Espacio o clic pasan al cuadro siguiente.
+SKIP_STORY_KEYS = (pygame.K_s,)
 
 # Silenciar la música: en cualquier pantalla
 MUTE_KEYS = (pygame.K_m,)
@@ -112,4 +114,9 @@ require(
     not set(SKIP_TUTORIAL_KEYS) & {*SKILL_KEYS, *PAUSE_KEYS, *CONFIRM_KEYS, *MUTE_KEYS},
     "tutorial",
     "la tecla de saltear no puede ser de habilidad, pausa, confirmar ni silenciar",
+)
+require(
+    not set(SKIP_STORY_KEYS) & {*CONFIRM_KEYS, *MUTE_KEYS, *DEBUG_TOGGLE_KEYS, *DEBUG_HELP_KEYS},
+    "historia",
+    "la tecla de saltear no puede ser de confirmar, silenciar ni debug",
 )

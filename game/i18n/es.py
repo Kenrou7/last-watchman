@@ -33,7 +33,7 @@ STRINGS: dict[str, str] = {
     "intro.5": (
         "Los serenos de antes escribieron en el libro de guardia. Ninguno volvió.\nÉl es el último."
     ),
-    "intro.hint": "Cualquier tecla o clic para saltear",
+    "intro.hint": "S: saltear la historia",
     "menu.language": "Idioma: {name}",
     "menu.tutorial": "Repetir tutorial",
     "menu.start_level": " < nivel {level} >",
