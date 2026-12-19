@@ -9,7 +9,7 @@ features nuevas por registro.** `tests/test_structure.py` lo verifica (límites 
 
 | Paquete | Qué va |
 |---------|--------|
-| `core/` | Loop (`app.py`), `GameState` (`state.py` + `state_base.py`), sistemas por frame, preferencias, configuración general, cámara, guardado (`save.py`, `storage.py`, `save_migrations.py`), debug y registros (`registry.py`) |
+| `core/` | Loop (`app.py`), `GameState` (`state.py` + `state_base.py`), sistemas por frame, preferencias, configuración general, cámara, guardado (`save.py`, `storage.py`, `save_migrations.py`), código de guardado para pasar el progreso entre navegadores (`save_code.py` puro, `clipboard.py` adaptador de portapapeles/diálogo del navegador, `save_transfer.py` + `save_transfer_view.py` la parte de `GameState`), debug y registros (`registry.py`) |
 | `entities/` | Jugador, enemigos (movimiento, ataques), élites, botín y recogibles, con sus `*_defs.py` |
 | `combat/` | Armas y proyectiles, impactos, daño al jugador |
 | `bosses/` | Definición (`boss_defs.py`, `boss_types.py`, `look_defs.py`), generación, patrones, aspecto, pelea y marcador |
@@ -32,7 +32,7 @@ configuración: en el `*_config.py` del dominio (`core/config.py` solo lo genera
 `core/state.py` crea la partida y ordena cada frame. El resto son partes (mixins) en el
 paquete de su dominio: `ui/screen_flow.py`, `progression/offers.py`,
 `progression/run_progress.py`, `story/story_flow.py`, `world/horde_flow.py`,
-`core/systems.py`, `core/preferences.py` y `tutorial/tutorial_flow.py`. Los campos compartidos y lo que una parte usa
+`core/systems.py`, `core/preferences.py`, `core/save_transfer.py` y `tutorial/tutorial_flow.py`. Los campos compartidos y lo que una parte usa
 de otra se declaran en `core/state_base.py`.
 
 Algo nuevo en la partida: una parte nueva en su paquete (o un método en la parte que
@@ -53,7 +53,10 @@ agrega un archivo, sin editar uno central.
 | Un cartel sobre la partida | `render/layers/` | `PLAY_OVERLAYS`: `Overlay(order, active, draw)`; se dibuja el primero activo |
 
 Una pantalla nueva puede usar su propio `Enum` como clave (no hace falta tocar `Screen`);
-`tests/test_registries.py` tiene ejemplos de cada caso.
+`tests/test_registries.py` tiene ejemplos de cada caso. La pantalla "Guardado" es el ejemplo
+real: su clave es `SaveScreen` (`core/save_transfer_view.py`), su entrada está en
+`ui/scenes/save_code.py`, su dibujado en `render/scenes/save_code.py` y su opción de menú en
+`ui/menus/save_code.py`.
 
 Órdenes actuales de las capas: suelo 10, obstáculos 20, charcos 30, enemigos 40, luz 50,
 marcador del jefe 60, botín 70, chispas 80, jugador 90, efectos de habilidades 100,

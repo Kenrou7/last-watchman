@@ -15,6 +15,7 @@ from game.combat.weapons import LineOfSight, Projectile, Weapon
 from game.core.camera import Camera
 from game.core.debug import DebugState
 from game.core.save import SaveData, SaveStore
+from game.core.save_transfer_view import SaveTransferView
 from game.entities.enemy import Enemy
 from game.entities.loot import Coin
 from game.entities.player import Player
@@ -58,6 +59,7 @@ class StateBase(ABC):
     finale: Intro
     book: Selection[int]
     tutorial: Tutorial  # carteles para jugadores nuevos (game/tutorial/)
+    save_transfer: SaveTransferView  # pantalla "Guardado": exportar e importar el código
 
     # Partida: se rearman en cada `restart()`.
     screen: Enum  # Screen, o la pantalla que registre una feature (game/ui/scene_input.py)

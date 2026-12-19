@@ -32,8 +32,8 @@ MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 52
 MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
-MAIN_MENU_BUTTON_H = 38  # más bajos que los de la pausa: entran 7 (con libro y tutorial)
-MAIN_MENU_BUTTON_GAP = 6
+MAIN_MENU_BUTTON_H = 36  # más bajos que los de la pausa: entran 8 (con todas las opciones)
+MAIN_MENU_BUTTON_GAP = 4
 # Debajo de los botones, las dos líneas de ayuda (px entre centros); el margen de abajo
 # del menú sale de acá, así sobra lugar arriba para el sereno con 7 botones.
 MAIN_MENU_HINT_GAP = 32  # del último botón al centro de la primera ayuda
@@ -59,3 +59,9 @@ TOUCH_TUTORIAL_SKIP_MARGIN = 24
 TOUCH_MOUSE_GRACE = 0.8  # s después de un toque en que se ignoran los clics del navegador
 GAME_OVER_TAP_GRACE = 1.0  # s de "Caíste" antes de que tocar siga la partida
 SHOP_BACK_BUTTON = (220, 50)  # botón "Volver" de la tienda (ancho, alto)
+
+# Pantalla "Guardado": tres botones en fila arriba y, debajo, el código exportado
+SAVE_BUTTON = (240, 52, 20)  # ancho, alto y separación
+SAVE_BUTTONS_TOP = 190
+SAVE_CODE_MAX_LINES = 10  # líneas del código en pantalla; el código entero ya está copiado
+SAVE_CODE_WIDTH = 1000  # px de ancho útil del código

@@ -55,6 +55,7 @@ def test_new_main_menu_option_shows_in_order_with_label_and_action():
             MenuOption.STORY,
             Extra.OPTION,
             MenuOption.TUTORIAL,
+            MenuOption.SAVE_CODE,
             MenuOption.LANGUAGE,
         ]
         assert menu_labels(s)[Extra.OPTION] == "Extra"
