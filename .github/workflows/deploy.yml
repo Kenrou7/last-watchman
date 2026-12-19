@@ -63,12 +63,18 @@ jobs:
         run: python -m pygbag --build .
       - name: Smoke test en navegador
         run: python scripts/web_smoke.py --no-build --screenshot web-smoke.png
-      - name: Captura del smoke test
+      # El juego dentro de un iframe, como lo embebe itch.io: foco, teclado y canvas.
+      # La página de prueba se borra de build/web al terminar (no va al deploy).
+      - name: Smoke test dentro de un iframe (itch.io)
+        run: python scripts/web_smoke.py --no-build --iframe --screenshot web-smoke-iframe.png
+      - name: Capturas del smoke test
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: web-smoke-screenshot
-          path: web-smoke.png
+          path: |
+            web-smoke.png
+            web-smoke-iframe.png
           if-no-files-found: ignore
       # El build probado, en todas las ramas: lo publica deploy-cloudflare.
       - uses: actions/upload-artifact@v4
@@ -148,3 +154,58 @@ jobs:
           name: cloudflare-smoke-screenshot
           path: cloudflare-smoke.png
           if-no-files-found: ignore
+
+  deploy-itch:
+    # Publica en itch.io (canal html5) el mismo build que probó web-smoke, solo desde main.
+    # Sin BUTLER_API_KEY, ITCH_USER o ITCH_GAME no falla: avisa y se saltea.
+    needs: [lint, test, web-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_USER: ${{ vars.ITCH_USER }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - name: Verificar configuración de itch.io
+        id: check
+        run: |
+          missing=""
+          [ -z "$BUTLER_API_KEY" ] && missing="$missing secret:BUTLER_API_KEY"
+          [ -z "$ITCH_USER" ] && missing="$missing var:ITCH_USER"
+          [ -z "$ITCH_GAME" ] && missing="$missing var:ITCH_GAME"
+          if [ -n "$missing" ]; then
+            echo "::warning::Falta configurar en el repo:$missing. Se saltea el deploy a itch.io."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          name: web-build
+          path: build/web
+      - name: Instalar butler
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -o butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler -V
+      - name: Armar el paquete para itch.io
+        if: steps.check.outputs.enabled == 'true'
+        # En *.itch.zone el index.html de pygbag usa el .apk: el .tar.gz (el mismo juego
+        # comprimido otra vez, ~3.5 MB) no hace falta. index.html queda en la raíz, como pide itch.
+        run: |
+          mkdir itch
+          rsync -a --exclude='*.tar.gz' build/web/ itch/
+          test -f itch/index.html
+          ls -la itch
+      - name: Subir a itch.io
+        if: steps.check.outputs.enabled == 'true'
+        # butler lee BUTLER_API_KEY del entorno.
+        run: |
+          ./butler-bin/butler push itch "$ITCH_USER/$ITCH_GAME:html5" --userversion "${GITHUB_SHA::7}"
+          echo "itch.io: https://$ITCH_USER.itch.io/$ITCH_GAME (canal html5, versión ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"

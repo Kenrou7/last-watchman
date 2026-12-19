@@ -38,11 +38,12 @@ Una partida guardada de antes de las habilidades, al continuar, muestra una sola
 
 ## Controles
 
-- **Menú:** clic o flechas + Enter (Jugar / Tienda / Repetir tutorial / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
+- **Menú:** clic o flechas + Enter (Jugar / Tienda / Repetir tutorial / Guardado / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
 - **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa. Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
 - **Mejoras pendientes:** subir de nivel, vencer un jefe y la subida de habilidad no cortan la partida: quedan pendientes (el HUD muestra `+N` junto a las monedas) y se eligen desde la pausa, de a una, con clic, `1`/`2`/`3` o flechas + Enter. `Esc` vuelve a la pausa sin perder las que faltan. Se conservan al caer, al reiniciar y al guardar y continuar otro día (van en el progreso guardado).
 - **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/core/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
 - **Tutorial:** la primera vez que pasa cada cosa (empezar, un enemigo cerca, la primera gema, subir de nivel, la primera moneda) aparece un cartel que la señala y frena la partida. Enter o Espacio siguen; los que piden algo ("Poné pausa con Esc") siguen solos al hacerlo. `S` saltea todo el tutorial. Lo visto se guarda en el perfil y **Repetir tutorial** del menú lo vuelve a mostrar desde el principio. Los pasos están en `game/tutorial/tutorial_defs.py`.
+- **Guardado:** el progreso vive en el navegador (`localStorage`, clave `rpg-survival-game:save:v1`; en desktop, `save.json`), así que no pasa solo de un navegador o dominio a otro. Para llevarlo: **Menú → Guardado → Exportar** copia un código (`LW1:...`, el guardado comprimido) y lo muestra en pantalla; si el navegador no deja copiar —dentro del iframe de itch.io, por ejemplo— abre un cuadro con el código ya seleccionado para copiarlo a mano. En el otro navegador: **Menú → Guardado → Importar** y pegar el código (en desktop se lee del portapapeles). Importar **reemplaza** el guardado de ese navegador; un código inválido no cambia nada. Código en `game/core/save_code.py`, `game/core/clipboard.py` y `game/core/save_transfer.py`. Los guardados de la clave vieja (`survivor_save_v1`) se mueven solos a la nueva al abrir.
 - **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú. Abierta desde la pausa, primero deposita las monedas juntadas en la partida, lo comprado se nota ya en la partida actual y al salir se vuelve a la pausa.
 
 ## Requisitos
@@ -68,7 +69,7 @@ python -m playwright install chromium # solo para el smoke test web
 | Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
 | Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
 | Costo de dibujado (300 enemigos) | `python scripts/bench_render.py` (`--full` mide también la lógica) |
-| Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura, `--url <url>` prueba el juego ya publicado) |
+| Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura, `--url <url>` prueba el juego ya publicado, `--iframe` lo prueba dentro de un iframe como en itch.io) |
 
 `pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
 
@@ -77,6 +78,28 @@ python -m playwright install chromium # solo para el smoke test web
 Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
 
 El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
+
+### itch.io
+
+El job `deploy-itch` (mismo workflow) publica en itch.io con [butler](https://itch.io/docs/butler/) el `build/web` que ya probó `web-smoke`. Corre **solo en `main`** (en push), después de `lint`, `test` y `web-smoke`, y sube al canal `html5` con la versión `<sha corto>`. No sube el `*.tar.gz` de pygbag: en `*.itch.zone` el `index.html` usa el `.apk`.
+
+Configuración en el repo (Settings → Secrets and variables → Actions):
+
+- Secret `BUTLER_API_KEY`: la clave de https://itch.io/user/settings/api-keys.
+- Variables `ITCH_USER` (tu usuario de itch.io) e `ITCH_GAME` (el slug del juego, el de `https://<usuario>.itch.io/<juego>`).
+
+Si falta alguna, el job no falla: deja un warning que dice cuál y se saltea el deploy.
+
+Ajustes de la página del juego en itch.io (se hacen una vez a mano): *Kind of project* = HTML (el canal `html5` queda como "se juega en el navegador"), *Viewport dimensions* = 1280 × 720 (el tamaño del juego), activar *Fullscreen button* y *Mobile friendly*.
+
+Dentro de itch el juego corre en un iframe: el foco del teclado y el portapapeles se comportan distinto que en Pages. Para probarlo en local, `scripts/itch_iframe.html` imita ese embed (iframe de 960×540 con `allow="autoplay; fullscreen; clipboard-write"`):
+
+```bash
+pygbag --build .
+python scripts/web_smoke.py --no-build --iframe --screenshot web-smoke-iframe.png
+```
+
+El script copia la página junto a `build/web/index.html`, la abre, hace clic en el centro del iframe para darle foco, juega el mismo flujo de teclas y la borra al terminar (CI lo corre después del smoke normal). A mano: copiar `scripts/itch_iframe.html` a `build/web/`, servirlo (`python -m http.server -d build/web`) y abrir `/itch_iframe.html`.
 
 La configuración de ruff, mypy y pytest está en `pyproject.toml`.
 

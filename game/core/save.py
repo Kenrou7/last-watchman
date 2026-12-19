@@ -28,7 +28,7 @@ from typing import Any
 from game.audio.settings import AudioSettings
 from game.core import config
 from game.core.save_migrations import SAVE_VERSION, CorruptSave, migrate
-from game.core.storage import FileStorage, LocalStorage, Storage
+from game.core.storage import FileStorage, LocalStorage, Storage, migrate_keys
 from game.i18n import LANGUAGES
 from game.progression.progress import Checkpoint, RunProgress
 from game.tutorial.tutorial import TutorialProgress
@@ -229,5 +229,6 @@ def default_store() -> SaveStore:
         import platform  # noqa: PLC0415  # en pygbag, `platform.window` es el window de JS
 
         window = platform.window  # type: ignore[attr-defined]  # lo agrega pygbag
+        migrate_keys(window.localStorage, config.LEGACY_SAVE_KEYS, config.SAVE_KEY)
         return SaveStore(LocalStorage(window.localStorage, config.SAVE_KEY))
     return SaveStore(FileStorage(Path(config.SAVE_FILE)))

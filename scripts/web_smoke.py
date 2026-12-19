@@ -11,6 +11,7 @@ Uso local (ver README):
     python scripts/web_smoke.py            # buildea con pygbag y prueba
     python scripts/web_smoke.py --no-build # prueba el build/web existente
     python scripts/web_smoke.py --url https://last-watchman.pages.dev  # el publicado
+    python scripts/web_smoke.py --no-build --iframe  # dentro de un iframe, como en itch.io
 
 Necesita `playwright` (requirements-dev.txt), `python -m playwright install chromium`
 e internet: el index.html de pygbag baja el runtime de su CDN.
@@ -22,18 +23,19 @@ import argparse
 import functools
 import http.server
 import logging
+import shutil
 import subprocess
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import ConsoleMessage, FloatRect, Frame, Page
 
 log = logging.getLogger("web_smoke")
 
@@ -50,6 +52,11 @@ POLL_SECONDS = 0.5
 # reanuda. Si el clic de "Ready to start" ya cayó sobre "Jugar", Enter no hace nada.
 FLOW_KEYS = ("Enter", "Escape", "Escape")
 FLOW_KEY_GAP_MS = 1500
+# Página que imita el embed de itch.io (scripts/itch_iframe.html): con --iframe se copia
+# junto al index.html del build y se borra al terminar.
+IFRAME_SOURCE = ROOT / "scripts" / "itch_iframe.html"
+IFRAME_PAGE = "itch_iframe.html"
+IFRAME_SELECTOR = "iframe"
 
 
 @dataclass(frozen=True)
@@ -110,7 +117,24 @@ def serve(directory: Path) -> Iterator[str]:
         server.server_close()
 
 
-def snapshot(page: Page) -> PageSnapshot:
+def center_of(box: FloatRect) -> tuple[float, float]:
+    """Centro de un rectángulo `{x, y, width, height}` (el bounding_box de playwright)."""
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+@contextmanager
+def iframe_host(build_dir: Path, source: Path = IFRAME_SOURCE) -> Iterator[str]:
+    """Copia la página del iframe junto al build y la borra al salir (no va al deploy)."""
+    target = build_dir / IFRAME_PAGE
+    shutil.copyfile(source, target)
+    try:
+        yield IFRAME_PAGE
+    finally:
+        target.unlink(missing_ok=True)
+
+
+def snapshot(page: Page | Frame) -> PageSnapshot:
+    """Lo observable del juego, en la página o (con --iframe) en el frame que lo contiene."""
     terminal = page.locator(TERMINAL_SELECTOR)
     # text_content y no inner_text: la terminal puede estar oculta y seguir teniendo texto.
     text = "\n".join(t or "" for t in terminal.all_text_contents())
@@ -120,43 +144,82 @@ def snapshot(page: Page) -> PageSnapshot:
     return PageSnapshot(text, infobox, int(width), int(height))
 
 
-def _wait_for(page: Page, done: Callable[[PageSnapshot], bool], timeout: float) -> PageSnapshot:
-    """Espera hasta que `done(snapshot)` sea verdadero, haya Traceback o venza el tiempo."""
+def _wait_for(
+    page: Page, target: Page | Frame, done: Callable[[PageSnapshot], bool], timeout: float
+) -> PageSnapshot:
+    """Espera hasta que `done(snapshot)` sea verdadero, haya Traceback o venza el tiempo.
+
+    `page` hace avanzar el navegador; `target` es donde corre el juego (la página o su iframe).
+    """
     deadline = time.monotonic() + timeout
     while True:
-        snap = snapshot(page)
+        snap = snapshot(target)
         if done(snap) or find_traceback(snap.terminal_text) or time.monotonic() > deadline:
             return snap
         page.wait_for_timeout(POLL_SECONDS * 1000)
 
 
-def check_game(url: str, screenshot: Path | None) -> Verdict:
-    """Abre el juego, hace clic en "Ready to start" y devuelve el veredicto."""
+def _game_frame(page: Page) -> tuple[Frame, tuple[float, float]]:
+    """El iframe que contiene el juego y el centro de su caja (donde hacer clic)."""
+    handle = page.wait_for_selector(IFRAME_SELECTOR)
+    frame = handle.content_frame() if handle is not None else None
+    box = handle.bounding_box() if handle is not None else None
+    if frame is None or box is None:
+        raise RuntimeError(f"la página no tiene un <{IFRAME_SELECTOR}> con el juego")
+    return frame, center_of(box)
+
+
+def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdict:
+    """Abre el juego, hace clic en "Ready to start" y devuelve el veredicto.
+
+    Con `iframe`, `url` es la página que lo embebe (como itch.io): el juego se observa
+    dentro del frame, el clic va al centro del iframe (le da el foco al teclado) y los
+    errores de consola de cualquier frame se loguean.
+    """
     # Import diferido: playwright es solo de dev/CI y el job de pytest no lo instala.
     from playwright.sync_api import sync_playwright  # noqa: PLC0415
+
+    console_errors: list[str] = []
+
+    def on_console(msg: ConsoleMessage) -> None:
+        log.debug("console %s: %s", msg.type, msg.text)
+        if msg.type == "error":
+            console_errors.append(msg.text)
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         try:
             page = browser.new_page(viewport={"width": 1280, "height": 720})
-            page.on("console", lambda msg: log.debug("console %s: %s", msg.type, msg.text))
+            page.on("console", on_console)  # incluye los de los iframes
             page.goto(url)
+            target: Page | Frame = page
+            click_at = (640.0, 360.0)
+            if iframe:
+                target, click_at = _game_frame(page)
             # En headless Chromium a veces pygbag desbloquea el audio solo y no muestra el
             # "Ready to start": se espera cualquiera de los dos, y el clic es inofensivo.
             _wait_for(
-                page, lambda s: READY_TEXT in s.infobox_text or canvas_started(s), READY_TIMEOUT
+                page,
+                target,
+                lambda s: READY_TEXT in s.infobox_text or canvas_started(s),
+                READY_TIMEOUT,
             )
             log.info("Página cargada, clic en %r", READY_TEXT)
-            page.mouse.click(640, 360)
-            _wait_for(page, canvas_started, START_TIMEOUT)
+            page.mouse.click(*click_at)
+            _wait_for(page, target, canvas_started, START_TIMEOUT)
+            if iframe:  # sin foco en el iframe, el teclado no llega al juego
+                has_focus = target.evaluate("document.hasFocus()")
+                log.info("Foco en el iframe tras el clic: %s", has_focus)
             for key in FLOW_KEYS:
                 page.wait_for_timeout(FLOW_KEY_GAP_MS)
                 log.info("Tecla %s", key)
                 page.keyboard.press(key)
             # Unos segundos más con el juego corriendo, para ver crashes en los primeros frames.
-            snap = _wait_for(page, lambda _: False, SETTLE_SECONDS)
+            snap = _wait_for(page, target, lambda _: False, SETTLE_SECONDS)
             if screenshot is not None:
                 page.screenshot(path=str(screenshot))
+            for error in console_errors:  # solo informativo: pygbag emite algunos por su cuenta
+                log.warning("Error de consola: %s", error)
             return evaluate(snap)
         finally:
             browser.close()
@@ -190,17 +253,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build" / "web")
     parser.add_argument("--screenshot", type=Path, help="guardar captura del juego acá")
     parser.add_argument(
+        "--iframe",
+        action="store_true",
+        help="probar el build local dentro de un iframe, como lo embebe itch.io",
+    )
+    parser.add_argument(
         "-v", "--verbose", action="store_true", help="loguear consola del navegador"
     )
     args = parser.parse_args(argv)
+    if args.iframe and args.url is not None:
+        parser.error("--iframe solo funciona con el build local (la página se copia ahí)")
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(levelname)s %(name)s: %(message)s",
     )
     build = (lambda: None) if args.no_build else build_web
-    with game_url(args.url, args.build_dir, build) as url:
+    with game_url(args.url, args.build_dir, build) as base_url, ExitStack() as stack:
+        url = base_url
+        if args.iframe:
+            url += stack.enter_context(iframe_host(args.build_dir))
         log.info("Probando %s", url)
-        verdict = check_game(url, args.screenshot)
+        verdict = check_game(url, args.screenshot, args.iframe)
     (log.info if verdict.ok else log.error)("%s", verdict.reason)
     return 0 if verdict.ok else 1
 

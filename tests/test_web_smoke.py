@@ -5,7 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from scripts.web_smoke import PageSnapshot, evaluate, find_traceback, game_url, serve
+from scripts.web_smoke import (
+    IFRAME_PAGE,
+    IFRAME_SOURCE,
+    PageSnapshot,
+    center_of,
+    evaluate,
+    find_traceback,
+    game_url,
+    iframe_host,
+    main,
+    serve,
+)
 
 K_A_TRACEBACK = (
     "default.tmpl: done# 862: evalTraceback (most recent call last):"
@@ -77,3 +88,38 @@ def test_serve_exposes_build_dir(tmp_path: Path):
     (tmp_path / "index.html").write_text("<canvas id=canvas>", encoding="utf-8")
     with serve(tmp_path) as url, urllib.request.urlopen(url + "index.html", timeout=5) as resp:
         assert resp.read() == b"<canvas id=canvas>"
+
+
+def test_center_of_a_bounding_box():
+    assert center_of({"x": 100.0, "y": 50.0, "width": 960.0, "height": 540.0}) == (580.0, 320.0)
+
+
+def test_iframe_host_copies_the_page_and_removes_it_afterwards(tmp_path: Path):
+    source = tmp_path / "fuente.html"
+    source.write_text("<iframe>", encoding="utf-8")
+    build = tmp_path / "web"
+    build.mkdir()
+    with iframe_host(build, source) as name:
+        assert name == IFRAME_PAGE
+        assert (build / name).read_text(encoding="utf-8") == "<iframe>"
+    assert not (build / IFRAME_PAGE).exists()
+
+
+def test_iframe_host_removes_the_page_even_if_the_test_fails(tmp_path: Path):
+    source = tmp_path / "fuente.html"
+    source.write_text("<iframe>", encoding="utf-8")
+    with pytest.raises(RuntimeError), iframe_host(tmp_path, source):
+        raise RuntimeError("falló el smoke test")
+    assert not (tmp_path / IFRAME_PAGE).exists()
+
+
+def test_iframe_page_embeds_the_game_like_itch():
+    html = IFRAME_SOURCE.read_text(encoding="utf-8")
+    assert 'src="index.html"' in html  # funciona al lado del index.html del build
+    assert "clipboard-write" in html
+    assert "fullscreen" in html
+
+
+def test_iframe_needs_the_local_build():
+    with pytest.raises(SystemExit):
+        main(["--url", "https://last-watchman.pages.dev", "--iframe"])

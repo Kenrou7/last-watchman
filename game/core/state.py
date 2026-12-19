@@ -11,6 +11,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - combate, ataques enemigos, botín y habilidades: game/core/systems.py
 - idioma y música: game/core/preferences.py
 - tutorial: game/tutorial/tutorial_flow.py
+- exportar e importar el guardado: game/core/save_transfer.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
 """
@@ -27,6 +28,8 @@ from game.core.camera import Camera
 from game.core.debug import DebugState
 from game.core.preferences import PreferencesMixin
 from game.core.save import SaveStore
+from game.core.save_transfer import SaveTransferMixin
+from game.core.save_transfer_view import SaveTransferView
 from game.core.storage import MemoryStorage
 from game.core.systems import SystemsMixin
 from game.entities import entity_config
@@ -76,6 +79,7 @@ class GameState(
     SystemsMixin,
     PreferencesMixin,
     TutorialMixin,
+    SaveTransferMixin,
 ):
     def __init__(
         self,
@@ -100,6 +104,7 @@ class GameState(
         self.store = store if store is not None else SaveStore(MemoryStorage())
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
         self.tutorial = Tutorial(self.profile.tutorial, enabled=tutorial)
+        self.save_transfer = SaveTransferView()
         self.shop = Selection(list(SHOP_DEFS))
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(CONFIRM_MENU.options(self))

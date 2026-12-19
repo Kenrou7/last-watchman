@@ -1,7 +1,11 @@
 """Dónde se guarda el texto del guardado: localStorage del navegador, un archivo o memoria."""
 
+import logging
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Protocol
+
+log = logging.getLogger(__name__)
 
 
 class Storage(Protocol):
@@ -47,3 +51,21 @@ class LocalStorage:
 
     def write(self, text: str) -> None:
         self.local_storage.setItem(self.key, text)
+
+
+def migrate_keys(local_storage: Any, legacy_keys: Iterable[str], key: str) -> None:
+    """Mueve el guardado de las claves viejas de localStorage a `key` y las borra.
+
+    Si `key` ya existe gana: la vieja solo se borra (así no queda basura ni se pisa
+    un guardado más nuevo). Es idempotente: sin claves viejas no hace nada.
+    """
+    for old in legacy_keys:
+        value = local_storage.getItem(old)
+        if value is None:
+            continue
+        if local_storage.getItem(key) is None:
+            local_storage.setItem(key, value)
+            log.info("Guardado migrado de la clave %r a %r", old, key)
+        else:
+            log.info("Ya existe %r: se descarta la clave vieja %r", key, old)
+        local_storage.removeItem(old)
