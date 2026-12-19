@@ -20,7 +20,10 @@ MID_FONT_SIZE = 40  # títulos de tarjetas, botones de menú y carteles chicos
 BIG_FONT_SIZE = 96  # títulos de pantalla
 
 # Guardado (game/core/save.py)
-SAVE_KEY = "survivor_save_v1"  # clave de localStorage en el navegador
+# Clave de localStorage en el navegador. En itch.io el juego comparte origen con otros
+# juegos, así que la clave lleva el nombre del juego (la vieja era genérica).
+SAVE_KEY = "rpg-survival-game:save:v1"
+LEGACY_SAVE_KEYS = ("survivor_save_v1",)  # se mueven a SAVE_KEY al abrir (core/storage.py)
 SAVE_FILE = "save.json"  # archivo en desktop, relativo a donde se corre el juego
 CHECKPOINT_NOTICE_TIME = 2.5  # s que se ve "Punto de guardado" al vencer un jefe
 RESTART_DELAY = 3.0  # s del aviso "Caíste" antes de reiniciar solo desde el punto de guardado

@@ -11,7 +11,7 @@ import pytest
 from game.core import config
 from game.core.save import SAVE_VERSION, SaveData, SaveStore, default_store
 from game.core.state import GameState
-from game.core.storage import FileStorage, LocalStorage, MemoryStorage
+from game.core.storage import FileStorage, LocalStorage, MemoryStorage, migrate_keys
 
 
 class FakeLocalStorage:
@@ -25,6 +25,9 @@ class FakeLocalStorage:
 
     def setItem(self, key: str, value: str) -> None:
         self.items[key] = value
+
+    def removeItem(self, key: str) -> None:
+        self.items.pop(key, None)
 
 
 def test_roundtrip_keeps_coins_and_levels():
@@ -113,3 +116,37 @@ def test_coins_persist_across_game_sessions():
     s.update(1 / 60)
     reloaded = GameState(seed=0, store=SaveStore(storage))
     assert reloaded.total_coins == 11
+
+
+OLD_KEY = config.LEGACY_SAVE_KEYS[0]
+
+
+def test_migration_moves_legacy_key_to_the_new_one():
+    ls = FakeLocalStorage()
+    ls.items[OLD_KEY] = "guardado"
+    migrate_keys(ls, config.LEGACY_SAVE_KEYS, config.SAVE_KEY)
+    assert ls.items == {config.SAVE_KEY: "guardado"}
+
+
+def test_migration_keeps_the_new_key_when_both_exist():
+    ls = FakeLocalStorage()
+    ls.items[OLD_KEY] = "viejo"
+    ls.items[config.SAVE_KEY] = "nuevo"
+    migrate_keys(ls, config.LEGACY_SAVE_KEYS, config.SAVE_KEY)
+    assert ls.items == {config.SAVE_KEY: "nuevo"}
+
+
+def test_migration_without_keys_does_nothing():
+    ls = FakeLocalStorage()
+    migrate_keys(ls, config.LEGACY_SAVE_KEYS, config.SAVE_KEY)
+    assert ls.items == {}
+
+
+def test_default_store_migrates_the_legacy_save_in_browser(monkeypatch):
+    ls = FakeLocalStorage()
+    ls.items[OLD_KEY] = json.dumps({"version": SAVE_VERSION, "coins": 5})
+    fake_platform = types.SimpleNamespace(window=types.SimpleNamespace(localStorage=ls))
+    monkeypatch.setattr(sys, "platform", "emscripten")
+    monkeypatch.setitem(sys.modules, "platform", fake_platform)
+    assert default_store().load().coins == 5
+    assert OLD_KEY not in ls.items

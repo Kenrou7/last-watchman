@@ -188,6 +188,7 @@ def test_menu_without_progress_has_no_continue():
         MenuOption.SHOP,
         MenuOption.STORY,
         MenuOption.TUTORIAL,
+        MenuOption.SAVE_CODE,
         MenuOption.LANGUAGE,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Jugar"
@@ -205,6 +206,7 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
         MenuOption.STORY,
         MenuOption.BOOK,  # el jefe dejó su página del libro de guardia (carta 44)
         MenuOption.TUTORIAL,
+        MenuOption.SAVE_CODE,
         MenuOption.LANGUAGE,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Partida nueva"
