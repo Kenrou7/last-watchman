@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+  Imita cómo itch.io embebe un juego HTML5: el build va dentro de un iframe, así que el
+  foco del teclado, el portapapeles y el tamaño se comportan distinto que en una página
+  propia. Se copia al lado del index.html del build (build/web) y se abre desde ahí:
+
+      python scripts/web_smoke.py --no-build --iframe
+
+  (el script la copia y la borra solo). 960x540 es 16:9, como el viewport que se configura
+  en la página del juego en itch.io (el juego es de 1280x720).
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Last Watchman - prueba de iframe (itch.io)</title>
+    <style>
+      body {
+        margin: 0;
+        background: #222;
+        color: #bbb;
+        font: 14px sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 24px;
+      }
+      iframe {
+        border: 0;
+        background: #000;
+      }
+      p {
+        max-width: 960px;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      id="game"
+      src="index.html"
+      width="960"
+      height="540"
+      allow="autoplay; fullscreen; clipboard-write"
+      frameborder="0"
+    ></iframe>
+    <p>
+      Prueba local del embed de itch.io. Si el teclado no responde, hacé clic en el juego: el
+      iframe necesita el foco.
+    </p>
+  </body>
+</html>
