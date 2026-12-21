@@ -6,7 +6,7 @@ STRINGS: dict[str, str] = {
     # Game
     "game.title": "The Last Watchman",
     "game.subtitle": "The necropolis stole the dawn. One lantern remains",
-    "game.controls": "Arrows: move · Q, W, E: skills · Esc or P: pause",
+    "game.controls": "Arrows: move · Q, W, E: skills · P or Esc: pause",
     "game.controls.touch": "Drag to move · tap the buttons: skills and pause",
     "touch.rotate": "Turn your phone",
     "touch.rotate_hint": "The game is played in landscape",
@@ -52,7 +52,7 @@ STRINGS: dict[str, str] = {
     "pause.upgrades": "Upgrades ({count})",
     "pause.shop": "Shop",
     "pause.menu": "Back to menu",
-    "pause.hint": "Esc or P to resume · going back to the menu keeps the coins you found",
+    "pause.hint": "P or Esc to resume · going back to the menu keeps the coins you found",
     "pause.hint.touch": "Going back to the menu keeps the coins you found",
     "music.volume": "Music: {percent} %",
     "music.muted": "Music: muted (M)",
@@ -75,7 +75,7 @@ STRINGS: dict[str, str] = {
     "hud.pending": "+{count}",
     # Level up
     "level_up.title": "Pending upgrades: {count}",
-    "level_up.hint": "Pick an upgrade: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "level_up.hint": "Pick an upgrade: click, 1/2/3 or arrows + Enter · P or Esc: pause",
     "level_up.hint.touch": "Tap an upgrade to pick it",
     "card.level": "Level {level} of {max}",
     "card.extra": "Bonus level",
@@ -83,10 +83,12 @@ STRINGS: dict[str, str] = {
     "card.filler": "Consolation",
     # Skills (game/skills/skill_defs.py): .level is what each level adds besides damage
     "boss_reward.title": "Boss defeated!",
-    "boss_reward.hint": "Pick a reward: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "boss_reward.hint": "Pick a reward: click, 1/2/3 or arrows + Enter · P or Esc: pause",
     "boss_reward.hint.touch": "Tap a reward to pick it",
     "skill_level_up.title": "Skill up",
-    "skill_level_up.hint": "Pick a skill to level up: click, 1/2/3 or arrows + Enter · Esc: pause",
+    "skill_level_up.hint": (
+        "Pick a skill to level up: click, 1/2/3 or arrows + Enter · P or Esc: pause"
+    ),
     "skill_level_up.hint.touch": "Tap the skill to level up",
     "skill.new": "New skill",
     "skill.level_short": "Lv {level}",
