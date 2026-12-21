@@ -29,6 +29,7 @@ from game.story.chronicle import Chronicle
 from game.story.intro import Intro
 from game.tutorial.tutorial import Tutorial
 from game.tutorial.tutorial_defs import Action, Trigger
+from game.ui.auto_pause import AutoPause
 from game.ui.menu import Selection
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
@@ -59,6 +60,7 @@ class StateBase(ABC):
     finale: Intro
     book: Selection[int]
     tutorial: Tutorial  # carteles para jugadores nuevos (game/tutorial/)
+    auto_pause: AutoPause  # pausa al salir de la partida (game/ui/auto_pause.py)
     save_transfer: SaveTransferView  # pantalla "Guardado": exportar e importar el código
 
     # Partida: se rearman en cada `restart()`.

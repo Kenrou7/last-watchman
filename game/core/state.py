@@ -56,6 +56,7 @@ from game.story.story_flow import StoryMixin
 from game.tutorial.tutorial import Tutorial
 from game.tutorial.tutorial_defs import Trigger
 from game.tutorial.tutorial_flow import TutorialMixin
+from game.ui.auto_pause import AutoPause
 from game.ui.menu import Screen, Selection
 from game.ui.menu_items import CONFIRM_MENU, PAUSE_MENU
 from game.ui.screen_flow import ScreenMixin
@@ -97,6 +98,7 @@ class GameState(
         self.running = True
         self.debug = debug if debug is not None else DebugState()
         self.touch = TouchControls()  # celular: joystick y botones (game/ui/touch.py)
+        self.auto_pause = AutoPause()  # pausa al salir de la partida (game/ui/auto_pause.py)
         self.rng = random.Random(seed)
         self.map_w = config.MAP_WIDTH
         self.map_h = config.MAP_HEIGHT

@@ -30,6 +30,8 @@ def handle_playing(state: GameState, event: pygame.event.Event) -> None:
 
 
 def _handle_pause(state: GameState, event: pygame.event.Event) -> None:
+    if state.auto_pause.swallows(event):  # el Esc que salió de pantalla completa
+        return
     if is_key(event, PAUSE_KEYS):
         state.toggle_pause()
         return

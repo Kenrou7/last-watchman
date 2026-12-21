@@ -58,6 +58,9 @@ TOUCH_TUTORIAL_SKIP_SIZE = (220, 56)  # botón "Saltear tutorial", abajo a la iz
 TOUCH_TUTORIAL_SKIP_MARGIN = 24
 TOUCH_MOUSE_GRACE = 0.8  # s después de un toque en que se ignoran los clics del navegador
 GAME_OVER_TAP_GRACE = 1.0  # s de "Caíste" antes de que tocar siga la partida
+
+# Pausa automática (game/ui/auto_pause.py)
+AUTO_PAUSE_ESC_GRACE = 0.5  # s tras una pausa automática en que Esc no la deshace
 SHOP_BACK_BUTTON = (220, 50)  # botón "Volver" de la tienda (ancho, alto)
 
 # Pantalla "Guardado": tres botones en fila arriba y, debajo, el código exportado
