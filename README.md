@@ -66,16 +66,26 @@ python -m playwright install chromium # solo para el smoke test web
 | Lint | `ruff check .` (con `--fix` arregla lo automático) |
 | Formato | `ruff format .` (en CI: `ruff format --check .`) |
 | Tipos | `mypy` |
-| Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
-| Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
+| Build web + servidor local | `pygbag --template web/last-watchman.tmpl .` → abrir http://localhost:8000 |
+| Solo build web (sin servidor) | `pygbag --template web/last-watchman.tmpl --build .` → queda en `build/web/` |
 | Costo de dibujado (300 enemigos) | `python scripts/bench_render.py` (`--full` mide también la lógica) |
 | Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura, `--url <url>` prueba el juego ya publicado, `--iframe` lo prueba dentro de un iframe como en itch.io) |
 
-`pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
+`pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, `web`, etc.).
+
+### Plantilla web
+
+El `index.html` sale de una plantilla propia, `web/last-watchman.tmpl` (se pasa con `--template`: CI, el smoke test y el comando `build` de `.agent/config.toml` ya lo hacen; `tests/test_web_template.py` falla si alguno deja de usarla). Es la `default.tmpl` de pygbag 0.9.3 (la versión del CDN que usamos; el primer commit de la carta 70 es la copia sin cambios) con estos cambios, marcados con `last-watchman` en comentarios:
+
+- **Canvas en 16:9 sin deformarse:** pygbag le pone al canvas un tamaño inline que no respeta la proporción (en itch quedaba cuadrado); el CSS lo pisa con `!important` para que entre entero en la ventana o el iframe, centrado, con barras del color de fondo. Se recalcula solo al redimensionar o pasar a pantalla completa (es CSS).
+- **Fondo `NIGHT`** de `game/render/palette.py` en vez de gris/celeste.
+- **Cartel de carga y de "tocá para empezar"** centrado por CSS (el original lo medía antes de cambiar el texto y quedaba corrido), con los colores de la interfaz (`PANEL`, `TEXT`, borde `ACCENT`) y en el idioma del navegador (español si empieza con `es`, si no inglés). Lleva `data-state="loading"` o `"ready"`, que es lo que espera el smoke test.
+
+Si se actualiza pygbag, hay que partir de la `default.tmpl` nueva y repetir esos cambios.
 
 ## Deploy
 
-Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
+Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag, el canvas queda en 1x1 o en pantalla no se ve en 16:9 (la ventana es de 1280×800 para que un canvas estirado se note) (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
 
 El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
 
@@ -95,7 +105,7 @@ Ajustes de la página del juego en itch.io (se hacen una vez a mano): *Kind of p
 Dentro de itch el juego corre en un iframe: el foco del teclado y el portapapeles se comportan distinto que en Pages. Para probarlo en local, `scripts/itch_iframe.html` imita ese embed (iframe de 960×540 con `allow="autoplay; fullscreen; clipboard-write"`):
 
 ```bash
-pygbag --build .
+pygbag --template web/last-watchman.tmpl --build .
 python scripts/web_smoke.py --no-build --iframe --screenshot web-smoke-iframe.png
 ```
 
