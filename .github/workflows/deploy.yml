@@ -60,7 +60,8 @@ jobs:
       - name: Install Chromium
         run: python -m playwright install --with-deps --only-shell chromium
       - name: Build web (pygbag)
-        run: python -m pygbag --build .
+        # Plantilla propia (web/last-watchman.tmpl): canvas 16:9 y carga centrada, ver README.
+        run: python -m pygbag --template web/last-watchman.tmpl --build .
       - name: Smoke test en navegador
         run: python scripts/web_smoke.py --no-build --screenshot web-smoke.png
       # El juego dentro de un iframe, como lo embebe itch.io: foco, teclado y canvas.

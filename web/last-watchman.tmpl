@@ -23,7 +23,8 @@ from pathlib import Path
 # do not rename
 async def custom_site():
     import embed
-    platform.document.body.style.background = "#7f7f7f"
+    # last-watchman: NIGHT de game/render/palette.py (el original es gris #7f7f7f)
+    platform.document.body.style.background = "#090e12"
 
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
@@ -70,8 +71,9 @@ async def custom_site():
         __import__(__name__).__file__ = main
 
         # now make a prompt
+        # last-watchman: el cartel en el idioma del navegador (ver lw_show_ready más abajo)
         msg  = "Ready to start ! Please click/touch page"
-        platform.window.infobox.innerText = msg
+        platform.window.lw_show_ready()
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
 
         while not platform.window.MM.UME:
@@ -161,19 +163,28 @@ config = {
     fb_height : "{{cookiecutter.height}}"
 }
 
+// last-watchman: textos del cartel en el idioma del navegador (es si empieza con "es").
+// El inglés de "ready" empieza con "Ready to start", como el original.
+const LW_TEXTS = {
+    es: { loading: "Cargando…", ready: "Listo. Tocá o hacé clic para empezar" },
+    en: { loading: "Loading…", ready: "Ready to start! Click or tap to play" },
+}
+const LW_LANG = (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en"
+
+function lw_set_infobox(state) {
+    infobox.innerText = LW_TEXTS[LW_LANG][state]
+    infobox.dataset.state = state  // el smoke test espera data-state="ready"
+}
+
+function lw_show_ready() {
+    lw_set_infobox("ready")
+}
+
 function show_infobox() {
+    // last-watchman: el centrado lo hace el CSS (#infobox), así no depende de medir el
+    // cartel antes de que cambie su texto (el original quedaba corrido a la derecha).
+    lw_set_infobox("loading")
     infobox.style.display = "block";
-
-    // Measure box
-    const w = infobox.offsetWidth;
-    const h = infobox.offsetHeight;
-
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
-
-    infobox.style.left = left + "px";
-    infobox.style.top = top + "px";
 }
 
 </script>
@@ -204,13 +215,25 @@ function show_infobox() {
             width: 300px;
         }
 
+        /* last-watchman: cartel centrado con translate (no depende de medirlo) y con los
+           colores de la interfaz del juego: PANEL, TEXT y borde ACCENT de palette.py. */
         #infobox {
-            position: fixed; /* center relative to viewport */
-            background: green;
-            color: blue;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 80vw;
+            box-sizing: border-box;
+            text-align: center;
+            background: #262432;
+            color: #e8e2d2;
+            border: 2px solid #ffba48;
+            border-radius: 6px;
+            font-family: "Trebuchet MS", "Helvetica Neue", Arial, sans-serif;
+            font-size: clamp(16px, 2.6vmin, 26px);
             font-weight: bold;
-            padding: 12px 24px;
- /*           display: none; */
+            padding: 0.8em 1.6em;
+            box-shadow: 0 0 24px rgba(255, 186, 72, 0.25);
             z-index: 999999;
         }
         div.emscripten { text-align: center; }
@@ -236,11 +259,28 @@ function show_infobox() {
             right: 0;
         }
 
+        /* last-watchman: el juego es de 1280x720. pythons.js le pone al canvas un tamaño
+           inline que no respeta la proporción (en itch quedaba cuadrado): estas reglas lo
+           pisan con !important. Entra entero en la ventana o el iframe en 16:9, centrado
+           (margin auto sobre top/bottom/left/right 0), y lo que sobra queda del color de
+           fondo. dvh, donde existe, descuenta la barra del navegador en el celular. */
+        canvas#canvas.emscripten {
+            width: min(100vw, calc(100vh * 16 / 9)) !important;
+            height: min(100vh, calc(100vw * 9 / 16)) !important;
+            width: min(100vw, calc(100dvh * 16 / 9)) !important;
+            height: min(100dvh, calc(100vw * 9 / 16)) !important;
+            margin: auto !important;
+        }
+
+        html, body {
+            overflow: hidden;
+        }
+
         body {
             font-family: arial;
             margin: 0;
             padding: none;
-            background-color:powderblue;
+            background-color: #090e12; /* last-watchman: NIGHT (el original es powderblue) */
         }
 
         .topright{
