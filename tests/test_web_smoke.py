@@ -8,6 +8,7 @@ import pytest
 from scripts.web_smoke import (
     IFRAME_PAGE,
     IFRAME_SOURCE,
+    READY_STATE,
     PageSnapshot,
     center_of,
     evaluate,
@@ -15,6 +16,8 @@ from scripts.web_smoke import (
     game_url,
     iframe_host,
     main,
+    ready_shown,
+    screen_ratio_ok,
     serve,
 )
 
@@ -25,8 +28,37 @@ K_A_TRACEBACK = (
 )
 
 
-def _snap(terminal: str = "pygame-ce 2.5.7 >>>", width: int = 1280, height: int = 720):
-    return PageSnapshot(terminal, "", width, height)
+def _snap(
+    terminal: str = "pygame-ce 2.5.7 >>>",
+    width: int = 1280,
+    height: int = 720,
+    shown: tuple[float, float] = (1244.4375, 700),
+):
+    return PageSnapshot(terminal, "", width, height, *shown)
+
+
+def test_canvas_stretched_on_screen_fails():
+    """Carta 70: pygbag lo estiraba a un cuadrado (861x861 en itch)."""
+    verdict = evaluate(_snap(shown=(861, 861)))
+    assert not verdict.ok
+    assert "16:9" in verdict.reason
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "ok"),
+    [(1280, 720, True), (600, 337, True), (693.33, 390, True), (1280, 800, False), (0, 0, False)],
+)
+def test_screen_ratio_ok_allows_pixel_rounding(width: float, height: float, ok: bool):
+    assert screen_ratio_ok(width, height) is ok
+
+
+def test_ready_shown_by_state_in_any_language_or_by_original_text():
+    spanish = PageSnapshot("", "Listo. Tocá o hacé clic", 1, 1, 0, 0, READY_STATE)
+    original = PageSnapshot("", "Ready to start ! Please click/touch page", 1, 1, 0, 0)
+    loading = PageSnapshot("", "Cargando…", 1, 1, 0, 0, "loading")
+    assert ready_shown(spanish)
+    assert ready_shown(original)
+    assert not ready_shown(loading)
 
 
 def test_healthy_game_passes():
