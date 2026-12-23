@@ -4,7 +4,8 @@
 (bug #25: en Pages faltaba pygame y el juego quedaba gris). Este script sirve
 `build/web` localmente, hace clic en "Ready to start", recorre menú → partida →
 pausa → partida con el teclado y falla si en la terminal de pygbag aparece un
-`Traceback` o si el canvas sigue en 1x1 (el juego nunca llamó a `set_mode`).
+`Traceback`, si el canvas sigue en 1x1 (el juego nunca llamó a `set_mode`) o si en
+pantalla no se ve en 16:9 (carta 70: la plantilla de pygbag lo deformaba).
 
 Uso local (ver README):
 
@@ -35,12 +36,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from playwright.sync_api import ConsoleMessage, FloatRect, Frame, Page
+    from playwright.sync_api import ConsoleMessage, FloatRect, Frame, Page, ViewportSize
 
 log = logging.getLogger("web_smoke")
 
 ROOT = Path(__file__).resolve().parent.parent
 READY_TEXT = "Ready to start"
+# La plantilla propia (web/last-watchman.tmpl) marca el cartel con data-state="ready",
+# y su texto va en el idioma del navegador.
+READY_STATE = "ready"
+TEMPLATE = ROOT / "web" / "last-watchman.tmpl"
+# Proporción del juego (1280x720) y cuánto puede apartarse el canvas en pantalla: el
+# tamaño en CSS se redondea a píxeles.
+SCREEN_RATIO = 16 / 9
+RATIO_TOLERANCE = 0.01
+# Ventana 16:10 (notebook común) y no 16:9: si el canvas se estirara a la ventana, la
+# proporción en pantalla lo delataría.
+VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
 TERMINAL_SELECTOR = ".xterm-rows"
 # Tiempos en segundos. La carga de pygbag es lenta (baja el runtime de un CDN),
 # pero el job entero no debería pasar de ~3 min.
@@ -57,6 +69,14 @@ FLOW_KEY_GAP_MS = 1500
 IFRAME_SOURCE = ROOT / "scripts" / "itch_iframe.html"
 IFRAME_PAGE = "itch_iframe.html"
 IFRAME_SELECTOR = "iframe"
+# Pausa automática (carta 69): game/ui/auto_pause.py instala esta función en el window
+# del juego; el smoke simula salir de la página (blur y pestaña oculta) y vuelve con P.
+AUTO_PAUSE_PROBE = "typeof window.lwTakeAutoPause === 'function'"
+LEAVE_PAGE_JS = """() => {
+  window.dispatchEvent(new Event('blur'));
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
+RESUME_KEY = "p"
 
 
 @dataclass(frozen=True)
@@ -67,6 +87,9 @@ class PageSnapshot:
     infobox_text: str
     canvas_width: int
     canvas_height: int
+    css_width: float  # tamaño del canvas en pantalla (no su resolución)
+    css_height: float
+    infobox_state: str = ""
 
 
 @dataclass(frozen=True)
@@ -86,6 +109,18 @@ def canvas_started(snapshot: PageSnapshot) -> bool:
     return snapshot.canvas_width > 1 and snapshot.canvas_height > 1
 
 
+def ready_shown(snapshot: PageSnapshot) -> bool:
+    """El cartel de "tocá para empezar": por su estado (plantilla propia) o por el texto."""
+    return snapshot.infobox_state == READY_STATE or READY_TEXT in snapshot.infobox_text
+
+
+def screen_ratio_ok(css_width: float, css_height: float) -> bool:
+    """Si el canvas se ve en 16:9 en pantalla, sin deformar."""
+    if css_width <= 0 or css_height <= 0:
+        return False
+    return abs(css_width / css_height - SCREEN_RATIO) <= SCREEN_RATIO * RATIO_TOLERANCE
+
+
 def evaluate(snapshot: PageSnapshot) -> Verdict:
     """Veredicto final del smoke test a partir de lo observado tras arrancar."""
     traceback = find_traceback(snapshot.terminal_text)
@@ -95,7 +130,10 @@ def evaluate(snapshot: PageSnapshot) -> Verdict:
         size = f"{snapshot.canvas_width}x{snapshot.canvas_height}"
         return Verdict(False, f"El canvas sigue en {size}: el juego no abrió la ventana")
     size = f"{snapshot.canvas_width}x{snapshot.canvas_height}"
-    return Verdict(True, f"El juego arrancó (canvas {size}, sin Traceback)")
+    shown = f"{snapshot.css_width:g}x{snapshot.css_height:g}"
+    if not screen_ratio_ok(snapshot.css_width, snapshot.css_height):
+        return Verdict(False, f"El canvas se ve en {shown}: no es 16:9, el juego se deforma")
+    return Verdict(True, f"El juego arrancó (canvas {size}, en pantalla {shown}, sin Traceback)")
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -139,9 +177,17 @@ def snapshot(page: Page | Frame) -> PageSnapshot:
     # text_content y no inner_text: la terminal puede estar oculta y seguir teniendo texto.
     text = "\n".join(t or "" for t in terminal.all_text_contents())
     # Se lee el texto y no la visibilidad: en headless el infobox puede quedar oculto.
-    infobox = page.eval_on_selector("#infobox", "e => e.textContent") or ""
-    width, height = page.eval_on_selector("#canvas", "c => [c.width, c.height]")
-    return PageSnapshot(text, infobox, int(width), int(height))
+    infobox, state = page.eval_on_selector(
+        "#infobox", "e => [e.textContent, e.dataset.state || '']"
+    )
+    width, height, css_w, css_h = page.eval_on_selector(
+        "#canvas",
+        "c => { const r = c.getBoundingClientRect();"
+        " return [c.width, c.height, r.width, r.height] }",
+    )
+    return PageSnapshot(
+        text, infobox or "", int(width), int(height), float(css_w), float(css_h), state
+    )
 
 
 def _wait_for(
@@ -189,11 +235,11 @@ def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdi
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         try:
-            page = browser.new_page(viewport={"width": 1280, "height": 720})
+            page = browser.new_page(viewport=VIEWPORT)
             page.on("console", on_console)  # incluye los de los iframes
             page.goto(url)
             target: Page | Frame = page
-            click_at = (640.0, 360.0)
+            click_at = (VIEWPORT["width"] / 2, VIEWPORT["height"] / 2)
             if iframe:
                 target, click_at = _game_frame(page)
             # En headless Chromium a veces pygbag desbloquea el audio solo y no muestra el
@@ -201,7 +247,7 @@ def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdi
             _wait_for(
                 page,
                 target,
-                lambda s: READY_TEXT in s.infobox_text or canvas_started(s),
+                lambda s: ready_shown(s) or canvas_started(s),
                 READY_TIMEOUT,
             )
             log.info("Página cargada, clic en %r", READY_TEXT)
@@ -214,6 +260,12 @@ def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdi
                 page.wait_for_timeout(FLOW_KEY_GAP_MS)
                 log.info("Tecla %s", key)
                 page.keyboard.press(key)
+            if not target.evaluate(AUTO_PAUSE_PROBE):
+                return Verdict(False, "no se instaló la pausa automática (game/ui/auto_pause.py)")
+            log.info("Salir de la página (blur) y volver con %s", RESUME_KEY)
+            target.evaluate(LEAVE_PAGE_JS)
+            page.wait_for_timeout(FLOW_KEY_GAP_MS)
+            page.keyboard.press(RESUME_KEY)
             # Unos segundos más con el juego corriendo, para ver crashes en los primeros frames.
             snap = _wait_for(page, target, lambda _: False, SETTLE_SECONDS)
             if screenshot is not None:
@@ -226,7 +278,8 @@ def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdi
 
 
 def build_web() -> None:
-    subprocess.run([sys.executable, "-m", "pygbag", "--build", str(ROOT)], check=True)
+    command = [sys.executable, "-m", "pygbag", "--template", str(TEMPLATE), "--build", str(ROOT)]
+    subprocess.run(command, check=True)
 
 
 @contextmanager

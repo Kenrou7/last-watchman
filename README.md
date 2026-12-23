@@ -39,10 +39,10 @@ Una partida guardada de antes de las habilidades, al continuar, muestra una sola
 ## Controles
 
 - **Menú:** clic o flechas + Enter (Jugar / Tienda / Repetir tutorial / Guardado / Idioma), `T` abre la tienda y `L` cambia el idioma (se guarda; la primera vez se toma el del navegador o el del sistema).
-- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `Esc` o `P` pausa. Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
+- **Partida:** flechas para moverse; las armas disparan solas. `Q`, `W` y `E` usan las habilidades (cuando terminan de recargar). `P` o `Esc` pausa (en el navegador, `Esc` además sale de pantalla completa: `P` pausa sin salir). La partida se pausa sola al salir de pantalla completa, cambiar de pestaña, hacer clic fuera del juego (o del iframe) o, en desktop, al perder el foco o minimizar la ventana; al volver sigue en pausa (`game/ui/auto_pause.py`). Desde la pausa: **Mejoras (N)**, **Tienda**, volumen y volver al menú (guardando las monedas juntadas).
 - **Mejoras pendientes:** subir de nivel, vencer un jefe y la subida de habilidad no cortan la partida: quedan pendientes (el HUD muestra `+N` junto a las monedas) y se eligen desde la pausa, de a una, con clic, `1`/`2`/`3` o flechas + Enter. `Esc` vuelve a la pausa sin perder las que faltan. Se conservan al caer, al reiniciar y al guardar y continuar otro día (van en el progreso guardado).
 - **Caíste:** las monedas se depositan y, después de `RESTART_DELAY` segundos (`game/core/config.py`), la partida sigue sola desde el último punto de guardado, como **Continuar**. Durante la cuenta, `Esc` va al menú, `R` o Enter sigue ya y `T` abre la tienda.
-- **Tutorial:** la primera vez que pasa cada cosa (empezar, un enemigo cerca, la primera gema, subir de nivel, la primera moneda) aparece un cartel que la señala y frena la partida. Enter o Espacio siguen; los que piden algo ("Poné pausa con Esc") siguen solos al hacerlo. `S` saltea todo el tutorial. Lo visto se guarda en el perfil y **Repetir tutorial** del menú lo vuelve a mostrar desde el principio. Los pasos están en `game/tutorial/tutorial_defs.py`.
+- **Tutorial:** la primera vez que pasa cada cosa (empezar, un enemigo cerca, la primera gema, subir de nivel, la primera moneda) aparece un cartel que la señala y frena la partida. Enter o Espacio siguen; los que piden algo ("Poné pausa con P o Esc") siguen solos al hacerlo. `S` saltea todo el tutorial. Lo visto se guarda en el perfil y **Repetir tutorial** del menú lo vuelve a mostrar desde el principio. Los pasos están en `game/tutorial/tutorial_defs.py`.
 - **Guardado:** el progreso vive en el navegador (`localStorage`, clave `rpg-survival-game:save:v1`; en desktop, `save.json`), así que no pasa solo de un navegador o dominio a otro. Para llevarlo: **Menú → Guardado → Exportar** copia un código (`LW1:...`, el guardado comprimido) y lo muestra en pantalla; si el navegador no deja copiar —dentro del iframe de itch.io, por ejemplo— abre un cuadro con el código ya seleccionado para copiarlo a mano. En el otro navegador: **Menú → Guardado → Importar** y pegar el código (en desktop se lee del portapapeles). Importar **reemplaza** el guardado de ese navegador; un código inválido no cambia nada. Código en `game/core/save_code.py`, `game/core/clipboard.py` y `game/core/save_transfer.py`. Los guardados de la clave vieja (`survivor_save_v1`) se mueven solos a la nueva al abrir.
 - **Tienda:** clic, `1`-`4` o flechas + Enter para comprar; `T` o `Esc` vuelve al menú. Abierta desde la pausa, primero deposita las monedas juntadas en la partida, lo comprado se nota ya en la partida actual y al salir se vuelve a la pausa.
 
@@ -66,16 +66,26 @@ python -m playwright install chromium # solo para el smoke test web
 | Lint | `ruff check .` (con `--fix` arregla lo automático) |
 | Formato | `ruff format .` (en CI: `ruff format --check .`) |
 | Tipos | `mypy` |
-| Build web + servidor local | `pygbag .` → abrir http://localhost:8000 |
-| Solo build web (sin servidor) | `pygbag --build .` → queda en `build/web/` |
+| Build web + servidor local | `pygbag --template web/last-watchman.tmpl .` → abrir http://localhost:8000 |
+| Solo build web (sin servidor) | `pygbag --template web/last-watchman.tmpl --build .` → queda en `build/web/` |
 | Costo de dibujado (300 enemigos) | `python scripts/bench_render.py` (`--full` mide también la lógica) |
 | Smoke test en navegador | `python scripts/web_smoke.py` (buildea, abre Chromium headless y falla si el juego no arranca; `--no-build` usa el `build/web` existente, `--screenshot x.png` guarda una captura, `--url <url>` prueba el juego ya publicado, `--iframe` lo prueba dentro de un iframe como en itch.io) |
 
-`pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, etc.).
+`pygbag.ini` excluye del build web todo lo que no es del juego (`.venv`, `tests`, `scripts`, `web`, etc.).
+
+### Plantilla web
+
+El `index.html` sale de una plantilla propia, `web/last-watchman.tmpl` (se pasa con `--template`: CI, el smoke test y el comando `build` de `.agent/config.toml` ya lo hacen; `tests/test_web_template.py` falla si alguno deja de usarla). Es la `default.tmpl` de pygbag 0.9.3 (la versión del CDN que usamos; el primer commit de la carta 70 es la copia sin cambios) con estos cambios, marcados con `last-watchman` en comentarios:
+
+- **Canvas en 16:9 sin deformarse:** pygbag le pone al canvas un tamaño inline que no respeta la proporción (en itch quedaba cuadrado); el CSS lo pisa con `!important` para que entre entero en la ventana o el iframe, centrado, con barras del color de fondo. Se recalcula solo al redimensionar o pasar a pantalla completa (es CSS).
+- **Fondo `NIGHT`** de `game/render/palette.py` en vez de gris/celeste.
+- **Cartel de carga y de "tocá para empezar"** centrado por CSS (el original lo medía antes de cambiar el texto y quedaba corrido), con los colores de la interfaz (`PANEL`, `TEXT`, borde `ACCENT`) y en el idioma del navegador (español si empieza con `es`, si no inglés). Lleva `data-state="loading"` o `"ready"`, que es lo que espera el smoke test.
+
+Si se actualiza pygbag, hay que partir de la `default.tmpl` nueva y repetir esos cambios.
 
 ## Deploy
 
-Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag o el canvas queda en 1x1 (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
+Cada push corre `pytest`, los chequeos de calidad (`ruff check`, `ruff format --check`, `mypy`) y el smoke test web: buildea con pygbag, abre el juego en Chromium headless y falla si aparece un `Traceback` en la terminal de pygbag, el canvas queda en 1x1 o en pantalla no se ve en 16:9 (la ventana es de 1280×800 para que un canvas estirado se note) (la captura queda como artefacto del job). Si todo pasa, cada push a cualquier rama publica ese mismo `build/web` en **Cloudflare Pages** (job `deploy-cloudflare` de `.github/workflows/deploy.yml`) y corre el smoke test contra la URL publicada: `main` va a producción (https://last-watchman.pages.dev) y las demás ramas a un preview en `https://<rama>.last-watchman.pages.dev`. Las URLs quedan en el resumen del run de Actions. Necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Los PRs no se publican.
 
 El smoke test necesita internet: el `index.html` de pygbag baja su runtime de un CDN.
 
@@ -95,7 +105,7 @@ Ajustes de la página del juego en itch.io (se hacen una vez a mano): *Kind of p
 Dentro de itch el juego corre en un iframe: el foco del teclado y el portapapeles se comportan distinto que en Pages. Para probarlo en local, `scripts/itch_iframe.html` imita ese embed (iframe de 960×540 con `allow="autoplay; fullscreen; clipboard-write"`):
 
 ```bash
-pygbag --build .
+pygbag --template web/last-watchman.tmpl --build .
 python scripts/web_smoke.py --no-build --iframe --screenshot web-smoke-iframe.png
 ```
 

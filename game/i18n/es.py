@@ -6,7 +6,7 @@ STRINGS: dict[str, str] = {
     # Juego
     "game.title": "El último sereno",
     "game.subtitle": "La necrópolis se robó el alba. Queda un farol",
-    "game.controls": "Flechas: moverse · Q, W, E: habilidades · Esc o P: pausa",
+    "game.controls": "Flechas: moverse · Q, W, E: habilidades · P o Esc: pausa",
     "game.controls.touch": "Arrastrá para moverte · tocá los botones: habilidades y pausa",
     "touch.rotate": "Girá el teléfono",
     "touch.rotate_hint": "El juego se ve en horizontal",
@@ -52,7 +52,7 @@ STRINGS: dict[str, str] = {
     "pause.upgrades": "Mejoras ({count})",
     "pause.shop": "Tienda",
     "pause.menu": "Volver al menú",
-    "pause.hint": "Esc o P para continuar · volver al menú guarda las monedas juntadas",
+    "pause.hint": "P o Esc para continuar · volver al menú guarda las monedas juntadas",
     "pause.hint.touch": "Volver al menú guarda las monedas juntadas",
     "music.volume": "Música: {percent} %",
     "music.muted": "Música: silencio (M)",
@@ -75,7 +75,7 @@ STRINGS: dict[str, str] = {
     "hud.pending": "+{count}",
     # Subir de nivel
     "level_up.title": "Mejoras pendientes: {count}",
-    "level_up.hint": "Elegí una mejora: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "level_up.hint": "Elegí una mejora: clic, 1/2/3 o flechas + Enter · P o Esc: pausa",
     "level_up.hint.touch": "Tocá una mejora para elegirla",
     "card.level": "Nivel {level} de {max}",
     "card.extra": "Nivel extra",
@@ -83,10 +83,12 @@ STRINGS: dict[str, str] = {
     "card.filler": "Relleno",
     # Habilidades (game/skills/skill_defs.py): .level es lo que gana por nivel además del daño
     "boss_reward.title": "¡Jefe vencido!",
-    "boss_reward.hint": "Elegí una recompensa: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "boss_reward.hint": "Elegí una recompensa: clic, 1/2/3 o flechas + Enter · P o Esc: pausa",
     "boss_reward.hint.touch": "Tocá una recompensa para elegirla",
     "skill_level_up.title": "Subí una habilidad",
-    "skill_level_up.hint": "Elegí cuál sube de nivel: clic, 1/2/3 o flechas + Enter · Esc: pausa",
+    "skill_level_up.hint": (
+        "Elegí cuál sube de nivel: clic, 1/2/3 o flechas + Enter · P o Esc: pausa"
+    ),
     "skill_level_up.hint.touch": "Tocá cuál sube de nivel",
     "skill.new": "Habilidad nueva",
     "skill.level_short": "Nv {level}",

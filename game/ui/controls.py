@@ -10,6 +10,7 @@ import pygame
 from game.core import config
 from game.core.cheats import apply_cheat
 from game.core.state import GameState
+from game.ui.auto_pause import FOCUS_LOST_EVENTS
 from game.ui.events import ALL_MOUSE_EVENTS, FINGER_EVENTS, is_key
 from game.ui.input import (
     CHEAT_KEYS,
@@ -29,6 +30,9 @@ __all__ = ["ALL_MOUSE_EVENTS", "FINGER_EVENTS", "handle_event"]
 def handle_event(state: GameState, event: pygame.event.Event) -> None:
     if event.type == pygame.QUIT:
         state.quit()
+        return
+    if event.type in FOCUS_LOST_EVENTS:
+        state.pause_for_focus_loss()
         return
     if event.type in FINGER_EVENTS:
         _handle_finger(state, event)

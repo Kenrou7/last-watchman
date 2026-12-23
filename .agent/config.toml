@@ -8,7 +8,7 @@ board = "6b0b09110603d967805cf117"
 
 [commands]
 test = "pytest"
-build = "pygbag --build ."
+build = "pygbag --template web/last-watchman.tmpl --build ."
 
 [review]
 limit_work = 1  # temporal (pedido de Dani, 2026-12-07): una sola carta de feat/bug en revisión; antes 4
