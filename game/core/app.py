@@ -17,6 +17,7 @@ from game.core.save import default_store
 from game.core.state import GameState
 from game.i18n import detect_language, t
 from game.render.frame import Renderer
+from game.ui.auto_pause import install_web_watch, web_left
 from game.ui.controls import ALL_MOUSE_EVENTS, FINGER_EVENTS, handle_event
 from game.ui.input import direction_from_keys
 from game.ui.touch import is_portrait
@@ -37,6 +38,7 @@ async def run(max_frames: int | None = None) -> GameState:
         # La intro (solo la primera vez) y el menú son además la pantalla de "clic para
         # empezar" (pygbag la necesita para el foco)
         state.show_title()
+        install_web_watch()
         renderer = Renderer()
         music = create_director()
         effects = create_effects()
@@ -52,6 +54,8 @@ async def run(max_frames: int | None = None) -> GameState:
                 if startup > 0 and event.type in STARTUP_IGNORED:
                     continue
                 handle_event(state, event)
+            if web_left():  # después de las teclas: ver game/ui/auto_pause.py
+                state.pause_for_focus_loss()
             portrait_check -= dt
             if portrait_check <= 0:
                 portrait_check = config.PORTRAIT_CHECK_EVERY

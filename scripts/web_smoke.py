@@ -69,6 +69,14 @@ FLOW_KEY_GAP_MS = 1500
 IFRAME_SOURCE = ROOT / "scripts" / "itch_iframe.html"
 IFRAME_PAGE = "itch_iframe.html"
 IFRAME_SELECTOR = "iframe"
+# Pausa automática (carta 69): game/ui/auto_pause.py instala esta función en el window
+# del juego; el smoke simula salir de la página (blur y pestaña oculta) y vuelve con P.
+AUTO_PAUSE_PROBE = "typeof window.lwTakeAutoPause === 'function'"
+LEAVE_PAGE_JS = """() => {
+  window.dispatchEvent(new Event('blur'));
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
+RESUME_KEY = "p"
 
 
 @dataclass(frozen=True)
@@ -252,6 +260,12 @@ def check_game(url: str, screenshot: Path | None, iframe: bool = False) -> Verdi
                 page.wait_for_timeout(FLOW_KEY_GAP_MS)
                 log.info("Tecla %s", key)
                 page.keyboard.press(key)
+            if not target.evaluate(AUTO_PAUSE_PROBE):
+                return Verdict(False, "no se instaló la pausa automática (game/ui/auto_pause.py)")
+            log.info("Salir de la página (blur) y volver con %s", RESUME_KEY)
+            target.evaluate(LEAVE_PAGE_JS)
+            page.wait_for_timeout(FLOW_KEY_GAP_MS)
+            page.keyboard.press(RESUME_KEY)
             # Unos segundos más con el juego corriendo, para ver crashes en los primeros frames.
             snap = _wait_for(page, target, lambda _: False, SETTLE_SECONDS)
             if screenshot is not None:

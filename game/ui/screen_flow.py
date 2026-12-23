@@ -111,6 +111,14 @@ class ScreenMixin(StateBase):
             if self.paused:
                 self._tutorial_action(Action.PAUSE)
 
+    def pause_for_focus_loss(self, now: float | None = None) -> None:
+        """El jugador salió de la partida (otra pestaña, otra ventana, fuera de pantalla
+        completa): queda en pausa hasta que decida seguir. En menús o ya en pausa, nada."""
+        if self.in_play:
+            self.paused = True
+            self.pause_menu.reset()
+            self.auto_pause.mark(now)
+
     def abandon_run(self) -> None:
         """Volver al menú a mitad de partida: las monedas juntadas se guardan igual."""
         if self.screen is Screen.PLAYING:
