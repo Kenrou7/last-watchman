@@ -210,6 +210,19 @@ def test_leaving_the_zone_during_its_warning_avoids_the_damage():
     assert p.hp == hp
 
 
+@pytest.mark.parametrize("name", ["zone", "beam"])
+def test_pattern_damage_records_the_pattern_as_the_cause(name):
+    fight, ctx = single_pattern_fight(name)
+    p, boss = ctx.player, fight.boss
+    p.max_hp = p.hp = 10**6
+    p.x, p.y = boss.x + 300, boss.y
+    for _ in range(int(20 / DT)):
+        fight.update(ctx, DT)
+        if p.last_hit is not None:
+            break
+    assert p.last_hit == f"boss:{name}"
+
+
 # --- En la partida ---------------------------------------------------------------
 
 

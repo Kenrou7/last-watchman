@@ -1,16 +1,16 @@
 """Modo debug: dónde existe, qué trucos tiene y su estado. Sin pygame ni dibujado.
 
-Existe en desktop y en los previews; en producción (el host de Pages) no se
-puede prender. Los trucos los aplica game/core/cheats.py con la lógica real del
+Existe en desktop y en los previews; en producción (el host de Pages e itch.io)
+no se puede prender. Los trucos los aplica game/core/cheats.py con la lógica real del
 juego; las teclas están en game/ui/input.py.
 """
 
-import sys
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
 from game.core import config
+from game.core.hosts import is_production_host
 from game.core.validation import require
 
 
@@ -27,20 +27,9 @@ class Cheat(Enum):
     SPEED = "velocidad x1/x2/x4"
 
 
-def debug_allowed(
-    host: str | None, production_hosts: Collection[str] = config.DEBUG_PRODUCTION_HOSTS
-) -> bool:
-    """None = desktop (sin navegador). En el navegador, todo host menos el de producción."""
-    return host is None or host.lower() not in production_hosts
-
-
-def current_host() -> str | None:
-    """El host de la página en pygbag; None en desktop."""
-    if sys.platform != "emscripten":
-        return None
-    import platform  # noqa: PLC0415  # en pygbag, `platform.window` es el window de JS
-
-    return str(platform.window.location.hostname)
+def debug_allowed(host: str | None) -> bool:
+    """None = desktop (sin navegador). En el navegador, todo host menos producción e itch."""
+    return not is_production_host(host)
 
 
 def validate_time_scales(scales: Sequence[float]) -> None:

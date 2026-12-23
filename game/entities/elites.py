@@ -13,6 +13,7 @@ import random
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from game.combat import damage_causes
 from game.entities.affix_defs import (
     AFFIX_DEFS,
     ELITE_TIERS,
@@ -159,7 +160,7 @@ def update_blasts(blasts: list[Blast], player: Player, dt: float) -> list[Blast]
         if b.fuse > 0:
             b.fuse -= dt
             if b.fuse <= 0 and b.hits(player.x, player.y, player.radius):
-                player.take_damage(b.damage)
+                player.take_damage(b.damage, damage_causes.affix("explosive"))
         else:
             b.flash -= dt
     return [b for b in blasts if not b.done]

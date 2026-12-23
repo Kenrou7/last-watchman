@@ -30,6 +30,7 @@ class Player:
         self.hits = (
             0  # golpes recibidos de verdad: el feedback de daño (game/combat/hurt.py) los cuenta
         )
+        self.last_hit: str | None = None  # causa del último golpe (game/combat/damage_causes.py)
 
     @property
     def alive(self) -> bool:
@@ -62,10 +63,11 @@ class Player:
     def heal(self, amount: int) -> None:
         self.hp = min(self.max_hp, self.hp + amount)
 
-    def take_damage(self, amount: int) -> bool:
+    def take_damage(self, amount: int, cause: str) -> bool:
         """Aplica daño (reducido por armadura y bendiciones, mínimo 1) si no está invulnerable.
 
-        Devuelve True si lo recibió.
+        `cause` (game/combat/damage_causes.py) queda en `last_hit` solo si el golpe entra:
+        al morir, es de qué murió. Devuelve True si lo recibió.
         """
         if self.god or self.invulnerable_for > 0 or not self.alive:
             return False
@@ -73,4 +75,5 @@ class Player:
         self.hp = max(0, self.hp - reduced)
         self.invulnerable_for = self.invulnerability
         self.hits += 1
+        self.last_hit = cause
         return True

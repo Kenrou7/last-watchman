@@ -1,6 +1,6 @@
 """Textos en español. Mismas claves y campos que en.py (se valida al importar)."""
 
-from game.i18n import save_code, tutorial
+from game.i18n import save_code, telemetry, tutorial
 
 STRINGS: dict[str, str] = {
     # Juego
@@ -280,4 +280,5 @@ STRINGS: dict[str, str] = {
     "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
     **tutorial.STRINGS_ES,
     **save_code.STRINGS_ES,
+    **telemetry.STRINGS_ES,
 }

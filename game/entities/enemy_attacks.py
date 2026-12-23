@@ -9,6 +9,7 @@ mismos que los del jugador) en una lista aparte, con su propio tope.
 import math
 from collections.abc import Callable, Iterable, Mapping
 
+from game.combat import damage_causes
 from game.combat.weapons import LineOfSight, Projectile
 from game.entities.attack_defs import RangedAttackDef
 from game.entities.enemy import Enemy
@@ -134,7 +135,7 @@ def update_enemy_projectiles(
             proj.alive = False
         elif _touches(proj, player):
             proj.alive = False
-            player.take_damage(round(proj.damage))
+            player.take_damage(round(proj.damage), damage_causes.PROJECTILE)
         if proj.alive:
             alive.append(proj)
     return alive

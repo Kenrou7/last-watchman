@@ -16,6 +16,7 @@ from game.progression.upgrade_defs import UPGRADE_DEFS
 from game.render.menus import menu_labels
 from game.ui.controls import handle_event
 from game.ui.menu import ConfirmOption, MenuOption, Screen
+from game.ui.menus.analytics import AnalyticsOption
 from game.world.game_level import GameLevel
 from game.world.wave_defs import BOSS_EVERY
 
@@ -189,6 +190,7 @@ def test_menu_without_progress_has_no_continue():
         MenuOption.STORY,
         MenuOption.TUTORIAL,
         MenuOption.SAVE_CODE,
+        AnalyticsOption.TOGGLE,
         MenuOption.LANGUAGE,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Jugar"
@@ -207,6 +209,7 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
         MenuOption.BOOK,  # el jefe dejó su página del libro de guardia (carta 44)
         MenuOption.TUTORIAL,
         MenuOption.SAVE_CODE,
+        AnalyticsOption.TOGGLE,
         MenuOption.LANGUAGE,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Partida nueva"
@@ -264,7 +267,7 @@ def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
     assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 8
+    assert data.version == SAVE_VERSION == 9
     assert data.checkpoint is None and data.progress is None
 
 

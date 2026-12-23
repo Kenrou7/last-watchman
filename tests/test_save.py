@@ -150,3 +150,28 @@ def test_default_store_migrates_the_legacy_save_in_browser(monkeypatch):
     monkeypatch.setitem(sys.modules, "platform", fake_platform)
     assert default_store().load().coins == 5
     assert OLD_KEY not in ls.items
+
+
+# --- Permiso de métricas (carta 41) ------------------------------------------
+
+
+@pytest.mark.parametrize("answer", [True, False, None])
+def test_analytics_consent_roundtrip(answer):
+    store = SaveStore(MemoryStorage())
+    store.save(SaveData(analytics=answer))
+    assert store.load().analytics is answer
+
+
+def test_v8_save_migrates_with_unanswered_consent():
+    v8 = json.dumps({"version": 8, "coins": 5, "shop_levels": {}})
+    data = SaveStore(MemoryStorage(v8)).load()
+    assert data.version == SAVE_VERSION and data.coins == 5 and data.analytics is None
+
+
+@pytest.mark.parametrize("bad", ["si", 1, [], {}])
+def test_corrupt_analytics_value_is_dropped_with_a_warning(bad, caplog):
+    text = json.dumps({"version": SAVE_VERSION, "coins": 5, "analytics": bad})
+    with caplog.at_level(logging.WARNING):
+        data = SaveStore(MemoryStorage(text)).load()
+    assert data.analytics is None and data.coins == 5
+    assert "analytics" in caplog.text

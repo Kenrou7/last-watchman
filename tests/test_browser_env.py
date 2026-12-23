@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from game.core.debug import current_host
+from game.core.hosts import current_host
 from game.ui.touch import is_portrait
 
 

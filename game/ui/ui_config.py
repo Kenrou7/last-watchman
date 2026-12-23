@@ -32,7 +32,7 @@ MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 52
 MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
-MAIN_MENU_BUTTON_H = 36  # más bajos que los de la pausa: entran 8 (con todas las opciones)
+MAIN_MENU_BUTTON_H = 32  # más bajos que los de la pausa: entran 9 (con todas las opciones)
 MAIN_MENU_BUTTON_GAP = 4
 # Debajo de los botones, las dos líneas de ayuda (px entre centros); el margen de abajo
 # del menú sale de acá, así sobra lugar arriba para el sereno con 7 botones.
@@ -68,3 +68,8 @@ SAVE_BUTTON = (240, 52, 20)  # ancho, alto y separación
 SAVE_BUTTONS_TOP = 190
 SAVE_CODE_MAX_LINES = 10  # líneas del código en pantalla; el código entero ya está copiado
 SAVE_CODE_WIDTH = 1000  # px de ancho útil del código
+
+# Pantalla del permiso de métricas: la pregunta y, debajo, "Sí" y "No" en fila
+CONSENT_BUTTON = (240, 64, 40)  # ancho, alto y separación
+CONSENT_BUTTONS_TOP = 380
+CONSENT_TEXT_WIDTH = 900  # px de ancho útil de la pregunta

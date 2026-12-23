@@ -113,6 +113,34 @@ El script copia la página junto a `build/web/index.html`, la abre, hace clic en
 
 La configuración de ruff, mypy y pytest está en `pyproject.toml`.
 
+## Métricas anónimas
+
+El juego puede enviar datos anónimos de las partidas para saber hasta dónde llega la gente, dónde muere y dónde abandona. **Solo con permiso:** la primera vez que se abre el menú pregunta "¿Nos ayudás a mejorar el juego enviando datos anónimos de tus partidas (nivel, muertes, tiempo)? Sí / No" (con "No" elegido de entrada; Esc es no responder). Sin respuesta o con "No" no se envía nada.
+
+Qué se mide (los eventos y sus campos están en `game/telemetry/event_defs.py`):
+
+| Evento | Campos |
+|--------|--------|
+| `run_started` | nivel de juego donde empieza y niveles de la tienda permanente |
+| `level_reached` | nivel de juego alcanzado y tiempo de la partida (s) |
+| `boss_result` | nivel, categoría del jefe y si lo venció o murió |
+| `run_ended` | causa (`contact`, `projectile`, `boss:zone`, `boss:beam`, `affix:explosive` o `abandon`), nivel de juego, tiempo, nivel del jugador y monedas juntadas |
+| `shop_purchase` | mejora, su nivel nuevo y si se compró en plena partida |
+
+Es anónimo: cada navegador genera un id aleatorio (guardado en su `localStorage`), sin datos personales, sin cookies y sin perfiles de persona. Los eventos se juntan en lotes y se mandan sin bloquear el juego; si falla el envío (o hay un bloqueador de anuncios) se descartan sin avisar y el juego sigue igual.
+
+Solo se envía desde **producción** (`last-watchman.pages.dev`) e **itch.io** (`*.itch.zone`), nunca desde desktop, local ni previews (`game/core/hosts.py`; la misma regla apaga el modo debug). Sin clave tampoco se envía.
+
+**Desactivar:** menú de inicio → "Enviar datos anónimos: Sí/No" (cambia en el momento y se guarda; al poner "No" se descarta lo que estaba por enviarse). O no responder nunca / elegir "No".
+
+**Configuración (dueño del juego):** crear un proyecto en [PostHog](https://posthog.com) y cargar su *Project API Key* (pública) como variable de repo `POSTHOG_KEY` (Settings → Secrets and variables → Actions → Variables). El CI la escribe en `game/telemetry/posthog_key.txt` (ignorado por git) antes de buildear. Un proyecto de la región EU necesita `POSTHOG_HOST = "https://eu.i.posthog.com"` en `game/telemetry/telemetry_config.py`.
+
+Texto sugerido para la página de itch.io:
+
+> El juego puede enviar datos anónimos y opcionales de tus partidas (nivel, muertes, tiempo) para mejorarlo. Te lo pregunta al empezar y podés cambiarlo en el menú.
+>
+> *The game can send anonymous, optional data about your runs (level, deaths, time) to help improve it. It asks you on first launch and you can change it in the menu.*
+
 ## Simulación de dificultad
 
 Un bot juega solo, sin pantalla, para medir la dificultad de forma reproducible (semillas `0..N-1` y dt fijo: misma corrida, mismo resultado):

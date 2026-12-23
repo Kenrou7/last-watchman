@@ -12,11 +12,13 @@ from game.audio.playback import (
     play_effects,
 )
 from game.core import config
-from game.core.debug import DebugState, current_host, debug_allowed
+from game.core.debug import DebugState, debug_allowed
+from game.core.hosts import current_host
 from game.core.save import default_store
 from game.core.state import GameState
 from game.i18n import detect_language, t
 from game.render.frame import Renderer
+from game.telemetry.posthog import create_sender, web_anon_id
 from game.ui.auto_pause import install_web_watch, web_left
 from game.ui.controls import ALL_MOUSE_EVENTS, FINGER_EVENTS, handle_event
 from game.ui.input import direction_from_keys
@@ -32,8 +34,16 @@ async def run(max_frames: int | None = None) -> GameState:
     try:
         screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
         clock = pygame.time.Clock()
-        debug = DebugState(allowed=debug_allowed(current_host()))
-        state = GameState(store=default_store(), debug=debug, tutorial=True)
+        host = current_host()
+        debug = DebugState(allowed=debug_allowed(host))
+        sender = create_sender(host)  # None fuera de producción: no se mide nada
+        state = GameState(
+            store=default_store(),
+            debug=debug,
+            tutorial=True,
+            sender=sender,
+            distinct_id=web_anon_id() if sender is not None else "anonymous",
+        )
         state.apply_language(detect_language())
         # La intro (solo la primera vez) y el menú son además la pantalla de "clic para
         # empezar" (pygbag la necesita para el foco)
@@ -64,6 +74,7 @@ async def run(max_frames: int | None = None) -> GameState:
             if move is None:
                 move = direction_from_keys(pygame.key.get_pressed())
             state.update(dt, move)
+            state.telemetry.tick(dt)  # lotes de métricas pendientes (no hace nada sin cola)
             music.update(dt, music_input(state))
             play_effects(effects, state)
             if caption != (caption := t("game.title")):  # al elegir otro idioma en el menú

@@ -27,6 +27,8 @@ from game.skills.reward import SkillReward
 from game.skills.slots import SkillSlots
 from game.story.chronicle import Chronicle
 from game.story.intro import Intro
+from game.telemetry.consent_view import ConsentOption
+from game.telemetry.telemetry import Telemetry
 from game.tutorial.tutorial import Tutorial
 from game.tutorial.tutorial_defs import Action, Trigger
 from game.ui.auto_pause import AutoPause
@@ -62,6 +64,9 @@ class StateBase(ABC):
     tutorial: Tutorial  # carteles para jugadores nuevos (game/tutorial/)
     auto_pause: AutoPause  # pausa al salir de la partida (game/ui/auto_pause.py)
     save_transfer: SaveTransferView  # pantalla "Guardado": exportar e importar el código
+    telemetry: Telemetry  # métricas anónimas con permiso (game/telemetry/)
+    consent_asked: bool  # ya se le mostró el pedido de permiso en esta sesión
+    consent_menu: Selection[ConsentOption]  # pantalla del permiso: Sí / No
 
     # Partida: se rearman en cada `restart()`.
     screen: Enum  # Screen, o la pantalla que registre una feature (game/ui/scene_input.py)
@@ -99,7 +104,7 @@ class StateBase(ABC):
     # Lo que una parte usa de otra: cada una lo implementa en su módulo.
 
     @abstractmethod
-    def restart(self, game_level: int = 1) -> None: ...
+    def restart(self, game_level: int = 1, *, tracked: bool = True) -> None: ...
 
     @abstractmethod
     def show_menu(self) -> None: ...
@@ -123,6 +128,35 @@ class StateBase(ABC):
     @property
     @abstractmethod
     def has_progress(self) -> bool: ...
+
+    @property
+    @abstractmethod
+    def coins_this_run(self) -> int: ...
+
+    @property
+    @abstractmethod
+    def consent_pending(self) -> bool: ...
+
+    @abstractmethod
+    def open_consent(self) -> None: ...
+
+    @abstractmethod
+    def _track_run_started(self, game_level: int) -> None: ...
+
+    @abstractmethod
+    def _track_level_reached(self) -> None: ...
+
+    @abstractmethod
+    def _track_boss_result(self, level: int, won: bool) -> None: ...
+
+    @abstractmethod
+    def _track_run_ended(self, cause: str | None) -> None: ...
+
+    @abstractmethod
+    def _track_death(self) -> None: ...
+
+    @abstractmethod
+    def _track_shop_purchase(self, item_id: str) -> None: ...
 
     @abstractmethod
     def continue_run(self) -> None: ...

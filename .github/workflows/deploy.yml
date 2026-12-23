@@ -59,6 +59,15 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Install Chromium
         run: python -m playwright install --with-deps --only-shell chromium
+      - name: Write the PostHog key (anonymous metrics)
+        # Clave pública del proyecto (variable POSTHOG_KEY): va dentro del build web, como cualquier
+        # clave de PostHog en el navegador. Sin variable no se escribe y el juego no mide nada.
+        # El juego solo envía desde producción e itch.io y con permiso del jugador (game/core/hosts.py),
+        # así que los previews y el smoke test, aunque lleven la clave, no mandan datos.
+        env:
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+        run: |
+          if [ -n "$POSTHOG_KEY" ]; then printf '%s' "$POSTHOG_KEY" > game/telemetry/posthog_key.txt; fi
       - name: Build web (pygbag)
         # Plantilla propia (web/last-watchman.tmpl): canvas 16:9 y carga centrada, ver README.
         run: python -m pygbag --template web/last-watchman.tmpl --build .
