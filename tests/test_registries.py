@@ -10,6 +10,7 @@ import pytest
 
 from game.core.registry import Registry
 from game.core.state import GameState
+from game.news.news_view import NewsOption
 from game.render.frame import Renderer
 from game.render.menus import menu_labels
 from game.render.registries import PLAY_LAYERS, PLAY_OVERLAYS, SCENE_DRAW, Layer, Overlay
@@ -56,6 +57,7 @@ def test_new_main_menu_option_shows_in_order_with_label_and_action():
             MenuOption.STORY,
             Extra.OPTION,
             MenuOption.TUTORIAL,
+            NewsOption.OPEN,
             MenuOption.SAVE_CODE,
             AnalyticsOption.TOGGLE,
             MenuOption.LANGUAGE,

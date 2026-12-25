@@ -12,6 +12,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - idioma y música: game/core/preferences.py
 - tutorial: game/tutorial/tutorial_flow.py
 - exportar e importar el guardado: game/core/save_transfer.py
+- pantalla de novedades y su marca de "nuevo": game/news/news_flow.py
 - permiso y eventos de métricas: game/telemetry/telemetry_flow.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
@@ -39,6 +40,8 @@ from game.entities.enemy import separate
 from game.entities.enemy_movement import MoveContext
 from game.entities.player import Player
 from game.entities.player_motion import walk
+from game.news.news_flow import NewsMixin
+from game.news.news_view import NewsView
 from game.progression import progression_config
 from game.progression.blessings import Blessings
 from game.progression.level_fx import LevelUpFeedback
@@ -85,6 +88,7 @@ class GameState(
     PreferencesMixin,
     TutorialMixin,
     SaveTransferMixin,
+    NewsMixin,
     TelemetryMixin,
 ):
     def __init__(
@@ -116,6 +120,7 @@ class GameState(
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
         self.tutorial = Tutorial(self.profile.tutorial, enabled=tutorial)
         self.save_transfer = SaveTransferView()
+        self.news_view = NewsView()
         self.telemetry = Telemetry(sender, lambda: self.profile.analytics, distinct_id)
         self.consent_asked = False
         self.consent_menu = consent_menu()

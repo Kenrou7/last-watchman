@@ -11,13 +11,15 @@ el progreso del jugador (game/progression/progress.py), el volumen de la música
 intro (game/story/intro.py), la historia (game/story/chronicle.py): páginas del libro de
 guardia ya leídas, récord de nivel y si el juego se completó, y lo visto del
 tutorial (game/tutorial/tutorial.py), y si aceptó enviar métricas anónimas
-(game/telemetry/): None = todavía no respondió.
+(game/telemetry/): None = todavía no respondió, y la última salida de novedades
+vista (game/news/).
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
 se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
 progreso están mal, se descarta esa parte y el perfil se conserva.
 """
 
+import datetime
 import json
 import logging
 import sys
@@ -31,6 +33,7 @@ from game.core import config
 from game.core.save_migrations import SAVE_VERSION, CorruptSave, migrate
 from game.core.storage import FileStorage, LocalStorage, Storage, migrate_keys
 from game.i18n import LANGUAGES
+from game.news.news_defs import latest_news_date
 from game.progression.progress import Checkpoint, RunProgress
 from game.tutorial.tutorial import TutorialProgress
 from game.world.wave_defs import BOSS_EVERY
@@ -52,6 +55,8 @@ class SaveData:
     completed: bool = False  # se vio el final (nivel 1000): vuelve el alba
     tutorial: TutorialProgress = field(default_factory=TutorialProgress)
     analytics: bool | None = None  # permiso de métricas: None = todavía no respondió
+    # Fecha ISO de la última salida de novedades vista; un jugador nuevo no ve la marca.
+    news_seen: str = field(default_factory=latest_news_date)
     version: int = SAVE_VERSION
 
     def clear_run(self) -> None:
@@ -150,6 +155,20 @@ def _best_level(raw: object) -> int:
     return 1
 
 
+def _news_seen(raw: object) -> str:
+    """La última novedad vista: "" o una fecha ISO; corrupta, se toma la última (y se loguea)."""
+    if isinstance(raw, str):
+        if raw == "":
+            return raw
+        try:
+            if datetime.date.fromisoformat(raw).isoformat() == raw:
+                return raw
+        except ValueError:
+            pass
+    log.warning("news_seen corrupto (%r): se toma la última novedad", raw)
+    return latest_news_date()
+
+
 def parse(text: str) -> SaveData:
     """Texto JSON → SaveData. Falla con CorruptSave si el perfil no cierra."""
     try:
@@ -176,6 +195,7 @@ def parse(text: str) -> SaveData:
         completed=_flag(raw.get("completed"), "completed"),
         tutorial=_optional(raw.get("tutorial"), _tutorial, "Tutorial") or TutorialProgress(),
         analytics=_consent(raw.get("analytics")),
+        news_seen=_news_seen(raw.get("news_seen")),
     )
 
 
@@ -195,6 +215,7 @@ def dump(data: SaveData) -> str:
             "completed": data.completed,
             "tutorial": {"seen": list(tut.seen), "skipped": tut.skipped},
             "analytics": data.analytics,
+            "news_seen": data.news_seen,
             "progress": None
             if pr is None
             else {

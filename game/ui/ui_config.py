@@ -32,8 +32,8 @@ MENU_BUTTON_W = 460  # entra "Continuar (nivel de juego N · jugador N)"
 MENU_BUTTON_H = 52
 MENU_BUTTON_GAP = 14
 # El menú de inicio se apila desde abajo: arriba quedan el sereno y el título
-MAIN_MENU_BUTTON_H = 32  # más bajos que los de la pausa: entran 9 (con todas las opciones)
-MAIN_MENU_BUTTON_GAP = 4
+MAIN_MENU_BUTTON_H = 30  # más bajos que los de la pausa: entran 10 (con todas las opciones)
+MAIN_MENU_BUTTON_GAP = 2
 # Debajo de los botones, las dos líneas de ayuda (px entre centros); el margen de abajo
 # del menú sale de acá, así sobra lugar arriba para el sereno con 7 botones.
 MAIN_MENU_HINT_GAP = 32  # del último botón al centro de la primera ayuda
@@ -68,6 +68,16 @@ SAVE_BUTTON = (240, 52, 20)  # ancho, alto y separación
 SAVE_BUTTONS_TOP = 190
 SAVE_CODE_MAX_LINES = 10  # líneas del código en pantalla; el código entero ya está copiado
 SAVE_CODE_WIDTH = 1000  # px de ancho útil del código
+
+# Pantalla "Novedades": título arriba, la lista en el medio y "Volver" abajo
+NEWS_LIST_W = 900  # ancho de la lista (el texto, sin la barra de la derecha)
+NEWS_LIST_TOP = 120
+NEWS_LINE_H = 28  # px por línea; con ellos entran NEWS_VISIBLE_LINES en la lista
+NEWS_VISIBLE_LINES = 17
+NEWS_BACK_BUTTON = (220, 46)  # botón "Volver" (ancho, alto)
+NEWS_BACK_TOP = 606
+NEWS_WHEEL_LINES = 3  # líneas por tick de la rueda del mouse
+NEWS_SCROLLBAR_W = 6  # px de la barra que muestra cuánto falta recorrer
 
 # Pantalla del permiso de métricas: la pregunta y, debajo, "Sí" y "No" en fila
 CONSENT_BUTTON = (240, 64, 40)  # ancho, alto y separación

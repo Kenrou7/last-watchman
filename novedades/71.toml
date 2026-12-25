@@ -1,0 +1,5 @@
+tipo = "nuevo"
+menor = false
+[texto]
+es = "Nueva opción Novedades en el menú: cuenta qué cambió en cada versión del juego, y avisa cuando hay algo nuevo."
+en = "New What's new option in the menu: it shows what changed in each version of the game, and lets you know when there's something new."
