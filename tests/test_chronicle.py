@@ -210,7 +210,7 @@ def test_steady_flame_reduces_damage_taken():
     p, mods = Player(0, 0, 100, 10), Modifiers()
     b = Blessings(random.Random(0))
     b.grant("steady_flame", p, mods)
-    p.take_damage(100)
+    p.take_damage(100, "contact")
     assert p.hp == 100 - 85
 
 

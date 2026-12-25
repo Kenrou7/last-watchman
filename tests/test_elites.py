@@ -172,6 +172,13 @@ def test_explosion_warns_before_damage():
     assert update_blasts(blasts, p, boom.flash + 0.01) == []
 
 
+def test_explosion_records_the_affix_as_the_cause():
+    e = elite(ExplosiveDef)
+    p = make_player(e.x, e.y)
+    update_blasts(blasts_from(e), p, effect_of(ExplosiveDef).fuse + 0.01)
+    assert p.last_hit == "affix:explosive"
+
+
 def test_explosion_does_not_hit_player_outside_radius():
     e = elite(ExplosiveDef)
     boom = effect_of(ExplosiveDef)

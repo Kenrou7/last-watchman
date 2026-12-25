@@ -28,8 +28,8 @@ def click(pos: tuple[int, int]) -> pygame.event.Event:
     return pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1)
 
 
-# Jugar, Tienda, Historia, Tutorial, Guardado, Idioma
-def button_center(index: int, n: int = 6) -> tuple[int, int]:
+# Jugar, Tienda, Historia, Tutorial, Guardado, Datos anónimos, Idioma
+def button_center(index: int, n: int = 7) -> tuple[int, int]:
     return main_menu_rects(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, n)[index].center
 
 

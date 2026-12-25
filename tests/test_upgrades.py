@@ -265,10 +265,10 @@ def test_regen_does_not_revive():
 
 def test_armor_reduces_damage_but_not_to_zero():
     p, _ = apply("armor", 5)  # 40%
-    p.take_damage(10)
+    p.take_damage(10, "contact")
     assert p.hp == 100 - 6
     p.invulnerable_for = 0
-    p.take_damage(1)
+    p.take_damage(1, "contact")
     assert p.hp == 100 - 6 - 1
 
 

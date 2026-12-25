@@ -49,12 +49,12 @@ def state_with_enemy_on_player() -> GameState:
 
 def test_player_counts_only_real_hits():
     p = make_player()
-    p.take_damage(10)
-    p.take_damage(10)  # invulnerable: no cuenta
+    p.take_damage(10, "contact")
+    p.take_damage(10, "contact")  # invulnerable: no cuenta
     assert p.hits == 1
     p.god = True
     p.tick(1.0)
-    p.take_damage(10)
+    p.take_damage(10, "contact")
     assert p.hits == 1
 
 
@@ -64,7 +64,7 @@ def test_hit_triggers_vignette_and_sound_once():
     assert hurt.alpha == 0
     assert hurt.take_sound() is False
 
-    p.take_damage(10)
+    p.take_damage(10, "contact")
     hurt.update(DT, p)
     assert hurt.take_sound() is True
     assert hurt.take_sound() is False  # ya se consumió
@@ -91,7 +91,7 @@ def test_continuous_contact_does_not_repeat_during_invulnerability():
 
 def test_vignette_rises_then_fades_out():
     p, hurt = make_player(), HurtFeedback()
-    p.take_damage(10)
+    p.take_damage(10, "contact")
     hurt.update(0.0, p)
     assert hurt.alpha == 0  # entra desde 0
     hurt.update(HURT_SETTINGS.rise, p)
@@ -107,12 +107,12 @@ def test_vignette_rises_then_fades_out():
 
 def test_vignette_is_stronger_with_low_hp():
     healthy, hurt_healthy = make_player(), HurtFeedback()
-    healthy.take_damage(1)
+    healthy.take_damage(1, "contact")
     hurt_healthy.update(DT, healthy)
 
     dying, hurt_dying = make_player(), HurtFeedback()
     dying.hp = 5
-    dying.take_damage(1)
+    dying.take_damage(1, "contact")
     hurt_dying.update(DT, dying)
 
     assert hurt_dying.peak > hurt_healthy.peak

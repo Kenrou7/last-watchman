@@ -22,6 +22,7 @@ features nuevas por registro.** `tests/test_structure.py` lo verifica (límites 
 | `sim/` | Bots y simulación de partidas |
 | `render/` | Todo lo que dibuja; `render/art/` es el arte procedural, `render/scenes/` y `render/layers/` se registran solos |
 | `ui/` | Menús, layout, teclado, mouse y táctil; `ui/menus/` y `ui/scenes/` se registran solos |
+| `telemetry/` | Métricas anónimas con permiso del jugador: eventos (`event_defs.py`), cola por lotes (`telemetry.py`, pura), adaptador de PostHog (`posthog.py`), pantalla de permiso (`consent_view.py`) y su parte de la partida (`telemetry_flow.py`) |
 | `i18n/` | Textos visibles por idioma |
 
 Datos de balance: en el `*_defs.py` del dominio, validados al cargar. Constantes de
@@ -32,7 +33,7 @@ configuración: en el `*_config.py` del dominio (`core/config.py` solo lo genera
 `core/state.py` crea la partida y ordena cada frame. El resto son partes (mixins) en el
 paquete de su dominio: `ui/screen_flow.py`, `progression/offers.py`,
 `progression/run_progress.py`, `story/story_flow.py`, `world/horde_flow.py`,
-`core/systems.py`, `core/preferences.py`, `core/save_transfer.py` y `tutorial/tutorial_flow.py`. Los campos compartidos y lo que una parte usa
+`core/systems.py`, `core/preferences.py`, `core/save_transfer.py`, `tutorial/tutorial_flow.py` y `telemetry/telemetry_flow.py`. Los campos compartidos y lo que una parte usa
 de otra se declaran en `core/state_base.py`.
 
 Algo nuevo en la partida: una parte nueva en su paquete (o un método en la parte que
@@ -56,7 +57,9 @@ Una pantalla nueva puede usar su propio `Enum` como clave (no hace falta tocar `
 `tests/test_registries.py` tiene ejemplos de cada caso. La pantalla "Guardado" es el ejemplo
 real: su clave es `SaveScreen` (`core/save_transfer_view.py`), su entrada está en
 `ui/scenes/save_code.py`, su dibujado en `render/scenes/save_code.py` y su opción de menú en
-`ui/menus/save_code.py`.
+`ui/menus/save_code.py`. La pantalla del permiso de métricas es otro ejemplo: `ConsentScreen` (`telemetry/consent_view.py`), `ui/scenes/consent.py`, `render/scenes/consent.py` y la opción `ui/menus/analytics.py`.
+
+La regla de "host de producción" (Pages e itch.io) está en `core/hosts.py` y la comparten el modo debug (no existe ahí) y las métricas (solo envían ahí).
 
 Órdenes actuales de las capas: suelo 10, obstáculos 20, charcos 30, enemigos 40, luz 50,
 marcador del jefe 60, botín 70, chispas 80, jugador 90, efectos de habilidades 100,

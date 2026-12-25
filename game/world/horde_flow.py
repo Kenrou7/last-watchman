@@ -73,7 +73,9 @@ class HordeMixin(StateBase):
             if not self.game_level.on_kill(e is boss):
                 continue
             self.profile.best_level = max(self.profile.best_level, self.game_level.level)
+            self._track_level_reached()
             if e is boss:
+                self._track_boss_result(self.game_level.level - 1, won=True)
                 self._on_boss_defeated(self.game_level.level - 1)
             self.level_break.start(self.game_level.level)
         self._drop(gems, coins)

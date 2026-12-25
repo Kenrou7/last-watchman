@@ -10,7 +10,8 @@ el progreso del jugador (game/progression/progress.py), el volumen de la música
 (game/audio/settings.py), el idioma elegido (game/i18n), si ya se vio la
 intro (game/story/intro.py), la historia (game/story/chronicle.py): páginas del libro de
 guardia ya leídas, récord de nivel y si el juego se completó, y lo visto del
-tutorial (game/tutorial/tutorial.py).
+tutorial (game/tutorial/tutorial.py), y si aceptó enviar métricas anónimas
+(game/telemetry/): None = todavía no respondió.
 
 Un guardado corrupto es el único error que se tolera (CLAUDE.md): se loguea y
 se arranca con uno nuevo, sin romper el juego. Si solo el punto de guardado o el
@@ -50,6 +51,7 @@ class SaveData:
     best_level: int = 1  # récord: el nivel de juego más alto alcanzado
     completed: bool = False  # se vio el final (nivel 1000): vuelve el alba
     tutorial: TutorialProgress = field(default_factory=TutorialProgress)
+    analytics: bool | None = None  # permiso de métricas: None = todavía no respondió
     version: int = SAVE_VERSION
 
     def clear_run(self) -> None:
@@ -121,6 +123,14 @@ def _flag(raw: object, name: str) -> bool:
     return False
 
 
+def _consent(raw: object) -> bool | None:
+    """El permiso de métricas: bool o None. Si está corrupto vale None (se vuelve a preguntar)."""
+    if raw is None or isinstance(raw, bool):
+        return raw
+    log.warning("analytics corrupto (%r): se toma como sin responder", raw)
+    return None
+
+
 def _book(raw: object) -> tuple[int, ...]:
     """Páginas leídas: niveles de jefe. Si está corrupto se descarta (y se loguea)."""
     ok = isinstance(raw, list) and all(
@@ -165,6 +175,7 @@ def parse(text: str) -> SaveData:
         best_level=_best_level(raw.get("best_level")),
         completed=_flag(raw.get("completed"), "completed"),
         tutorial=_optional(raw.get("tutorial"), _tutorial, "Tutorial") or TutorialProgress(),
+        analytics=_consent(raw.get("analytics")),
     )
 
 
@@ -183,6 +194,7 @@ def dump(data: SaveData) -> str:
             "best_level": data.best_level,
             "completed": data.completed,
             "tutorial": {"seen": list(tut.seen), "skipped": tut.skipped},
+            "analytics": data.analytics,
             "progress": None
             if pr is None
             else {
