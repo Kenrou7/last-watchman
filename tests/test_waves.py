@@ -105,6 +105,25 @@ def test_game_level_goes_up_when_the_quota_is_met():
     assert lvl.quota == kill_quota(2)
 
 
+def test_complete_quota_matches_reaching_it_kill_by_kill():
+    by_kills, at_once = GameLevel(71), GameLevel(71)
+    by_kills.spawned = at_once.spawned = 5
+    at_once.kills = 3
+    while not by_kills.on_kill(is_boss=False):
+        pass
+    at_once.complete_quota()
+    for lvl in (by_kills, at_once):
+        assert (lvl.level, lvl.kills, lvl.spawned) == (72, 0, 0)
+        assert (lvl.quota, lvl.enemy_total) == (kill_quota(72), enemies_for_level(72))
+
+
+def test_complete_quota_rejects_a_boss_level():
+    lvl = GameLevel(wave_defs.BOSS_EVERY)
+    with pytest.raises(ValueError):
+        lvl.complete_quota()
+    assert lvl.level == wave_defs.BOSS_EVERY
+
+
 def test_state_counts_kills_towards_the_game_level():
     s = GameState(seed=0)
     for _ in range(s.game_level.quota):
