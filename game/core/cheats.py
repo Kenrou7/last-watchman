@@ -58,8 +58,13 @@ def level_up(state: GameState) -> None:
 
 
 def add_coins(state: GameState) -> None:
-    """Suma al total guardado (como depositar las monedas de una partida)."""
+    """Suma al total guardado como monedas de la partida ya depositadas.
+
+    Van a `banked_coins` y no a `run_coins`: así el HUD las muestra en el momento y
+    no se vuelven a depositar al terminar la partida.
+    """
     state.profile.coins += config.DEBUG_COINS
+    state.banked_coins += config.DEBUG_COINS
     state.store.save(state.profile)
 
 

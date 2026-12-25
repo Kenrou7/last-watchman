@@ -10,6 +10,7 @@ from game.core.state import GameState
 from game.core.storage import MemoryStorage
 from game.progression.progress import Checkpoint
 from game.render.debug import help_lines
+from game.render.hud import hud_texts
 from game.render.menus import menu_labels
 from game.ui.controls import handle_event
 from game.ui.input import CHEAT_KEYS, direction_from_keys
@@ -225,6 +226,26 @@ def test_coins_go_to_saved_total():
     cheat(s, Cheat.COINS)
     assert s.total_coins == config.DEBUG_COINS
     assert store.load().coins == config.DEBUG_COINS
+
+
+def test_coins_show_in_hud_right_away():
+    s = debug_state()
+    s.run_coins = 7
+    cheat(s, Cheat.COINS)
+    assert hud_texts(s)["coins"] == str(7 + config.DEBUG_COINS)
+
+
+def test_coins_are_not_deposited_twice_when_the_run_ends():
+    store = SaveStore(MemoryStorage())
+    s = GameState(seed=0, store=store, debug=DebugState(allowed=True))
+    s.restart()
+    handle_event(s, key(pygame.K_F1))
+    s.run_coins = 7
+    cheat(s, Cheat.COINS)
+    cheat(s, Cheat.COINS)
+    s.abandon_run()
+    assert s.total_coins == 7 + 2 * config.DEBUG_COINS
+    assert store.load().coins == 7 + 2 * config.DEBUG_COINS
 
 
 def test_speed_multiplies_dt_and_cycles():
