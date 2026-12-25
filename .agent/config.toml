@@ -27,6 +27,12 @@ next_branch = "next"
 next_max = 3  # cartas terminadas en next esperando que salga el tren
 stuck_days = 4
 
+# Qué cambió en cada salida, para los jugadores: cada carta deja novedades/<id>.toml y el
+# despachador las junta acá antes del release. Se validan con `kanbot novedades`.
+[novedades]
+archivo = "game/news/news.json"
+idiomas = ["es", "en"]
+
 [agent]
 venv = ".venv"
 max_run_minutes = 120
