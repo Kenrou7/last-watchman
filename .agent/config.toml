@@ -1,6 +1,6 @@
 # Configuración del proyecto para kanbot.
 name = "last-watchman"
-mode = "prod"
+mode = "train"  # salida semanal: cartas a dev (o a next con el tren frenado), release dev → main los jueves
 hosting = "cloudflare"
 
 [trello]
@@ -10,12 +10,22 @@ board = "6b0b09110603d967805cf117"
 test = "pytest"
 build = "pygbag --template web/last-watchman.tmpl --build ."
 
-[review]
-limit_work = 1  # temporal (pedido de Dani, 2026-12-07): una sola carta de feat/bug en revisión; antes 4
-limit_idle = 5
+# Máximo de cartas en To test + Testing por grupo de tipos.
+[review.limits]
+work = { types = ["bug", "task"], max = 4 }
+test = { types = ["test"], max = 1 }
+security = { types = ["security"], max = 1 }
 
 [release]
-approval = "auto"  # el release (dev → main) sale solo con el CI en verde; el dueño aprueba cada carta en To deploy
+approval = "auto"  # el tren (dev → main) sale solo con el CI en verde, cuando Dani aprobó todas sus cartas (To deploy)
+integration_branch = "dev"
+production_branch = "main"
+
+[train]
+release_day = "thu"
+next_branch = "next"
+next_max = 3  # cartas terminadas en next esperando que salga el tren
+stuck_days = 4
 
 [agent]
 venv = ".venv"
