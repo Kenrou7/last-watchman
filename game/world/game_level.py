@@ -55,8 +55,21 @@ class GameLevel:
             self.kills += 1
             if self.kills < self.quota:
                 return False
+        self._advance()
+        return True
+
+    def complete_quota(self) -> None:
+        """Pasa al nivel siguiente como si se hubiera llegado a la cuota, en un solo paso.
+
+        Para los trucos de debug: el costo no depende de la cuota. No vale en un nivel
+        de jefe, que se pasa solo venciendo al jefe.
+        """
+        if self.boss_level:
+            raise ValueError(f"el nivel {self.level} es de jefe: no tiene cuota")
+        self._advance()
+
+    def _advance(self) -> None:
         self.level += 1
         self.kills = 0
         self.spawned = 0
         self._refresh()
-        return True

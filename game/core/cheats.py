@@ -39,8 +39,7 @@ def next_level(state: GameState) -> None:
         boss.hp = 0
         state.reap_dead()
         return
-    while not level.on_kill(is_boss=False):  # las kills que faltan para la cuota
-        pass
+    level.complete_quota()
 
 
 def next_boss(state: GameState) -> None:

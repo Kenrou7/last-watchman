@@ -1,5 +1,7 @@
 """Modo debug (F1): dónde existe, controles y cada truco, sin dibujar."""
 
+import time
+
 import pygame
 import pytest
 
@@ -8,6 +10,7 @@ from game.core.debug import Cheat, DebugState, debug_allowed
 from game.core.save import SaveStore
 from game.core.state import GameState
 from game.core.storage import MemoryStorage
+from game.entities import entity_config
 from game.progression.progress import Checkpoint
 from game.render.debug import help_lines
 from game.render.hud import hud_texts
@@ -198,6 +201,23 @@ def test_next_boss_from_boss_level_goes_to_the_following_one():
     cheat(s, Cheat.NEXT_BOSS)
     assert s.game_level.level == 2 * BOSS_EVERY
     assert s.profile.checkpoint == Checkpoint(BOSS_EVERY)
+
+
+@pytest.mark.parametrize("level", [71, 1001, 5001])
+@pytest.mark.parametrize("c", [Cheat.NEXT_LEVEL, Cheat.NEXT_BOSS])
+def test_level_cheats_are_instant_at_high_levels_with_max_enemies(level, c):
+    """Regresión de la carta 46: completar la cuota no simula cada kill."""
+    s = debug_state(level)
+    for _ in range(entity_config.MAX_ENEMIES):
+        s.spawn_enemy()
+    start = time.perf_counter()
+    cheat(s, c)
+    elapsed = time.perf_counter() - start
+    assert elapsed < 0.05
+    expected = level + 1 if c is Cheat.NEXT_LEVEL else (level // BOSS_EVERY + 1) * BOSS_EVERY
+    assert (s.game_level.level, s.game_level.kills) == (expected, 0)
+    if c is Cheat.NEXT_BOSS:
+        assert s.boss is None
 
 
 def test_level_up_queues_a_pending_upgrade():
