@@ -28,8 +28,12 @@ SAVE_FILE = "save.json"  # archivo en desktop, relativo a donde se corre el jueg
 CHECKPOINT_NOTICE_TIME = 2.5  # s que se ve "Punto de guardado" al vencer un jefe
 RESTART_DELAY = 3.0  # s del aviso "Caíste" antes de reiniciar solo desde el punto de guardado
 
+# Dónde se considera "producción" (game/core/hosts.py): ahí no hay modo debug y sí métricas
+PRODUCTION_HOSTS = ("last-watchman.pages.dev",)
+# itch.io sirve los juegos HTML5 desde subdominios de itch.zone (p. ej. html-classic.itch.zone)
+PRODUCTION_HOST_SUFFIXES = (".itch.zone",)
+
 # Modo debug (game/core/debug.py): F1 lo prende fuera de producción
-DEBUG_PRODUCTION_HOSTS = ("last-watchman.pages.dev",)
 DEBUG_COINS = 500  # monedas que suma el truco G
 DEBUG_TIME_SCALES = (1.0, 2.0, 4.0)  # velocidades que recorre el truco T
 DEBUG_MAX_START_LEVEL = 100  # nivel de juego de inicio elegible en el menú

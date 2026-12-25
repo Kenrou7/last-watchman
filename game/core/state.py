@@ -12,6 +12,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - idioma y música: game/core/preferences.py
 - tutorial: game/tutorial/tutorial_flow.py
 - exportar e importar el guardado: game/core/save_transfer.py
+- permiso y eventos de métricas: game/telemetry/telemetry_flow.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
 """
@@ -53,6 +54,9 @@ from game.skills.slots import starting_slots
 from game.story.chronicle import Chronicle
 from game.story.intro import FINALE, Intro
 from game.story.story_flow import StoryMixin
+from game.telemetry.consent_view import consent_menu
+from game.telemetry.telemetry import Sender, Telemetry
+from game.telemetry.telemetry_flow import TelemetryMixin
 from game.tutorial.tutorial import Tutorial
 from game.tutorial.tutorial_defs import Trigger
 from game.tutorial.tutorial_flow import TutorialMixin
@@ -81,6 +85,7 @@ class GameState(
     PreferencesMixin,
     TutorialMixin,
     SaveTransferMixin,
+    TelemetryMixin,
 ):
     def __init__(
         self,
@@ -88,12 +93,16 @@ class GameState(
         store: SaveStore | None = None,
         debug: DebugState | None = None,
         tutorial: bool = False,
+        sender: Sender | None = None,
+        distinct_id: str = "anonymous",
     ):
         """Arranca jugando (tests); el juego llama a `show_menu()` al abrir.
 
         Sin `store`, el guardado vive solo en memoria (tests). Sin `debug`, el modo
         debug no se puede prender. Sin `tutorial`, sus carteles no aparecen (así los
-        tests de otros sistemas no quedan frenados en el primero).
+        tests de otros sistemas no quedan frenados en el primero). Sin `sender`
+        (desktop, previews, tests) no se envían métricas; con uno, solo si el jugador
+        dio permiso (`profile.analytics`).
         """
         self.running = True
         self.debug = debug if debug is not None else DebugState()
@@ -107,6 +116,9 @@ class GameState(
         self.profile = self.store.load()  # monedas y mejoras permanentes entre partidas
         self.tutorial = Tutorial(self.profile.tutorial, enabled=tutorial)
         self.save_transfer = SaveTransferView()
+        self.telemetry = Telemetry(sender, lambda: self.profile.analytics, distinct_id)
+        self.consent_asked = False
+        self.consent_menu = consent_menu()
         self.shop = Selection(list(SHOP_DEFS))
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(CONFIRM_MENU.options(self))
@@ -116,10 +128,13 @@ class GameState(
         self.intro = Intro()
         self.finale = Intro(FINALE)
         self.book = Selection([0])  # páginas del libro de guardia: se arma al abrirlo
-        self.restart()
+        self.restart(tracked=False)  # la partida de relleno al abrir no es una partida jugada
 
-    def restart(self, game_level: int = 1) -> None:
-        """Empieza una partida desde cero en ese nivel de juego (no toca el guardado)."""
+    def restart(self, game_level: int = 1, *, tracked: bool = True) -> None:
+        """Empieza una partida desde cero en ese nivel de juego (no toca el guardado).
+
+        `tracked=False` no cuenta el comienzo en las métricas (el arranque del juego).
+        """
         self.screen = Screen.PLAYING
         self.paused = False
         self.picking = False  # eligiendo mejoras pendientes desde la pausa
@@ -167,6 +182,8 @@ class GameState(
         self.level_break = LevelBreak(LEVEL_BREAK)
         self.camera.follow(self.player.x, self.player.y)
         self._tutorial_notify(Trigger.START)
+        if tracked:
+            self._track_run_started(game_level)
 
     def set_obstacles(self, obstacles: ObstacleMap) -> None:
         """Cambia los obstáculos de la partida (tests: mapa vacío o armado a mano)."""
@@ -232,6 +249,7 @@ class GameState(
         self.screen = Screen.GAME_OVER
         self.restart_timer = config.RESTART_DELAY
         self._bank_run_coins()
+        self._track_death()
 
     def _tick_restart(self, dt: float) -> None:
         self.restart_timer -= dt

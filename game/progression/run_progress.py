@@ -96,4 +96,5 @@ class ProgressMixin(StateBase):
             if self.shop_in_run:
                 apply_level(item_id, self.player, self.upgrades.mods)
             self.store.save(self.profile)
+            self._track_shop_purchase(item_id)
         return bought

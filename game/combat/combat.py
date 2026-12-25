@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from functools import partial
 
-from game.combat import combat_config
+from game.combat import combat_config, damage_causes
 from game.combat.weapons import Projectile, Weapon, resolve_hits
 from game.entities.enemy import Enemy
 from game.entities.player import Player
@@ -56,6 +56,8 @@ def contact_damage(enemies: Iterable[Enemy], player: Player) -> Enemy | None:
     Devuelve el enemigo que le pegó (None si ninguno).
     """
     for e in enemies:
-        if e.touches(player.x, player.y, player.radius) and player.take_damage(e.damage):
+        if e.touches(player.x, player.y, player.radius) and player.take_damage(
+            e.damage, damage_causes.CONTACT
+        ):
             return e
     return None

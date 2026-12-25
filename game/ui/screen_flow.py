@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, cast
 
 from game.core.state_base import StateBase
 from game.story.intro import Intro
+from game.telemetry.telemetry_flow import ABANDON
 from game.tutorial.tutorial_defs import Action
 from game.ui.menu import Screen, Selection
 from game.ui.menu_items import MAIN_MENU
@@ -19,6 +20,9 @@ class ScreenMixin(StateBase):
         return self.screen is Screen.GAME_OVER
 
     def show_menu(self) -> None:
+        if self.consent_pending:  # la primera vez en la sesión: antes del menú, el permiso
+            self.open_consent()
+            return
         self.screen = Screen.MENU
         self.main_menu = Selection(self._menu_options())
 
@@ -123,5 +127,6 @@ class ScreenMixin(StateBase):
         """Volver al menú a mitad de partida: las monedas juntadas se guardan igual."""
         if self.screen is Screen.PLAYING:
             self._bank_run_coins()
+            self._track_run_ended(ABANDON)
             self.paused = False
             self.show_menu()

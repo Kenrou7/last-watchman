@@ -16,7 +16,7 @@ from game.world.wave_defs import BOSS_EVERY
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 8
+SAVE_VERSION = 9
 
 
 class CorruptSave(ValueError):
@@ -101,6 +101,11 @@ def _migrate_v7(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "version": 8, "tutorial": None}
 
 
+def _migrate_v8(raw: dict[str, Any]) -> dict[str, Any]:
+    """v8 → v9: suma el permiso de métricas anónimas, sin responder (se les pregunta una vez)."""
+    return {**raw, "version": 9, "analytics": None}
+
+
 # versión de origen → función que la lleva a la siguiente
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v1,
@@ -110,6 +115,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     5: _migrate_v5,
     6: _migrate_v6,
     7: _migrate_v7,
+    8: _migrate_v8,
 }
 
 

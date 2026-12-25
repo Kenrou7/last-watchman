@@ -52,9 +52,10 @@ class Pressed(dict):
         ("dev.last-watchman.pages.dev", True),
         ("last-watchman.pages.dev", False),  # producción
         ("Last-Watchman.pages.dev", False),
+        ("html-classic.itch.zone", False),  # itch.io
     ],
 )
-def test_debug_allowed_everywhere_but_production(host, allowed):
+def test_debug_allowed_everywhere_but_production_and_itch(host, allowed):
     assert debug_allowed(host) is allowed
 
 
@@ -64,7 +65,7 @@ def test_f1_does_nothing_in_production():
     assert not s.debug.active
     handle_event(s, key(pygame.K_k))  # sin debug, K no es un truco
     s.player.hp = 1
-    assert s.player.take_damage(1)
+    assert s.player.take_damage(1, "contact")
 
 
 def test_default_state_cannot_enable_debug():
@@ -128,13 +129,13 @@ def test_invulnerable_takes_no_damage_and_turns_off_with_debug():
     s = debug_state()
     cheat(s, Cheat.GOD)
     hp = s.player.hp
-    assert not s.player.take_damage(999)
+    assert not s.player.take_damage(999, "contact")
     s.update(1 / 60)
-    assert not s.player.take_damage(999)
+    assert not s.player.take_damage(999, "contact")
     assert s.player.hp == hp
     handle_event(s, key(pygame.K_F1))  # sin debug, vuelve a recibir daño
     s.update(1 / 60)
-    assert s.player.take_damage(1)
+    assert s.player.take_damage(1, "contact")
 
 
 def test_heal_fills_hp():

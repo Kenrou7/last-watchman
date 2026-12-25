@@ -12,3 +12,4 @@ build/
 *.pyc
 web-smoke.png
 save.json
+game/telemetry/posthog_key.txt

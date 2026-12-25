@@ -282,3 +282,9 @@ def test_shooter_without_preferred_distance_just_chases():
     for _ in range(int(3 / DT)):
         move_enemy(e, RING, (1000, 1000), straight, sees_on(wall_map()), DT)
     assert e.x > 700  # se acerca aunque esté en rango de tiro: no se queda a distancia
+
+
+def test_enemy_projectile_hit_records_projectile_as_the_cause():
+    player = Player(700, 400, 0, 16)
+    update_enemy_projectiles([bolt(690, 400, 230)], player, wall_map(), DT)
+    assert player.last_hit == "projectile"

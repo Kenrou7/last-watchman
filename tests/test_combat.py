@@ -26,20 +26,28 @@ def make_player():
 
 def test_damage_respects_invulnerability():
     p = make_player()
-    assert p.take_damage(10) is True
+    assert p.take_damage(10, "contact") is True
     assert p.hp == 90
-    assert p.take_damage(10) is False  # inmediatamente después: invulnerable
+    assert p.take_damage(10, "contact") is False  # inmediatamente después: invulnerable
     p.tick(0.49)
-    assert p.take_damage(10) is False
+    assert p.take_damage(10, "contact") is False
     assert p.hp == 90
     p.tick(0.02)
-    assert p.take_damage(10) is True
+    assert p.take_damage(10, "contact") is True
     assert p.hp == 80
+
+
+def test_last_hit_is_the_cause_of_the_hit_that_landed():
+    p = make_player()
+    assert p.last_hit is None
+    p.take_damage(10, "projectile")
+    p.take_damage(10, "contact")  # invulnerable: no entra, no pisa la causa
+    assert p.last_hit == "projectile"
 
 
 def test_hp_never_negative_and_dies():
     p = make_player()
-    p.take_damage(500)
+    p.take_damage(500, "contact")
     assert p.hp == 0
     assert not p.alive
 

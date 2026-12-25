@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from game.bosses.boss_defs import PATTERN_NAMES, PatternDef
 from game.bosses.gen import BossSpec
+from game.combat import damage_causes
 from game.combat.weapons import Projectile
 from game.core.validation import require_known
 from game.entities.enemy import Enemy
@@ -88,10 +89,12 @@ class Caster:
         room = max(0, self.ctx.cap - len(self.ctx.projectiles))
         self.ctx.projectiles.extend(shots[:room])
 
-    def damage_player(self, d: PatternDef, hazards: list[Hazard]) -> None:
+    def damage_player(self, d: PatternDef, hazards: list[Hazard], pattern: str) -> None:
         p = self.ctx.player
         if any(h.hits(p.x, p.y, p.radius) for h in hazards):
-            p.take_damage(round(d.damage * self.spec.damage_mult))
+            p.take_damage(
+                round(d.damage * self.spec.damage_mult), damage_causes.boss_pattern(pattern)
+            )
 
 
 Start = Callable[[Caster, PatternDef], list[Hazard]]
@@ -178,14 +181,14 @@ def _activate(c: Caster, d: PatternDef, hazards: list[Hazard]) -> None:
 
 
 def _tick_zone(c: Caster, d: PatternDef, hazards: list[Hazard], dt: float) -> None:
-    c.damage_player(d, hazards)
+    c.damage_player(d, hazards, "zone")
 
 
 def _tick_beam(c: Caster, d: PatternDef, hazards: list[Hazard], dt: float) -> None:
     sign = 1 if c.uses % 2 == 0 else -1  # alterna el sentido de giro
     for h in hazards:
         h.angle += sign * d.turn * c.tempo * dt
-    c.damage_player(d, hazards)
+    c.damage_player(d, hazards, "beam")
 
 
 @dataclass(frozen=True)
