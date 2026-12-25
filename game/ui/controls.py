@@ -79,6 +79,8 @@ def _handle_finger(state: GameState, event: pygame.event.Event) -> None:
     pos = finger_pos(event)
     if event.type == pygame.FINGERMOTION:
         touch.move_stick(event.finger_id, pos)
+        if state.screen is not Screen.PLAYING:
+            SCENE_INPUT.get(state.screen)(state, event)  # arrastrar para recorrer una lista
     elif event.type == pygame.FINGERUP:
         touch.release(event.finger_id)
     elif tutorial_tap(state, pos):

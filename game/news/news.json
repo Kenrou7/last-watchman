@@ -1,0 +1,47 @@
+[
+  {
+    "fecha": "2026-12-25",
+    "cambios": [
+      {
+        "tipo": "nuevo",
+        "menor": false,
+        "texto": {
+          "es": "El sereno sale a cuidar el pueblo: oleadas de muertos, armas que crecen al subir de nivel y mejoras para elegir.",
+          "en": "The watchman goes out to guard the town: waves of the dead, weapons that grow as you level up, and upgrades to choose from."
+        }
+      },
+      {
+        "tipo": "nuevo",
+        "menor": false,
+        "texto": {
+          "es": "Los jefes de la necrópolis guardan páginas del libro de guardia, bendiciones y nuevas horas del farol: la bobina, el mortero y la campana.",
+          "en": "The necropolis bosses guard pages of the watch book, blessings and new hours of the lantern: the coil, the mortar and the bell."
+        }
+      },
+      {
+        "tipo": "nuevo",
+        "menor": false,
+        "texto": {
+          "es": "Las monedas que juntás compran mejoras permanentes en la tienda, y la partida sigue desde el último jefe vencido.",
+          "en": "The coins you gather buy permanent upgrades in the shop, and your run picks up from the last boss you beat."
+        }
+      },
+      {
+        "tipo": "nuevo",
+        "menor": false,
+        "texto": {
+          "es": "Se juega con teclado, mouse o en el celular, en español o inglés, con un tutorial para empezar.",
+          "en": "Play with keyboard, mouse or on your phone, in Spanish or English, with a tutorial to get you started."
+        }
+      },
+      {
+        "tipo": "nuevo",
+        "menor": false,
+        "texto": {
+          "es": "Tu progreso se puede pasar a otro navegador con un código, desde Guardado.",
+          "en": "You can move your progress to another browser with a code, from Save data."
+        }
+      }
+    ]
+  }
+]

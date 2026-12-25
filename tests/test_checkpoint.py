@@ -11,6 +11,7 @@ from game.core.save import SAVE_VERSION, SaveData, SaveStore, dump, parse
 from game.core.state import GameState
 from game.core.storage import MemoryStorage
 from game.core.validation import DefinitionError
+from game.news.news_view import NewsOption
 from game.progression.progress import Checkpoint, RunProgress
 from game.progression.upgrade_defs import UPGRADE_DEFS
 from game.render.menus import menu_labels
@@ -189,6 +190,7 @@ def test_menu_without_progress_has_no_continue():
         MenuOption.SHOP,
         MenuOption.STORY,
         MenuOption.TUTORIAL,
+        NewsOption.OPEN,
         MenuOption.SAVE_CODE,
         AnalyticsOption.TOGGLE,
         MenuOption.LANGUAGE,
@@ -208,6 +210,7 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
         MenuOption.STORY,
         MenuOption.BOOK,  # el jefe dejó su página del libro de guardia (carta 44)
         MenuOption.TUTORIAL,
+        NewsOption.OPEN,
         MenuOption.SAVE_CODE,
         AnalyticsOption.TOGGLE,
         MenuOption.LANGUAGE,
@@ -266,8 +269,8 @@ def test_game_over_restart_key_continues():
 def test_v1_save_migrates_keeping_coins_and_shop():
     v1 = json.dumps({"version": 1, "coins": 33, "shop_levels": {"damage": 2, "max_hp": 1}})
     data = SaveStore(MemoryStorage(v1)).load()
-    assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1})
-    assert data.version == SAVE_VERSION == 9
+    assert data == SaveData(coins=33, shop_levels={"damage": 2, "max_hp": 1}, news_seen="")
+    assert data.version == SAVE_VERSION == 10
     assert data.checkpoint is None and data.progress is None
 
 

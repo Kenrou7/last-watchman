@@ -69,6 +69,19 @@ def save_code_rects(screen_w: int, _screen_h: int, n: int) -> list[pygame.Rect]:
     return [pygame.Rect(left + i * (w + gap), ui_config.SAVE_BUTTONS_TOP, w, h) for i in range(n)]
 
 
+def news_list_rect(screen_w: int) -> pygame.Rect:
+    """Donde se ven las líneas de las novedades: centrada, de arriba a abajo."""
+    height = ui_config.NEWS_VISIBLE_LINES * ui_config.NEWS_LINE_H
+    width = ui_config.NEWS_LIST_W
+    return pygame.Rect((screen_w - width) // 2, ui_config.NEWS_LIST_TOP, width, height)
+
+
+def news_back_rect(screen_w: int) -> pygame.Rect:
+    """Botón "Volver" de las novedades (para mouse y celular)."""
+    w, h = ui_config.NEWS_BACK_BUTTON
+    return pygame.Rect((screen_w - w) // 2, ui_config.NEWS_BACK_TOP, w, h)
+
+
 def consent_rects(screen_w: int, _screen_h: int, n: int) -> list[pygame.Rect]:
     """Botones del permiso de métricas: una fila centrada debajo de la pregunta."""
     w, h, gap = ui_config.CONSENT_BUTTON

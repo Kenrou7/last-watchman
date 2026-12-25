@@ -19,6 +19,7 @@ from game.core.save_transfer_view import SaveTransferView
 from game.entities.enemy import Enemy
 from game.entities.loot import Coin
 from game.entities.player import Player
+from game.news.news_view import NewsView
 from game.progression.blessings import Blessings
 from game.progression.level_up import LevelUpChoices
 from game.progression.xp import Experience, Gem
@@ -64,6 +65,7 @@ class StateBase(ABC):
     tutorial: Tutorial  # carteles para jugadores nuevos (game/tutorial/)
     auto_pause: AutoPause  # pausa al salir de la partida (game/ui/auto_pause.py)
     save_transfer: SaveTransferView  # pantalla "Guardado": exportar e importar el código
+    news_view: NewsView  # pantalla "Novedades": hasta dónde se recorrió la lista
     telemetry: Telemetry  # métricas anónimas con permiso (game/telemetry/)
     consent_asked: bool  # ya se le mostró el pedido de permiso en esta sesión
     consent_menu: Selection[ConsentOption]  # pantalla del permiso: Sí / No

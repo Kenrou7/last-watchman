@@ -16,7 +16,7 @@ from game.world.wave_defs import BOSS_EVERY
 
 log = logging.getLogger(__name__)
 
-SAVE_VERSION = 9
+SAVE_VERSION = 10
 
 
 class CorruptSave(ValueError):
@@ -106,6 +106,14 @@ def _migrate_v8(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "version": 9, "analytics": None}
 
 
+def _migrate_v9(raw: dict[str, Any]) -> dict[str, Any]:
+    """v9 → v10: suma la última novedad vista, sin ver ("" es más viejo que cualquier fecha).
+
+    Los jugadores de antes nunca abrieron las novedades: el menú les avisa una vez.
+    """
+    return {**raw, "version": 10, "news_seen": ""}
+
+
 # versión de origen → función que la lleva a la siguiente
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v1,
@@ -116,6 +124,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     6: _migrate_v6,
     7: _migrate_v7,
     8: _migrate_v8,
+    9: _migrate_v9,
 }
 
 
