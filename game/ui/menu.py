@@ -24,11 +24,12 @@ class MenuOption(Enum):
     CONTINUE = auto()  # solo si hay progreso guardado
     PLAY = auto()  # "Jugar", o "Partida nueva" si hay progreso (pide confirmación)
     SHOP = auto()
-    STORY = auto()  # vuelve a mostrar la intro
-    BOOK = auto()  # libro de guardia: solo si ya se leyó alguna página
-    TUTORIAL = auto()  # "Repetir tutorial": lo vuelve a mostrar desde el principio
-    SAVE_CODE = auto()  # "Guardado": exportar e importar el guardado como código
-    LANGUAGE = auto()  # pasa al idioma siguiente y lo guarda
+    STORY = auto()  # "Historia ›": abre el submenú (STORY_MENU)
+    OPTIONS = auto()  # "Opciones ›": abre el submenú (OPTIONS_MENU)
+    BOOK = auto()  # en Historia: libro de guardia, solo si ya se leyó alguna página
+    TUTORIAL = auto()  # en Opciones: "Repetir tutorial", lo vuelve a mostrar desde el principio
+    SAVE_CODE = auto()  # en Opciones: "Guardado", exportar e importar el guardado como código
+    LANGUAGE = auto()  # en Opciones: pasa al idioma siguiente y lo guarda
 
 
 class ConfirmOption(Enum):

@@ -21,7 +21,7 @@ from game.render.menus import draw_main_menu
 
 HERO_MIN_AIR = 16  # px libres como mínimo entre la fila de faroles y el sereno
 
-# Sin progreso (8 botones) y con todo (10: Continuar y el libro de guardia)
+# Sin progreso (5 botones) y con progreso (6: Continuar)
 SAVES = {
     "nuevo": SaveData(intro_seen=True),
     "con progreso": SaveData(
@@ -67,8 +67,8 @@ def test_main_menu_fits_on_screen(
         assert upper.bottom <= lower.top, f"{upper} pisa a {lower}"
 
 
-def test_main_menu_with_progress_shows_ten_buttons() -> None:
+def test_main_menu_with_progress_shows_six_buttons() -> None:
     """El caso más alto del test de arriba: están todas las opciones."""
     state = GameState(seed=0, store=SaveStore(MemoryStorage(dump(SAVES["con progreso"]))))
     state.show_menu()
-    assert len(state.main_menu.items) == 10
+    assert len(state.main_menu.items) == 6

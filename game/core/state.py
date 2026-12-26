@@ -13,6 +13,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - tutorial: game/tutorial/tutorial_flow.py
 - exportar e importar el guardado: game/core/save_transfer.py
 - pantalla de novedades y su marca de "nuevo": game/news/news_flow.py
+- submenús del menú de inicio (Historia, Opciones): game/ui/submenu_flow.py
 - permiso y eventos de métricas: game/telemetry/telemetry_flow.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
@@ -65,8 +66,10 @@ from game.tutorial.tutorial_defs import Trigger
 from game.tutorial.tutorial_flow import TutorialMixin
 from game.ui.auto_pause import AutoPause
 from game.ui.menu import Screen, Selection
-from game.ui.menu_items import CONFIRM_MENU, PAUSE_MENU
+from game.ui.menu_items import CONFIRM_MENU, OPTIONS_MENU, PAUSE_MENU
 from game.ui.screen_flow import ScreenMixin
+from game.ui.submenu_flow import SubmenuMixin
+from game.ui.submenu_view import SubmenuOption
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
 from game.world.horde import Horde
@@ -89,6 +92,7 @@ class GameState(
     TutorialMixin,
     SaveTransferMixin,
     NewsMixin,
+    SubmenuMixin,
     TelemetryMixin,
 ):
     def __init__(
@@ -127,6 +131,9 @@ class GameState(
         self.shop = Selection(list(SHOP_DEFS))
         self.main_menu = Selection(self._menu_options())
         self.confirm_menu = Selection(CONFIRM_MENU.options(self))
+        self.submenu = OPTIONS_MENU  # se cambia al abrir un submenú
+        self.submenu_menu = Selection([SubmenuOption.BACK])
+        self.submenu_opener = SubmenuOption.BACK
         self.pause_menu = Selection(PAUSE_MENU.options(self))
         self.shop_in_run = False  # tienda abierta desde la pausa: al salir vuelve a la partida
         self.bosses_defeated = 0  # en toda la sesión: la música lo usa para la victoria

@@ -34,6 +34,7 @@ from game.tutorial.tutorial import Tutorial
 from game.tutorial.tutorial_defs import Action, Trigger
 from game.ui.auto_pause import AutoPause
 from game.ui.menu import Selection
+from game.ui.menu_items import Menu
 from game.ui.touch import TouchControls
 from game.world.game_level import GameLevel
 from game.world.horde import Horde
@@ -69,6 +70,9 @@ class StateBase(ABC):
     telemetry: Telemetry  # métricas anónimas con permiso (game/telemetry/)
     consent_asked: bool  # ya se le mostró el pedido de permiso en esta sesión
     consent_menu: Selection[ConsentOption]  # pantalla del permiso: Sí / No
+    submenu: Menu  # submenú abierto del menú de inicio (Historia, Opciones)
+    submenu_menu: Selection[Enum]  # sus opciones visibles y "Volver"
+    submenu_opener: Enum  # la opción del menú de inicio que lo abrió
 
     # Partida: se rearman en cada `restart()`.
     screen: Enum  # Screen, o la pantalla que registre una feature (game/ui/scene_input.py)

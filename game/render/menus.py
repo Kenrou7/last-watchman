@@ -57,7 +57,7 @@ def summary_lines(state: GameState) -> list[str]:
     ]
 
 
-def _blit_center(
+def blit_center(
     screen: pygame.Surface, surf: pygame.Surface, center: tuple[int, int]
 ) -> pygame.Rect:
     rect = surf.get_rect(center=center)
@@ -78,7 +78,7 @@ def draw_panel(
     pygame.draw.rect(screen, edge, rect, width, border_radius=10)
 
 
-def _draw_buttons(
+def draw_buttons(
     screen: pygame.Surface,
     menu: Selection,
     labels: dict,
@@ -97,7 +97,7 @@ def _draw_buttons(
         label = _text(fonts.mid, labels[option])
         if label.get_width() > rect.width - BUTTON_PADDING:
             label = _text(fonts.small, labels[option])
-        _blit_center(screen, label, rect.center)
+        blit_center(screen, label, rect.center)
     return rects[0].unionall(rects[1:])
 
 
@@ -130,20 +130,20 @@ def draw_main_menu(
     """
     cx = screen.get_width() // 2
     labels = menu_labels(state)
-    buttons = _draw_buttons(screen, state.main_menu, labels, fonts, main_menu_rects)
+    buttons = draw_buttons(screen, state.main_menu, labels, fonts, main_menu_rects)
     title = fonts.big.render(t("game.title"), True, pal.ACCENT)
-    title_rect = _blit_center(screen, title, (cx, buttons.top - ui_config.MAIN_MENU_TITLE_GAP))
+    title_rect = blit_center(screen, title, (cx, buttons.top - ui_config.MAIN_MENU_TITLE_GAP))
     hero_rect = hero.get_rect(midbottom=(cx, title_rect.top))
     screen.blit(hero, hero_rect)
     subtitle_key = "menu.dawn" if state.profile.completed else "game.subtitle"
     subtitle = texts.get("subtitle", t(subtitle_key), pal.TEXT_DIM)
     subtitle_y = buttons.top - ui_config.MAIN_MENU_SUBTITLE_GAP
-    subtitle_rect = _blit_center(screen, subtitle, (cx, subtitle_y))
+    subtitle_rect = blit_center(screen, subtitle, (cx, subtitle_y))
     coins = texts.get("coins", menu_status(state), pal.GOLD)
-    coins_rect = _blit_center(screen, coins, (cx, buttons.top - ui_config.MAIN_MENU_COINS_GAP))
+    coins_rect = blit_center(screen, coins, (cx, buttons.top - ui_config.MAIN_MENU_COINS_GAP))
     hint_keys = ("menu.hint", "game.controls")
     hints = tuple(
-        _blit_center(screen, _text(fonts.small, hint(state.touch, key)), (cx, y))
+        blit_center(screen, _text(fonts.small, hint(state.touch, key)), (cx, y))
         for key, y in zip(hint_keys, main_menu_hint_ys(buttons.bottom), strict=True)
     )
     return MainMenuRects(hero_rect, title_rect, subtitle_rect, coins_rect, buttons, hints)
@@ -151,14 +151,14 @@ def draw_main_menu(
 
 def draw_pause(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.pause_menu, pause_labels(state), fonts)
-    _blit_center(
+    buttons = draw_buttons(screen, state.pause_menu, pause_labels(state), fonts)
+    blit_center(
         screen, fonts.big.render(t("pause.title"), True, pal.ACCENT), (cx, buttons.top - 80)
     )
-    _blit_center(
+    blit_center(
         screen, _text(fonts.small, hint(state.touch, "pause.hint")), (cx, buttons.bottom + 40)
     )
-    _blit_center(
+    blit_center(
         screen, _text(fonts.small, hint(state.touch, "game.controls")), (cx, buttons.bottom + 80)
     )
 
@@ -171,20 +171,20 @@ def countdown_text(state: GameState) -> str:
 def draw_game_over(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     """ "Caíste": resumen y cuenta hasta reiniciar solo desde el punto de guardado."""
     cx, cy = screen.get_rect().center
-    _blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 190))
-    _blit_center(screen, _text(fonts.mid, countdown_text(state)), (cx, cy - 130))
+    blit_center(screen, fonts.big.render(t("game_over.title"), True, pal.ACCENT), (cx, cy - 190))
+    blit_center(screen, _text(fonts.mid, countdown_text(state)), (cx, cy - 130))
     y = cy - 70
     for line in summary_lines(state):
-        _blit_center(screen, _text(fonts.mid, line), (cx, y))
+        blit_center(screen, _text(fonts.mid, line), (cx, y))
         y += 44
-    _blit_center(screen, _text(fonts.small, hint(state.touch, "game_over.hint")), (cx, y + 30))
+    blit_center(screen, _text(fonts.small, hint(state.touch, "game_over.hint")), (cx, y + 30))
 
 
 def draw_confirm_new(screen: pygame.Surface, state: GameState, fonts: Fonts) -> None:
     """ "¿Partida nueva?": avisa qué se borra y qué no."""
     cx = screen.get_width() // 2
-    buttons = _draw_buttons(screen, state.confirm_menu, CONFIRM_MENU.labels(state), fonts)
+    buttons = draw_buttons(screen, state.confirm_menu, CONFIRM_MENU.labels(state), fonts)
     title = fonts.big.render(t("confirm.title"), True, pal.ACCENT)
-    _blit_center(screen, title, (cx, buttons.top - 150))
+    blit_center(screen, title, (cx, buttons.top - 150))
     for i, key in enumerate(CONFIRM_TEXT):
-        _blit_center(screen, _text(fonts.small, t(key)), (cx, buttons.top - 80 + i * 30))
+        blit_center(screen, _text(fonts.small, t(key)), (cx, buttons.top - 80 + i * 30))

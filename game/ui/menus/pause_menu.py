@@ -1,16 +1,10 @@
 """Opciones del menú de pausa: seguir, mejoras pendientes, tienda, música y menú."""
 
-from game.audio.settings import AudioSettings
 from game.core.state import GameState
 from game.i18n import t
 from game.ui.menu import PauseOption
 from game.ui.menu_items import PAUSE_MENU, MenuItem
-
-
-def volume_label(audio: AudioSettings) -> str:
-    """ "Música: 60 %", o "Música: silencio (M)" si está silenciada."""
-    return t("music.muted") if audio.muted else t("music.volume", percent=round(audio.volume * 100))
-
+from game.ui.volume_label import volume_label
 
 for item in (
     MenuItem(PauseOption.RESUME, 0, lambda _: t("pause.resume"), GameState.toggle_pause),

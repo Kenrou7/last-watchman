@@ -16,10 +16,11 @@ from game.core.validation import DefinitionError
 from game.i18n import LANGUAGES, match_language, next_language, t, validate
 from game.progression.upgrades import CardText, card_text
 from game.render.hud import game_level_text, hud_texts
-from game.render.menus import menu_labels, pause_labels, summary_lines
+from game.render.menus import pause_labels, summary_lines
 from game.render.shop import shop_row_lines
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption
+from game.ui.menu_items import OPTIONS_MENU
 from game.world.game_level import GameLevel
 
 GAME = Path(__file__).resolve().parent.parent / "game"
@@ -123,11 +124,12 @@ def test_menu_has_language_button_that_switches_and_is_remembered():
     storage = MemoryStorage()
     s = _menu(storage)
     s.apply_language("es")
-    assert menu_labels(s)[MenuOption.LANGUAGE] == "Idioma: Español"
-    s.main_menu.select(s.main_menu.items.index(MenuOption.LANGUAGE))
+    assert OPTIONS_MENU.labels(s)[MenuOption.LANGUAGE] == "Idioma: Español"
+    s.open_submenu(OPTIONS_MENU, MenuOption.OPTIONS)
+    assert s.submenu_menu.current is MenuOption.LANGUAGE
     handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
     assert i18n.language() == "en"
-    assert menu_labels(s)[MenuOption.LANGUAGE] == "Language: English"
+    assert OPTIONS_MENU.labels(s)[MenuOption.LANGUAGE] == "Language: English"
 
     i18n.set_language("es")
     reopened = _menu(storage)
@@ -168,6 +170,11 @@ TEXT_MODULES = (
     "render/frame.py",
     "render/layers/offer.py",
     "ui/menus/main_menu.py",
+    "ui/menus/story.py",
+    "ui/menus/volume.py",
+    "ui/menus/options.py",
+    "ui/submenus.py",
+    "render/submenu.py",
     "ui/menus/pause_menu.py",
     "render/hud.py",
     "render/menus.py",

@@ -33,7 +33,7 @@ from game.story.chronicle import page_text_key
 from game.story.story_defs import STORY
 from game.ui import ui_config
 from game.ui.layout import main_menu_rects, menu_button_rects
-from game.ui.menu_items import CONFIRM_MENU, MAIN_MENU, PAUSE_MENU
+from game.ui.menu_items import CONFIRM_MENU, MAIN_MENU, OPTIONS_MENU, PAUSE_MENU, STORY_MENU
 
 SCREEN = (config.SCREEN_WIDTH, config.SCREEN_HEIGHT)
 MAX_SKILL_LEVEL = 15
@@ -124,6 +124,8 @@ def test_menu_buttons_fit_with_some_font(lang: str, fonts: Fonts) -> None:
     state = GameState(seed=0, store=SaveStore(MemoryStorage(dump(save))))
     for menu, rects in (
         (MAIN_MENU, main_menu_rects(*SCREEN, 1)),
+        (STORY_MENU, main_menu_rects(*SCREEN, 1)),
+        (OPTIONS_MENU, main_menu_rects(*SCREEN, 1)),
         (PAUSE_MENU, menu_button_rects(*SCREEN, 1)),
         (CONFIRM_MENU, menu_button_rects(*SCREEN, 1)),
     ):

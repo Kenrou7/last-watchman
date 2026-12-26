@@ -1,10 +1,10 @@
-"""Opción "Enviar datos anónimos: Sí/No" del menú de inicio: prende o apaga las métricas."""
+"""Opción "Enviar datos anónimos: Sí/No" de Opciones: prende o apaga las métricas."""
 
 from enum import Enum, auto
 
 from game.core.state import GameState
 from game.i18n import t
-from game.ui.menu_items import MAIN_MENU, MenuItem
+from game.ui.menu_items import OPTIONS_MENU, MenuItem
 
 
 class AnalyticsOption(Enum):
@@ -17,5 +17,5 @@ def _label(state: GameState) -> str:
     return t("menu.analytics", value=answer)
 
 
-# Después de "Guardado" (48), antes del idioma (50)
-MAIN_MENU.add(MenuItem(AnalyticsOption.TOGGLE, 49, _label, GameState.toggle_analytics))
+# Última de Opciones, después de "Guardado" (40)
+OPTIONS_MENU.add(MenuItem(AnalyticsOption.TOGGLE, 50, _label, GameState.toggle_analytics))

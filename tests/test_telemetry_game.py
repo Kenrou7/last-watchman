@@ -274,12 +274,12 @@ def test_an_existing_answer_goes_straight_to_the_menu(ask_consent: None):
 
 def test_menu_option_toggles_and_saves(asking: GameState):
     asking.dismiss_consent()
-    option = next(o for o in asking.main_menu.items if o.name == "TOGGLE")
-    from game.ui.menu_items import MAIN_MENU
+    from game.ui.menu_items import OPTIONS_MENU
 
-    assert MAIN_MENU.labels(asking)[option] == "Enviar datos anónimos: No"
-    MAIN_MENU.activate(asking, option)
+    option = next(o for o in OPTIONS_MENU.options(asking) if o.name == "TOGGLE")
+    assert OPTIONS_MENU.labels(asking)[option] == "Enviar datos anónimos: No"
+    OPTIONS_MENU.activate(asking, option)
     assert asking.profile.analytics is True and asking.store.load().analytics is True
-    assert MAIN_MENU.labels(asking)[option] == "Enviar datos anónimos: Sí"
-    MAIN_MENU.activate(asking, option)
+    assert OPTIONS_MENU.labels(asking)[option] == "Enviar datos anónimos: Sí"
+    OPTIONS_MENU.activate(asking, option)
     assert asking.profile.analytics is False
