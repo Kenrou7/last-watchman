@@ -21,6 +21,7 @@ from game.ui.code_wrap import ELLIPSIS, chars_per_line, wrap_code
 from game.ui.controls import handle_event
 from game.ui.layout import save_code_rects
 from game.ui.menu import MenuOption, Screen
+from game.ui.menu_items import OPTIONS_MENU
 
 
 def key(k: int) -> pygame.event.Event:
@@ -73,10 +74,11 @@ def other_save() -> SaveData:
 
 def test_menu_option_is_visible_and_opens_the_screen():
     s, _ = saved_state(SaveData())
-    assert MenuOption.SAVE_CODE in s.main_menu.items
-    items = s.main_menu.items
-    assert items.index(MenuOption.SAVE_CODE) < items.index(MenuOption.LANGUAGE)
-    s.main_menu.select(items.index(MenuOption.SAVE_CODE))
+    assert MenuOption.SAVE_CODE in OPTIONS_MENU.options(s)
+    s.open_submenu(OPTIONS_MENU, MenuOption.OPTIONS)
+    items = s.submenu_menu.items
+    assert items.index(MenuOption.LANGUAGE) < items.index(MenuOption.SAVE_CODE)
+    s.submenu_menu.select(items.index(MenuOption.SAVE_CODE))
     handle_event(s, key(pygame.K_RETURN))
     assert s.screen is SaveScreen.SAVE_CODE
     assert s.save_transfer.menu.current is SaveAction.EXPORT

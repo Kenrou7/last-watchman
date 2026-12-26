@@ -29,6 +29,7 @@ from game.story.chronicle import (
 from game.story.story_defs import STORY
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption, Screen
+from game.ui.menu_items import STORY_MENU
 from game.world.game_level import GameLevel
 
 DT = 1 / 60
@@ -364,10 +365,10 @@ def test_record_level_is_saved_and_shown_in_menu():
 def test_book_menu_appears_with_pages_and_turns_them():
     s = state()
     s.show_menu()
-    assert MenuOption.BOOK not in s.main_menu.items
+    assert MenuOption.BOOK not in STORY_MENU.options(s)
     s.profile.book = (10, 20, 30)
     s.show_menu()
-    assert MenuOption.BOOK in s.main_menu.items
+    assert MenuOption.BOOK in STORY_MENU.options(s)
     s.open_book()
     assert s.screen is Screen.BOOK and s.book.current == 10
     handle_event(s, key(pygame.K_RIGHT))

@@ -17,7 +17,6 @@ from game.progression.upgrade_defs import UPGRADE_DEFS
 from game.render.menus import menu_labels
 from game.ui.controls import handle_event
 from game.ui.menu import ConfirmOption, MenuOption, Screen
-from game.ui.menus.analytics import AnalyticsOption
 from game.world.game_level import GameLevel
 from game.world.wave_defs import BOSS_EVERY
 
@@ -189,11 +188,8 @@ def test_menu_without_progress_has_no_continue():
         MenuOption.PLAY,
         MenuOption.SHOP,
         MenuOption.STORY,
-        MenuOption.TUTORIAL,
         NewsOption.OPEN,
-        MenuOption.SAVE_CODE,
-        AnalyticsOption.TOGGLE,
-        MenuOption.LANGUAGE,
+        MenuOption.OPTIONS,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Jugar"
 
@@ -207,13 +203,9 @@ def test_new_game_asks_confirmation_and_cancel_keeps_progress():
         MenuOption.CONTINUE,
         MenuOption.PLAY,
         MenuOption.SHOP,
-        MenuOption.STORY,
-        MenuOption.BOOK,  # el jefe dejó su página del libro de guardia (carta 44)
-        MenuOption.TUTORIAL,
+        MenuOption.STORY,  # con el libro de guardia (carta 44) adentro, en su submenú
         NewsOption.OPEN,
-        MenuOption.SAVE_CODE,
-        AnalyticsOption.TOGGLE,
-        MenuOption.LANGUAGE,
+        MenuOption.OPTIONS,
     ]
     assert menu_labels(s)[MenuOption.PLAY] == "Partida nueva"
     handle_event(s, key(pygame.K_DOWN))

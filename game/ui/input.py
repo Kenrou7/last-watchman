@@ -67,6 +67,7 @@ LANGUAGE_KEYS = (pygame.K_l,)  # en el menú de inicio: idioma siguiente
 
 # Tienda (desde el menú o el Game over)
 SHOP_KEYS = (pygame.K_t,)
+SUBMENU_BACK_KEYS = (pygame.K_ESCAPE, pygame.K_BACKSPACE)  # Historia y Opciones: volver
 SHOP_BACK_KEYS = (pygame.K_t, pygame.K_ESCAPE, pygame.K_BACKSPACE)
 SHOP_BUY_KEYS = {
     pygame.K_1: 0,

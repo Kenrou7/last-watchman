@@ -68,10 +68,10 @@ def with_news_seen(seen: str) -> SaveStore:
 # --- Opción de menú y marca de "nuevo" ------------------------------------------
 
 
-def test_option_sits_between_tutorial_and_save_code() -> None:
+def test_option_sits_between_story_and_options() -> None:
     items = MAIN_MENU.options(menu_state())
     names = [i.name for i in items]
-    assert names.index("OPEN") == names.index("TUTORIAL") + 1 == names.index("SAVE_CODE") - 1
+    assert names.index("OPEN") == names.index("STORY") + 1 == names.index("OPTIONS") - 1
 
 
 def test_new_player_sees_no_mark() -> None:

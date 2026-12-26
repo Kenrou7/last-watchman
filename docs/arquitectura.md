@@ -34,7 +34,7 @@ configuración: en el `*_config.py` del dominio (`core/config.py` solo lo genera
 `core/state.py` crea la partida y ordena cada frame. El resto son partes (mixins) en el
 paquete de su dominio: `ui/screen_flow.py`, `progression/offers.py`,
 `progression/run_progress.py`, `story/story_flow.py`, `world/horde_flow.py`,
-`core/systems.py`, `core/preferences.py`, `core/save_transfer.py`, `news/news_flow.py`, `tutorial/tutorial_flow.py` y `telemetry/telemetry_flow.py`. Los campos compartidos y lo que una parte usa
+`core/systems.py`, `core/preferences.py`, `core/save_transfer.py`, `news/news_flow.py`, `ui/submenu_flow.py`, `tutorial/tutorial_flow.py` y `telemetry/telemetry_flow.py`. Los campos compartidos y lo que una parte usa
 de otra se declaran en `core/state_base.py`.
 
 Algo nuevo en la partida: una parte nueva en su paquete (o un método en la parte que
@@ -48,7 +48,8 @@ agrega un archivo, sin editar uno central.
 
 | Para sumar… | Archivo nuevo en | Se registra en |
 |-------------|------------------|----------------|
-| Una opción de menú (inicio, pausa, confirmación) | `ui/menus/` | `MAIN_MENU` / `PAUSE_MENU` / `CONFIRM_MENU` (`ui/menu_items.py`): texto, acción, orden y cuándo se ve |
+| Una opción de menú (inicio, Historia, Opciones, pausa, confirmación) | `ui/menus/` | `MAIN_MENU` / `STORY_MENU` / `OPTIONS_MENU` / `PAUSE_MENU` / `CONFIRM_MENU` (`ui/menu_items.py`): texto, acción, orden, cuándo se ve y, si corresponde, la marca de "nuevo" |
+| Un submenú del menú de inicio | `ui/menus/` | Un `Menu(nombre, title_key)` nuevo en `ui/menu_items.py` y, en el menú de inicio, `submenu_item(clave, orden, menú)` (`ui/submenus.py`); la pantalla (`ui/submenu_flow.py`, entrada, dibujado y "Volver") ya es la misma para todos |
 | La entrada de una pantalla | `ui/scenes/` | `SCENE_INPUT` (`ui/scene_input.py`) |
 | El dibujado de una pantalla | `render/scenes/` | `SCENE_DRAW` (`render/registries.py`) |
 | Una capa de la partida | `render/layers/` | `PLAY_LAYERS`: `Layer(order, draw)`, de abajo hacia arriba |

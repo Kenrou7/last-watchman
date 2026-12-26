@@ -17,7 +17,6 @@ from game.render.registries import PLAY_LAYERS, PLAY_OVERLAYS, SCENE_DRAW, Layer
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption, Screen
 from game.ui.menu_items import MAIN_MENU, MenuItem
-from game.ui.menus.analytics import AnalyticsOption
 from game.ui.scene_input import SCENE_INPUT
 
 
@@ -56,11 +55,8 @@ def test_new_main_menu_option_shows_in_order_with_label_and_action():
             MenuOption.SHOP,
             MenuOption.STORY,
             Extra.OPTION,
-            MenuOption.TUTORIAL,
             NewsOption.OPEN,
-            MenuOption.SAVE_CODE,
-            AnalyticsOption.TOGGLE,
-            MenuOption.LANGUAGE,
+            MenuOption.OPTIONS,
         ]
         assert menu_labels(s)[Extra.OPTION] == "Extra"
         for _ in range(3):

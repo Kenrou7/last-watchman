@@ -1,6 +1,7 @@
-"""Opciones del menú de inicio: continuar, jugar, tienda, historia e idioma.
+"""Opciones del menú de inicio: continuar, jugar y tienda.
 
-El libro de guardia (book.py) y "Repetir tutorial" (tutorial.py) se registran aparte.
+Las demás se registran aparte: Historia (story.py), Novedades (news.py) y Opciones
+(options.py), con lo de adentro de cada submenú en su archivo.
 """
 
 from game.core.state import GameState
@@ -32,12 +33,5 @@ for item in (
     MenuItem(MenuOption.CONTINUE, 0, _continue_label, GameState.continue_run, _has_progress),
     MenuItem(MenuOption.PLAY, 10, _play_label, GameState.play),
     MenuItem(MenuOption.SHOP, 20, lambda _: t("menu.shop"), GameState.open_shop),
-    MenuItem(MenuOption.STORY, 30, lambda _: t("menu.story"), GameState.show_intro),
-    MenuItem(
-        MenuOption.LANGUAGE,
-        50,
-        lambda _: t("menu.language", name=t("language.name")),
-        GameState.cycle_language,
-    ),
 ):
     MAIN_MENU.add(item)

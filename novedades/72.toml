@@ -1,0 +1,5 @@
+tipo = "mejora"
+menor = false
+[texto]
+es = "El menú de inicio es más corto: el prólogo y el libro de guardia están en Historia, y el idioma, la música, el tutorial, el guardado y las métricas, en Opciones."
+en = "The start menu is shorter: the prologue and the Watch Book are under Story, and language, music, tutorial, save data and analytics are under Options."

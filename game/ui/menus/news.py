@@ -14,5 +14,7 @@ def _label(state: GameState) -> str:
     return t("menu.news_new" if state.has_unseen_news else "menu.news")
 
 
-# Después de "Repetir tutorial" (45), antes de "Guardado" (48)
-MAIN_MENU.add(MenuItem(NewsOption.OPEN, 47, _label, GameState.open_news))
+# Después de Historia (30), antes de Opciones (50)
+MAIN_MENU.add(
+    MenuItem(NewsOption.OPEN, 40, _label, GameState.open_news, marked=lambda s: s.has_unseen_news)
+)

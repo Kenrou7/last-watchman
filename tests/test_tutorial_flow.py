@@ -15,6 +15,7 @@ from game.tutorial.tutorial import TutorialProgress
 from game.tutorial.tutorial_defs import ENEMY_NEAR_DISTANCE
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption, PauseOption, Screen
+from game.ui.menu_items import OPTIONS_MENU
 from game.ui.touch import pause_button_rect, tutorial_skip_rect
 from game.world.spawner import build_enemy
 
@@ -163,7 +164,8 @@ def test_menu_option_replays_the_tutorial_from_the_start():
     s = state(storage)
     handle_event(s, key(pygame.K_s))
     s.show_menu()
-    s.main_menu.select(s.main_menu.items.index(MenuOption.TUTORIAL))
+    s.open_submenu(OPTIONS_MENU, MenuOption.OPTIONS)
+    s.submenu_menu.select(s.submenu_menu.items.index(MenuOption.TUTORIAL))
     handle_event(s, key(pygame.K_RETURN))
     assert s.screen is Screen.PLAYING and step_id(s) == "you"
     assert saved(storage) == {"seen": [], "skipped": False}

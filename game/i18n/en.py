@@ -1,6 +1,6 @@
 """English texts. Same keys and fields as es.py (validated on import)."""
 
-from game.i18n import news, save_code, telemetry, tutorial
+from game.i18n import news, save_code, submenus, telemetry, tutorial
 
 STRINGS: dict[str, str] = {
     # Game
@@ -288,6 +288,7 @@ STRINGS: dict[str, str] = {
     ),
     **tutorial.STRINGS_EN,
     **news.STRINGS_EN,
+    **submenus.STRINGS_EN,
     **save_code.STRINGS_EN,
     **telemetry.STRINGS_EN,
 }

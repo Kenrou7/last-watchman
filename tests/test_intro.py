@@ -16,6 +16,8 @@ from game.render.text import wrap_lines
 from game.story.intro import INTRO, Intro, IntroDef
 from game.ui.controls import handle_event
 from game.ui.menu import MenuOption, Screen
+from game.ui.menu_items import STORY_MENU
+from game.ui.menus.story import StoryOption
 
 SPEC = IntroDef(frames=("intro.1", "intro.2"), hold=2.0, fade=0.5, lock=1.0)  # 3 s por cuadro
 
@@ -127,16 +129,18 @@ def test_story_option_replays_intro_from_the_start():
     assert MenuOption.STORY in s.main_menu.items
     s.main_menu.select(s.main_menu.items.index(MenuOption.STORY))
     handle_event(s, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
-    assert s.screen is Screen.INTRO
+    assert s.screen is Screen.INTRO  # sin libro, Historia abre el prólogo directo
     assert s.intro.elapsed == 0 and not s.intro.finished
 
 
 def test_story_label_in_both_languages():
     s, _ = fresh_title()
     i18n.set_language("es")
-    assert menu_labels(s)[MenuOption.STORY] == "Historia"
+    assert menu_labels(s)[MenuOption.STORY] == "Historia ›"
+    assert STORY_MENU.labels(s)[StoryOption.PROLOGUE] == "Prólogo"
     i18n.set_language("en")
-    assert menu_labels(s)[MenuOption.STORY] == "Story"
+    assert menu_labels(s)[MenuOption.STORY] == "Story ›"
+    assert STORY_MENU.labels(s)[StoryOption.PROLOGUE] == "Prologue"
     i18n.set_language("es")
 
 
