@@ -14,9 +14,10 @@ from game.progression.shop import apply_permanent, buy, can_buy, level_of, next_
 from game.progression.shop_defs import SHOP_DEFS, ShopItemDef
 from game.progression.upgrades import Modifiers
 from game.ui.controls import handle_event
-from game.ui.layout import shop_row_rects
+from game.ui.layout import shop_back_rect, shop_row_rects
 from game.ui.menu import Screen
 from game.ui.numbers import compact
+from game.ui.shop_nav import back_selected
 
 
 def key(k: int) -> pygame.event.Event:
@@ -194,6 +195,72 @@ def test_shop_mouse_click_buys_row():
     assert s.shop.selected == 3
     handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rect.center, button=1))
     assert level_of(s.profile, s.shop.items[3]) == 1
+
+
+def test_arrows_reach_back_both_ways_and_enter_goes_to_menu():
+    s = game_over_state()
+    handle_event(s, key(pygame.K_t))
+    handle_event(s, key(pygame.K_UP))  # desde la primera fila, arriba va a "Volver"
+    assert back_selected(s.shop)
+    handle_event(s, key(pygame.K_DOWN))  # y abajo da la vuelta a la primera
+    assert s.shop.selected == 0
+    for _ in s.shop.items:
+        handle_event(s, key(pygame.K_DOWN))
+    assert back_selected(s.shop)
+    handle_event(s, key(pygame.K_RETURN))
+    assert s.screen is Screen.MENU
+
+
+def test_space_on_back_does_not_buy():
+    s = game_over_state(coins=1000)
+    handle_event(s, key(pygame.K_t))
+    handle_event(s, key(pygame.K_UP))
+    handle_event(s, key(pygame.K_SPACE))
+    assert s.screen is Screen.MENU
+    assert s.total_coins == 1000
+    assert all(level_of(s.profile, item) == 0 for item in s.shop.items)
+
+
+def test_hover_selects_back_and_click_closes():
+    s = game_over_state()
+    handle_event(s, key(pygame.K_t))
+    rect = shop_back_rect(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, len(s.shop.items))
+    handle_event(s, pygame.event.Event(pygame.MOUSEMOTION, pos=rect.center))
+    assert back_selected(s.shop)
+    handle_event(s, pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rect.center, button=1))
+    assert s.screen is Screen.MENU
+
+
+def test_number_key_after_back_selected_buys_that_row():
+    s = game_over_state(coins=1000)
+    handle_event(s, key(pygame.K_t))
+    handle_event(s, key(pygame.K_UP))
+    handle_event(s, key(pygame.K_1))
+    assert s.shop.selected == 0
+    assert level_of(s.profile, s.shop.items[0]) == 1
+
+
+def test_reopening_shop_starts_on_first_row():
+    s = game_over_state()
+    handle_event(s, key(pygame.K_t))
+    handle_event(s, key(pygame.K_UP))
+    handle_event(s, key(pygame.K_RETURN))
+    s.open_shop()
+    assert s.shop.selected == 0
+
+
+def test_render_shop_with_back_selected_does_not_crash():
+    from game.render.frame import Renderer
+
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((config.SCREEN_WIDTH, config.SCREEN_HEIGHT))
+        s = game_over_state()
+        s.open_shop()
+        s.shop.select(len(s.shop.items))
+        Renderer().draw(screen, s)
+    finally:
+        pygame.quit()
 
 
 def test_restart_leaves_shop():
