@@ -86,6 +86,11 @@ class ProgressMixin(StateBase):
         """Monedas juntadas en la partida, depositadas o no."""
         return self.banked_coins + self.run_coins
 
+    @property
+    def coins_with_run(self) -> int:
+        """Total guardado más lo juntado sin depositar: el total que queda al terminar."""
+        return self.profile.coins + self.run_coins
+
     def buy_permanent(self, item_id: str) -> bool:
         """Compra en la tienda y guarda. False si no alcanzan las monedas.
 

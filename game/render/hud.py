@@ -10,6 +10,7 @@ from game.i18n import t
 from game.render import palette as pal
 from game.render.outline import OutlinedTextCache
 from game.ui import ui_config
+from game.ui.numbers import compact
 from game.world.game_level import GameLevel
 
 
@@ -31,7 +32,9 @@ def hud_texts(state: GameState) -> dict[str, str]:
         "level": t("hud.player_level", level=state.experience.level),
         "game_level": game_level_text(state.game_level),
         "time": format_time(state.elapsed),
-        "coins": str(state.coins_this_run),
+        "coins": t(
+            "hud.coins", total=compact(state.coins_with_run), run=compact(state.coins_this_run)
+        ),
         "pending": t("hud.pending", count=state.pending_count) if state.pending_count else "",
     }
 
