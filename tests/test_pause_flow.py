@@ -161,6 +161,14 @@ def test_shop_from_the_pause_returns_to_the_pause():
     assert s.screen is Screen.PLAYING and s.paused
 
 
+def test_shop_from_the_pause_back_with_arrows_and_enter_returns_to_the_pause():
+    s = state()
+    pause_option(s, PauseOption.SHOP)
+    handle_event(s, key(pygame.K_UP))  # de la primera fila a "Volver"
+    handle_event(s, key(pygame.K_RETURN))
+    assert s.screen is Screen.PLAYING and s.paused and not s.shop_in_run
+
+
 def test_shop_from_the_pause_banks_run_coins_and_a_purchase_applies_now():
     storage = MemoryStorage()
     s = state(storage)

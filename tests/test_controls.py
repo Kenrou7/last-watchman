@@ -49,8 +49,11 @@ def test_shop_up_moves_selection_back_and_wraps():
     s = game_over_state()
     handle_event(s, key(pygame.K_t))
     assert s.shop.selected == 0
+    handle_event(s, key(pygame.K_UP))  # arriba de la primera fila está "Volver"
+    assert s.shop.selected == len(s.shop.items)
     handle_event(s, key(pygame.K_UP))
     assert s.shop.selected == len(s.shop.items) - 1
+    handle_event(s, key(pygame.K_DOWN))
     handle_event(s, key(pygame.K_DOWN))
     assert s.shop.selected == 0
 
