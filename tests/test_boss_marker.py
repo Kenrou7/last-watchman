@@ -151,7 +151,7 @@ def test_arrow_rotations_are_cached():
     fight = fight_at(PLAYER[0] + 2000, PLAYER[1])
     marker = boss_marker(fight, camera(), PLAYER)
     renderer.draw(screen, fight, marker)
-    first = renderer._rotated[0]
+    first = renderer._arrow._rotated[0]
     renderer.draw(screen, fight, marker)
-    assert renderer._rotated[0] is first
-    assert len(renderer._rotated) == 1
+    assert renderer._arrow._rotated[0] is first
+    assert len(renderer._arrow._rotated) == 1
