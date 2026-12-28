@@ -54,7 +54,8 @@ class Shell:
 
 @dataclass
 class Puddle:
-    """Charco de fuego: golpea cada `tick` s a los enemigos dentro del radio."""
+    """Charco: golpea cada `tick` s a los enemigos dentro del radio. De fuego (mortero)
+    o bendito (agua bendita): solo cambia cómo se dibuja."""
 
     x: float
     y: float
@@ -63,13 +64,14 @@ class Puddle:
     tick: float
     left: float
     timer: float = 0.0
+    kind: str = "fire"  # "fire" o "holy"
 
 
 @dataclass
 class Flash:
     """Rayo o onda: solo para dibujar, dura `left` s."""
 
-    kind: str  # "arc" (rayo), "bell" (onda) o "blast" (explosión)
+    kind: str  # "arc" (rayo), "bell" (onda), "blast" (explosión) o "flare" (bengala)
     points: tuple[Vec, ...]  # rayo: el recorrido; onda y explosión: el centro
     radius: float
     left: float
@@ -103,12 +105,18 @@ class SkillField:
     def _land(self, shell: Shell, enemies: Sequence[Enemy]) -> None:
         p = shell.params
         x, y = shell.target
-        for e in in_radius(enemies, x, y, p.blast_radius):
-            e.take_damage(p.damage)
+        self.blast(enemies, x, y, p.blast_radius, p.damage)
         self.puddles.append(
             Puddle(x, y, p.fire_radius, p.fire_dps * p.fire_tick, p.fire_tick, p.fire_time)
         )
-        self.flash("blast", (shell.target,), p.blast_radius)
+
+    def blast(  # noqa: PLR0913, PLR0917 - centro, radio y daño de la explosión
+        self, enemies: Sequence[Enemy], x: float, y: float, radius: float, damage: float
+    ) -> None:
+        """Explosión inmediata: daña a los del radio y deja el destello (el mortero y el frasco)."""
+        for e in in_radius(enemies, x, y, radius):
+            e.take_damage(damage)
+        self.flash("blast", ((x, y),), radius)
 
 
 def _burn(puddle: Puddle, enemies: Sequence[Enemy], dt: float) -> None:

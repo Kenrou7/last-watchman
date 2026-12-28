@@ -8,6 +8,7 @@ son provisorios: las cartas de balance los van ajustando.
 from dataclasses import dataclass
 
 from game.core.validation import require, require_known, require_positive
+from game.items.consumable_defs import CONSUMABLE_DEFS
 from game.progression.upgrade_defs import UPGRADE_DEFS
 
 
@@ -30,6 +31,12 @@ class BotDef:
     upgrade_priority: tuple[str, ...]
     skill_radius: float = 250.0  # px: el hábil usa una habilidad lista si hay
     skill_crowd: int = 6  # al menos esta cantidad de enemigos a menos de skill_radius
+    tonic_below: float = 0.4  # fracción de vida por debajo de la cual toma un tónico
+    crowd_items: tuple[str, ...] = (
+        "flare",
+        "holy_water",
+        "oil",
+    )  # consumibles con multitud, en orden
 
     def __post_init__(self) -> None:
         owner = "bot"
@@ -42,6 +49,9 @@ class BotDef:
             wall_weight=self.wall_weight,
             obstacle_margin=self.obstacle_margin,
         )
+        require(0 < self.tonic_below < 1, owner, f"tonic_below fuera de (0, 1): {self.tonic_below}")
+        for kind in self.crowd_items:
+            require_known(owner, "consumible", kind, CONSUMABLE_DEFS)
         for uid in self.upgrade_priority:
             require_known(owner, "mejora", uid, UPGRADE_DEFS)
         require(

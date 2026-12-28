@@ -7,7 +7,8 @@ cuando hay una oferta de mejoras, elige con una prioridad fija.
 - hábil: se aleja del centro de peligro (enemigos cercanos, ponderados por
   cercanía), se mantiene lejos de los bordes y de los muros y, sin peligro
   cerca, va a la gema más cercana que ve (sin un muro en el medio). Usa las
-  habilidades listas cuando lo rodean muchos enemigos.
+  habilidades listas y los consumibles (tónico con poca vida; bengala, agua o aceite
+  cuando lo rodean muchos enemigos).
 """
 
 import math
@@ -28,6 +29,8 @@ class Bot(Protocol):
     def pick_upgrade(self, offer: Sequence[str]) -> int: ...
 
     def use_skills(self, state: GameState) -> None: ...
+
+    def use_consumables(self, state: GameState) -> None: ...
 
 
 def pick_by_priority(offer: Sequence[str], priority: Sequence[str]) -> int:
@@ -108,6 +111,9 @@ class IdleBot:
     def use_skills(self, state: GameState) -> None:
         """El quieto es el piso de dificultad: no usa habilidades."""
 
+    def use_consumables(self, state: GameState) -> None:
+        """Tampoco usa consumibles."""
+
 
 def crowd_near(x: float, y: float, enemies: Sequence[tuple[float, float]], radius: float) -> int:
     r2 = radius * radius
@@ -124,6 +130,23 @@ class SkilledBot(IdleBot):
         if near >= prm.skill_crowd:
             for slot in range(len(state.skills.slots)):
                 state.use_skill(slot)
+
+    def use_consumables(self, state: GameState) -> None:
+        """Con poca vida toma un tónico; si no, con multitud usa el primero que tenga."""
+        inv, p, prm = state.inventory, state.player, self.params
+        if p.hp < p.max_hp * prm.tonic_below and inv.count("tonic") > 0:
+            inv.select("tonic")
+            state.use_consumable()
+            return
+        near = crowd_near(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.skill_radius)
+        if near < prm.skill_crowd:
+            return
+        # El aceite sin objetivo no se gasta: entonces prueba el siguiente.
+        for kind in prm.crowd_items:
+            if inv.count(kind) > 0:
+                inv.select(kind)
+                if state.use_consumable():
+                    return
 
     def steer(self, state: GameState) -> Vec:
         p, prm = state.player, self.params

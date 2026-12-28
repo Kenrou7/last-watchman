@@ -1,12 +1,14 @@
 """English texts. Same keys and fields as es.py (validated on import)."""
 
-from game.i18n import news, save_code, submenus, telemetry, tutorial
+from game.i18n import items, news, save_code, submenus, telemetry, tutorial
 
 STRINGS: dict[str, str] = {
     # Game
     "game.title": "The Last Watchman",
     "game.subtitle": "The necropolis stole the dawn. One lantern remains",
-    "game.controls": "Arrows: move · Q, W, E: skills · P or Esc: pause",
+    "game.controls": (
+        "Arrows: move · Q, W, E: skills · Space: use item · Tab: switch item · P or Esc: pause"
+    ),
     "game.controls.touch": "Drag to move · tap the buttons: skills and pause",
     "touch.rotate": "Turn your phone",
     "touch.rotate_hint": "The game is played in landscape",
@@ -289,6 +291,7 @@ STRINGS: dict[str, str] = {
     ),
     **tutorial.STRINGS_EN,
     **news.STRINGS_EN,
+    **items.STRINGS_EN,
     **submenus.STRINGS_EN,
     **save_code.STRINGS_EN,
     **telemetry.STRINGS_EN,

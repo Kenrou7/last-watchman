@@ -9,11 +9,12 @@ features nuevas por registro.** `tests/test_structure.py` lo verifica (límites 
 
 | Paquete | Qué va |
 |---------|--------|
-| `core/` | Loop (`app.py`), `GameState` (`state.py` + `state_base.py`), sistemas por frame, preferencias, configuración general, cámara, guardado (`save.py`, `storage.py`, `save_migrations.py`), código de guardado para pasar el progreso entre navegadores (`save_code.py` puro, `clipboard.py` adaptador de portapapeles/diálogo del navegador, `save_transfer.py` + `save_transfer_view.py` la parte de `GameState`), debug y registros (`registry.py`) |
+| `core/` | Loop (`app.py`), `GameState` (`state.py` + `state_base.py`), sistemas por frame, preferencias, configuración general, cámara, geometría de la flecha de borde (`edge_marker.py`, compartida por el jefe y los cofres), guardado (`save.py`, `storage.py`, `save_migrations.py`), código de guardado para pasar el progreso entre navegadores (`save_code.py` puro, `clipboard.py` adaptador de portapapeles/diálogo del navegador, `save_transfer.py` + `save_transfer_view.py` la parte de `GameState`), debug y registros (`registry.py`) |
 | `entities/` | Jugador, enemigos (movimiento, ataques), élites, botín y recogibles, con sus `*_defs.py` |
 | `combat/` | Armas y proyectiles, impactos, daño al jugador |
 | `bosses/` | Definición (`boss_defs.py`, `boss_types.py`, `look_defs.py`), generación, patrones, aspecto, pelea y marcador |
 | `skills/` | Habilidades activas: espacios, efectos, recompensas |
+| `items/` | Consumibles y cofres: definiciones (`consumable_defs.py`, `chest_defs.py`), inventario, efectos, drops, cofres, flecha al cofre (`chest_marker.py`, puro) y su parte de la partida (`items_flow.py`) |
 | `progression/` | Experiencia, mejoras, bendiciones, tienda, punto de guardado y ofertas pendientes |
 | `world/` | Obstáculos, navegación, oleadas, horda, niveles de juego y corte de nivel |
 | `story/` | Intro, final, recompensas de historia y libro |
@@ -34,7 +35,7 @@ configuración: en el `*_config.py` del dominio (`core/config.py` solo lo genera
 `core/state.py` crea la partida y ordena cada frame. El resto son partes (mixins) en el
 paquete de su dominio: `ui/screen_flow.py`, `progression/offers.py`,
 `progression/run_progress.py`, `story/story_flow.py`, `world/horde_flow.py`,
-`core/systems.py`, `core/preferences.py`, `core/save_transfer.py`, `news/news_flow.py`, `ui/submenu_flow.py`, `tutorial/tutorial_flow.py` y `telemetry/telemetry_flow.py`. Los campos compartidos y lo que una parte usa
+`core/systems.py`, `items/items_flow.py`, `core/preferences.py`, `core/save_transfer.py`, `news/news_flow.py`, `ui/submenu_flow.py`, `tutorial/tutorial_flow.py` y `telemetry/telemetry_flow.py`. Los campos compartidos y lo que una parte usa
 de otra se declaran en `core/state_base.py`.
 
 Algo nuevo en la partida: una parte nueva en su paquete (o un método en la parte que
@@ -64,6 +65,6 @@ real: su clave es `SaveScreen` (`core/save_transfer_view.py`), su entrada está 
 La regla de "host de producción" (Pages e itch.io) está en `core/hosts.py` y la comparten el modo debug (no existe ahí) y las métricas (solo envían ahí).
 
 Órdenes actuales de las capas: suelo 10, obstáculos 20, charcos 30, enemigos 40, luz 50,
-marcador del jefe 60, botín 70, chispas 80, jugador 90, efectos de habilidades 100,
-ataques enemigos 110, subir de nivel 150, viñeta de daño 200, HUD 210, íconos de habilidades 220, avisos 230.
+marcador del jefe 60, botín 70, cofres y consumibles en el piso 75, chispas 80, jugador 90, efectos de habilidades 100,
+ataques enemigos 110, subir de nivel 150, viñeta de daño 200, HUD 210, íconos de habilidades 220, consumibles 225, avisos 230, flecha al cofre 235.
 Carteles: Game over 0, elección de mejoras 10, pausa 20, bienvenida 30, página del libro 40.

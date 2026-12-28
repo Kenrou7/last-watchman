@@ -37,6 +37,7 @@ def run_bot(
             state.choose(bot.pick_upgrade(offer))
             continue
         bot.use_skills(state)
+        bot.use_consumables(state)
         state.update(dt, bot.steer(state))
     return RunResult(
         seed=seed,

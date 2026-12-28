@@ -78,6 +78,7 @@ class HordeMixin(StateBase):
                 self._track_boss_result(self.game_level.level - 1, won=True)
                 self._on_boss_defeated(self.game_level.level - 1)
             self.level_break.start(self.game_level.level)
+        self.drop_consumables(dead, boss)
         self._drop(gems, coins)
 
     def _drop(self, gems: list[Gem], coins: list[Coin]) -> None:
