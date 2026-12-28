@@ -1,12 +1,15 @@
 """Textos en español. Mismas claves y campos que en.py (se valida al importar)."""
 
-from game.i18n import news, save_code, submenus, telemetry, tutorial
+from game.i18n import items, news, save_code, submenus, telemetry, tutorial
 
 STRINGS: dict[str, str] = {
     # Juego
     "game.title": "El último sereno",
     "game.subtitle": "La necrópolis se robó el alba. Queda un farol",
-    "game.controls": "Flechas: moverse · Q, W, E: habilidades · P o Esc: pausa",
+    "game.controls": (
+        "Flechas: moverse · Q, W, E: habilidades · Espacio: usar objeto · Tab: cambiar objeto"
+        " · P o Esc: pausa"
+    ),
     "game.controls.touch": "Arrastrá para moverte · tocá los botones: habilidades y pausa",
     "touch.rotate": "Girá el teléfono",
     "touch.rotate_hint": "El juego se ve en horizontal",
@@ -281,6 +284,7 @@ STRINGS: dict[str, str] = {
     "finale.credits": "El último sereno\nHecho con Python y Pygame\nGracias por cuidar la ronda",
     **tutorial.STRINGS_ES,
     **news.STRINGS_ES,
+    **items.STRINGS_ES,
     **submenus.STRINGS_ES,
     **save_code.STRINGS_ES,
     **telemetry.STRINGS_ES,

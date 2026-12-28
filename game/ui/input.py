@@ -51,6 +51,10 @@ CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
 # Habilidades (durante la partida): un espacio por habilidad, en el orden de SKILL_DEFS
 SKILL_KEYS = {pygame.K_q: 0, pygame.K_w: 1, pygame.K_e: 2, pygame.K_r: 3}
 
+# Consumibles (durante la partida): usar el seleccionado y cambiar al siguiente
+CONSUMABLE_USE_KEYS = (pygame.K_SPACE,)
+CONSUMABLE_NEXT_KEYS = (pygame.K_TAB,)
+
 # Pausa (durante la partida) y vuelta al menú (desde el Game over)
 PAUSE_KEYS = (pygame.K_ESCAPE, pygame.K_p)
 MENU_KEYS = (pygame.K_ESCAPE,)
