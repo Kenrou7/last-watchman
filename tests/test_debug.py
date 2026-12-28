@@ -253,7 +253,7 @@ def test_coins_show_in_hud_right_away():
     s.run_coins = 7
     cheat(s, Cheat.COINS)
     total = 7 + config.DEBUG_COINS
-    assert hud_texts(s)["coins"] == f"{total} (+{total})"
+    assert hud_texts(s)["coins"] == str(total)
 
 
 def test_coins_are_not_deposited_twice_when_the_run_ends():

@@ -76,7 +76,6 @@ STRINGS: dict[str, str] = {
     "level_break.title": "Nivel {level}",
     "hud.checkpoint": "Punto de guardado",
     "hud.pending": "+{count}",
-    "hud.coins": "{total} (+{run})",
     # Subir de nivel
     "level_up.title": "Mejoras pendientes: {count}",
     "level_up.hint": "Elegí una mejora: clic, 1/2/3 o flechas + Enter · P o Esc: pausa",
