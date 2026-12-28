@@ -11,6 +11,7 @@ from game.render.menus import draw_panel
 from game.ui import ui_config
 from game.ui.layout import shop_back_rect, shop_row_rects
 from game.ui.numbers import compact
+from game.ui.shop_nav import back_selected
 from game.ui.touch import hint
 
 
@@ -52,7 +53,7 @@ def draw_shop(
             screen.blit(surf, (rect.x + ui_config.SHOP_ROW_PADDING, y))
 
     back = shop_back_rect(w, h, len(shop.items))
-    draw_panel(screen, back, False, pal.PANEL)
+    draw_panel(screen, back, back_selected(shop), pal.PANEL)
     label = font.render(t("shop.back"), True, pal.TEXT)
     screen.blit(label, label.get_rect(center=back.center))
     key = "shop.hint_run" if state.shop_in_run else "shop.hint"

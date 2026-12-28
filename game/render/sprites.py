@@ -19,6 +19,7 @@ from game.render import render_config
 from game.render.art.affix_rings import AFFIX_MARKS, affix_ring
 from game.render.art.bosses import boss_art, hazard_area, hazard_dot
 from game.render.art.common import silhouette
+from game.render.art.consumables import CONSUMABLE_ART, chest
 from game.render.art.enemies import ENEMY_ART
 from game.render.art.items import (
     attack_warning,
@@ -112,3 +113,10 @@ class SpriteBank:
 
     def coin(self, radius: float) -> Sprite:
         return self._cached("coin", radius, old_coin)
+
+    def consumable(self, kind: str, radius: float) -> Sprite:
+        """Ícono de un consumible (en el piso y en el HUD)."""
+        return self._cached(f"item:{kind}", radius, CONSUMABLE_ART[kind])
+
+    def chest(self, radius: float) -> Sprite:
+        return self._cached("chest", radius, chest)

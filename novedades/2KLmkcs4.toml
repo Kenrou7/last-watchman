@@ -1,0 +1,5 @@
+tipo = "arreglo"
+menor = true
+[texto]
+es = "En la Tienda ya se llega a «Volver» con las flechas: se resalta y se activa con Enter o Espacio."
+en = "In the Shop you can now reach «Back» with the arrow keys: it highlights and Enter or Space activates it."

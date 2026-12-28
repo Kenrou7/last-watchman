@@ -19,6 +19,9 @@ from game.core.save_transfer_view import SaveTransferView
 from game.entities.enemy import Enemy
 from game.entities.loot import Coin
 from game.entities.player import Player
+from game.items.chests import Chest, ChestSpawner
+from game.items.drops import ConsumablePickup
+from game.items.inventory import Inventory
 from game.news.news_view import NewsView
 from game.progression.blessings import Blessings
 from game.progression.level_up import LevelUpChoices
@@ -96,6 +99,10 @@ class StateBase(ABC):
     skills: SkillSlots
     skill_field: SkillField
     skill_reward: SkillReward
+    inventory: Inventory  # consumibles juntados (game/items/)
+    consumable_items: list[ConsumablePickup]  # en el piso
+    chests: list[Chest]
+    chest_spawner: ChestSpawner
     welcome_bosses: int | None
     chronicle: Chronicle
     blessings: Blessings
@@ -201,3 +208,6 @@ class StateBase(ABC):
 
     @abstractmethod
     def reap_dead(self) -> None: ...
+
+    @abstractmethod
+    def drop_consumables(self, dead: list[Enemy], boss: Enemy | None) -> None: ...

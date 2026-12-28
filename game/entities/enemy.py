@@ -31,6 +31,8 @@ class Enemy:
         "knock_x",
         "knock_y",
         "knock_left",
+        "slow_left",
+        "slow_factor",
         "affixes",
         "damage_taken",
         "since_hit",
@@ -78,6 +80,10 @@ class Enemy:
         self.knock_x = 0.0
         self.knock_y = 0.0
         self.knock_left = 0.0
+        # Ralentización (bengala): s que quedan y fracción de velocidad que conserva.
+        # game/entities/enemy_movement.py la aplica al tiempo del frame.
+        self.slow_left = 0.0
+        self.slow_factor = 1.0
         # Élite (game/entities/elites.py): ids de sus afijos, fracción del daño que recibe
         # (Blindado) y s desde el último daño (Regenerante).
         self.affixes: tuple[str, ...] = ()
@@ -101,6 +107,17 @@ class Enemy:
         """Retrocede a (vx, vy) px/s durante `seconds` s."""
         self.knock_x, self.knock_y, self.knock_left = vx, vy, seconds
 
+    def slow_for(self, seconds: float, factor: float) -> None:
+        """Ralentiza `seconds` s a `factor` de la velocidad (0.5 = la mitad).
+
+        Nunca debilita una ralentización en curso: se queda el factor más bajo y el
+        tiempo más largo de las dos.
+        """
+        if self.slow_left > 0:
+            factor = min(factor, self.slow_factor)
+            seconds = max(seconds, self.slow_left)
+        self.slow_factor, self.slow_left = factor, seconds
+
     def take_damage(self, amount: float) -> None:
         self.hp = max(0, self.hp - amount * self.damage_taken)
         self.flash = self.flash_time
@@ -108,6 +125,10 @@ class Enemy:
 
     def tick(self, dt: float) -> None:
         self.since_hit += dt
+        if self.slow_left > 0:
+            self.slow_left = max(0.0, self.slow_left - dt)
+            if self.slow_left == 0:
+                self.slow_factor = 1.0
         if self.flash > 0:
             self.flash = max(0.0, self.flash - dt)
 

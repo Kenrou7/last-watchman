@@ -197,9 +197,11 @@ def move_enemies(
     for e in enemies:
         if hold_by_status(e, ctx.obstacles, dt):
             continue
+        # Ralentizado: el comportamiento corre en cámara lenta (su avance y sus tiempos).
+        step_dt = dt * e.slow_factor if e.slow_left > 0 else dt
         attack = defs[e.kind].ranged
         if attack is None:
             behavior, movement = plan[e.kind]
-            behavior(e, movement, ctx, dt)
+            behavior(e, movement, ctx, step_dt)
         else:
-            move_enemy(e, attack, ctx.player, ctx.waypoint, ctx.sees, dt)
+            move_enemy(e, attack, ctx.player, ctx.waypoint, ctx.sees, step_dt)

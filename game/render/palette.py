@@ -102,6 +102,16 @@ BELL_WAVE: Color = GOLD_LIGHT  # onda de la campana: bronce
 SKILL_COOLDOWN: ColorA = (6, 8, 12, 170)  # tapa el ícono mientras recarga
 OIL_ICON: Color = (255, 132, 36)
 
+# Consumibles y cofres (game/items/, game/render/art/consumables.py)
+FLARE: Color = (255, 92, 60)  # bengala: rojo anaranjado
+FLARE_WAVE: Color = (255, 150, 80)  # onda de la bengala: cálida, como el farol
+HOLY_WATER: Color = (140, 210, 255)  # agua bendita: celeste claro
+HOLY_PUDDLE: ColorA = (150, 214, 255, 100)  # charco bendito
+TONIC: Color = (226, 72, 120)  # tónico: rosa carmín
+CHEST_WOOD: Color = (112, 76, 40)
+CHEST_WOOD_LIGHT: Color = (150, 106, 58)
+CHEST_ARROW: Color = GOLD_LIGHT  # flecha que apunta al cofre
+
 # Interfaz
 TEXT: Color = (232, 226, 210)  # hueso cálido
 TEXT_DIM: Color = (160, 157, 168)  # texto secundario: >= 4.5:1 sobre paneles y suelo

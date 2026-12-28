@@ -30,8 +30,8 @@
         "tipo": "nuevo",
         "menor": false,
         "texto": {
-          "es": "Se juega con teclado, mouse o en el celular, en español o inglés, con un tutorial para empezar.",
-          "en": "Play with keyboard, mouse or on your phone, in Spanish or English, with a tutorial to get you started."
+          "es": "Se juega con teclado o en el celular, en español o inglés, con un tutorial para empezar.",
+          "en": "Play with keyboard or on your phone, in Spanish or English, with a tutorial to get you started."
         }
       },
       {

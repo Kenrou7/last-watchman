@@ -15,6 +15,7 @@ los campos compartidos declarados en game/core/state_base.py:
 - pantalla de novedades y su marca de "nuevo": game/news/news_flow.py
 - submenús del menú de inicio (Historia, Opciones): game/ui/submenu_flow.py
 - permiso y eventos de métricas: game/telemetry/telemetry_flow.py
+- consumibles y cofres: game/items/items_flow.py
 
 Acá quedan solo la creación de la partida y el orden de cada frame.
 """
@@ -41,6 +42,7 @@ from game.entities.enemy import separate
 from game.entities.enemy_movement import MoveContext
 from game.entities.player import Player
 from game.entities.player_motion import walk
+from game.items.items_flow import ItemsMixin
 from game.news.news_flow import NewsMixin
 from game.news.news_view import NewsView
 from game.progression import progression_config
@@ -94,6 +96,7 @@ class GameState(
     NewsMixin,
     SubmenuMixin,
     TelemetryMixin,
+    ItemsMixin,
 ):
     def __init__(
         self,
@@ -175,6 +178,7 @@ class GameState(
         self.skills = starting_slots()
         self.skill_field = SkillField()
         self.skill_reward = SkillReward(self.rng, self.skills)
+        self.reset_items()
         self.welcome_bosses: int | None = None  # bienvenida a las habilidades pendiente
         self.chronicle = Chronicle()  # animación, páginas y final de los jefes vencidos
         self.blessings = Blessings(self.rng)
@@ -245,6 +249,7 @@ class GameState(
         self._update_combat(dt)
         self._update_enemy_attacks(dt)
         self._update_pickups(dt)
+        self._update_items(dt)
         self._check_enemy_near()
         hitter = contact_damage(self.enemies, p)
         if hitter is not None:

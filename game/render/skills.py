@@ -29,6 +29,8 @@ ARC_JITTER = 10  # px que se aparta del recorrido el zigzag del rayo
 FLASK_RADIUS = 7
 SHADOW_SIZE = (22, 10)
 
+PUDDLE_COLORS: dict[str, pal.ColorA] = {"fire": pal.OIL_FLAME, "holy": pal.HOLY_PUDDLE}
+
 SKILL_ICONS: dict[str, pal.Color] = {"coil": pal.COIL_ARC, "mortar": pal.OIL_ICON, "bell": pal.GOLD}
 _missing = set(SKILL_DEFS) - set(SKILL_ICONS)
 require(not _missing, "render_skills.SKILL_ICONS", f"faltan colores para {sorted(_missing)}")
@@ -177,10 +179,10 @@ class SkillFxRenderer:
     def draw_ground(
         self, screen: pygame.Surface, field: SkillField, cam: tuple[float, float]
     ) -> None:
-        """Charcos de fuego: en el suelo, debajo de los enemigos."""
+        """Charcos (de fuego o benditos): en el suelo, debajo de los enemigos."""
         cx, cy = cam
         for p in field.puddles:
-            disc = self._disc(round(p.radius), pal.OIL_FLAME)
+            disc = self._disc(round(p.radius), PUDDLE_COLORS[p.kind])
             screen.blit(disc, disc.get_rect(center=(round(p.x - cx), round(p.y - cy))))
 
     def draw(self, screen: pygame.Surface, field: SkillField, cam: tuple[float, float]) -> None:
@@ -209,6 +211,9 @@ class SkillFxRenderer:
         elif f.kind == "bell":
             radius = max(2, round(f.radius * (1 - fade)))
             pygame.draw.circle(screen, pal.BELL_WAVE, points[0], radius, 3)
+        elif f.kind == "flare":
+            radius = max(2, round(f.radius * (1 - fade)))
+            pygame.draw.circle(screen, pal.FLARE_WAVE, points[0], radius, 4)
         elif f.kind == "blast":
             disc = self._disc(round(f.radius), pal.OIL_BLAST).copy()
             disc.set_alpha(round(255 * fade))

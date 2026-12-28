@@ -1,11 +1,17 @@
-"""Partida: habilidades y pausa; encima, la pausa, la elección de mejoras y los carteles."""
+"""Partida: habilidades, consumibles y pausa; encima, la pausa, las mejoras y los carteles."""
 
 import pygame
 
 from game.core import config
 from game.core.state import GameState
 from game.ui.events import button_rects, is_dismiss, is_key, navigate
-from game.ui.input import CHOICE_KEYS, PAUSE_KEYS, SKILL_KEYS
+from game.ui.input import (
+    CHOICE_KEYS,
+    CONSUMABLE_NEXT_KEYS,
+    CONSUMABLE_USE_KEYS,
+    PAUSE_KEYS,
+    SKILL_KEYS,
+)
 from game.ui.layout import upgrade_card_rects
 from game.ui.menu import Screen
 from game.ui.menu_items import PAUSE_MENU
@@ -23,10 +29,20 @@ def handle_playing(state: GameState, event: pygame.event.Event) -> None:
     elif state.reading:
         if is_dismiss(event):
             state.close_page()
-    elif is_key(event, PAUSE_KEYS):
+    else:
+        _handle_play_key(state, event)
+
+
+def _handle_play_key(state: GameState, event: pygame.event.Event) -> None:
+    """Jugando: pausa, habilidades y consumibles."""
+    if is_key(event, PAUSE_KEYS):
         state.toggle_pause()
     elif is_key(event, SKILL_KEYS):
         state.use_skill(SKILL_KEYS[event.key])
+    elif is_key(event, CONSUMABLE_USE_KEYS):
+        state.use_consumable()
+    elif is_key(event, CONSUMABLE_NEXT_KEYS):
+        state.next_consumable()
 
 
 def _handle_pause(state: GameState, event: pygame.event.Event) -> None:

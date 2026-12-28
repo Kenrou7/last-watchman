@@ -1,0 +1,5 @@
+tipo = "nuevo"
+menor = false
+[texto]
+es = "Nuevos objetos de un solo uso: bengala, agua bendita, frasco de aceite y tónico. Los sueltan los enemigos y aparecen en cofres por el mapa, con una flecha que te guía. Espacio usa el objeto elegido y Tab cambia de objeto."
+en = "New one-use items: flare, holy water, oil flask and tonic. Enemies drop them and they show up in chests around the map, with an arrow to guide you. Space uses the selected item and Tab switches item."

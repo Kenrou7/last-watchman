@@ -18,6 +18,7 @@ from game.bosses.marker import EdgeMarker, Marker
 from game.bosses.patterns import Hazard
 from game.render import palette as pal
 from game.render.art.bosses import boss_arrow, boss_aura, marker_color
+from game.render.edge_arrow import RotatedArrow, ready
 from game.render.sprites import Sprite, SpriteBank
 
 DOT_SPACING = 0.9  # separación entre tramos de una línea, en radios del tramo
@@ -55,17 +56,18 @@ class BossMarkerRenderer:
 
     def __init__(self) -> None:
         self._level: int | None = None  # jefe para el que están armadas las imágenes
-        self._arrow = pygame.Surface((0, 0))
+        self._arrow = RotatedArrow(boss_config.BOSS_MARKER_ANGLES)
         self._aura = pygame.Surface((0, 0))
-        self._rotated: dict[int, pygame.Surface] = {}
 
     def draw(self, screen: pygame.Surface, fight: BossFight | None, marker: Marker | None) -> None:
         if fight is None or marker is None:
             return
         self._prepare(fight)
-        surf = self._arrow_at(marker.angle_index) if isinstance(marker, EdgeMarker) else self._aura
-        surf.set_alpha(marker.alpha)
-        screen.blit(surf, surf.get_rect(center=(round(marker.x), round(marker.y))))
+        if isinstance(marker, EdgeMarker):
+            self._arrow.draw(screen, marker)
+            return
+        self._aura.set_alpha(marker.alpha)
+        screen.blit(self._aura, self._aura.get_rect(center=(round(marker.x), round(marker.y))))
 
     def _prepare(self, fight: BossFight) -> None:
         spec = fight.spec
@@ -73,18 +75,5 @@ class BossMarkerRenderer:
             return
         color = marker_color(spec)
         self._level = spec.level
-        self._arrow = _ready(boss_arrow(boss_config.BOSS_MARKER_SIZE, color))
-        self._aura = _ready(boss_aura(spec.radius, color))
-        self._rotated.clear()
-
-    def _arrow_at(self, index: int) -> pygame.Surface:
-        surf = self._rotated.get(index)
-        if surf is None:
-            degrees = index * 360 / boss_config.BOSS_MARKER_ANGLES
-            # rotate gira antihorario; el ángulo del indicador crece horario (y hacia abajo).
-            surf = self._rotated[index] = _ready(pygame.transform.rotate(self._arrow, -degrees))
-        return surf
-
-
-def _ready(surf: pygame.Surface) -> pygame.Surface:
-    return surf.convert_alpha() if pygame.display.get_surface() is not None else surf
+        self._arrow.set(boss_arrow(boss_config.BOSS_MARKER_SIZE, color))
+        self._aura = ready(boss_aura(spec.radius, color))

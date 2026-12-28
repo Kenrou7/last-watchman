@@ -17,6 +17,7 @@ from game.render import render_config
 from game.render.art.items import sereno
 from game.render.art.world import ground_tile, hurt_vignette, light_map
 from game.render.boss import BossMarkerRenderer
+from game.render.consumables import ChestMarkerRenderer
 from game.render.debug import draw_debug
 from game.render.intro import IntroRenderer
 from game.render.level_up import LevelUpRenderer
@@ -76,6 +77,7 @@ class Renderer:
         self.story = StoryRenderer(self.font, self.mid_font)
         self.touch = TouchRenderer()
         self.boss_marker = BossMarkerRenderer()
+        self.chest_marker = ChestMarkerRenderer()
         self.level_up = LevelUpRenderer(self.mid_font)
         self.offer_cards = OfferCardRenderer(self.font, self.mid_font)
 
