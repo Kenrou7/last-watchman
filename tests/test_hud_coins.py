@@ -1,4 +1,4 @@
-"""Monedas en el HUD: total guardado más lo ganado en la partida, y que el total persiste."""
+"""Monedas en el HUD: solo el total (guardado más lo de la partida), y que el total persiste."""
 
 from pathlib import Path
 
@@ -22,11 +22,11 @@ def die(s: GameState) -> None:
     s.update(1 / 60)
 
 
-def test_hud_shows_saved_total_and_coins_of_the_run():
+def test_hud_shows_only_the_total_including_the_run():
     s = state_with(MemoryStorage(), saved=140)
-    assert hud_texts(s)["coins"] == "140 (+0)"
+    assert hud_texts(s)["coins"] == "140"
     s.run_coins = 12
-    assert hud_texts(s)["coins"] == "152 (+12)"
+    assert hud_texts(s)["coins"] == "152"
 
 
 def test_hud_total_does_not_double_count_deposited_coins():
@@ -34,12 +34,12 @@ def test_hud_total_does_not_double_count_deposited_coins():
     s = state_with(MemoryStorage(), saved=140)
     s.run_coins = 12
     s._deposit_run_coins()
-    assert hud_texts(s)["coins"] == "152 (+12)"
+    assert hud_texts(s)["coins"] == "152"
 
 
 def test_hud_abbreviates_large_totals():
     s = state_with(MemoryStorage(), saved=2_500_000)
-    assert hud_texts(s)["coins"] == "2.5M (+0)"
+    assert hud_texts(s)["coins"] == "2.5M"
 
 
 def test_hud_total_matches_the_game_over_total():
@@ -49,7 +49,7 @@ def test_hud_total_matches_the_game_over_total():
     die(s)
     assert s.summary()["coins"] == 12
     assert s.total_coins == 152
-    assert before == f"{s.total_coins} (+{s.summary()['coins']})"
+    assert before == str(s.total_coins)
 
 
 @pytest.fixture(params=["memory", "file"])
@@ -64,7 +64,7 @@ def test_total_persists_after_dying_and_starting_again(storage: Storage):
     again = GameState(seed=0, store=SaveStore(storage))
     again.restart()
     assert again.total_coins == 152
-    assert hud_texts(again)["coins"] == "152 (+0)"
+    assert hud_texts(again)["coins"] == "152"
 
 
 def test_total_persists_after_abandoning_and_starting_again(storage: Storage):
@@ -72,6 +72,6 @@ def test_total_persists_after_abandoning_and_starting_again(storage: Storage):
     s.run_coins = 12
     s.abandon_run()
     s.restart()
-    assert hud_texts(s)["coins"] == "152 (+0)"
+    assert hud_texts(s)["coins"] == "152"
     again = GameState(seed=0, store=SaveStore(storage))
     assert again.total_coins == 152

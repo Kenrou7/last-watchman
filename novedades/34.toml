@@ -1,5 +1,5 @@
 tipo = "mejora"
 menor = false
 [texto]
-es = "El contador de monedas de la partida ahora muestra tu total y, entre paréntesis, lo que ganaste en esta partida. Ya no parece que las monedas se pierden."
-en = "The in-game coin counter now shows your total and, in brackets, what you earned this run. Coins no longer look lost."
+es = "El contador de monedas de la partida ahora muestra tu total, contando lo que vas juntando. Ya no parece que las monedas se pierden."
+en = "The in-game coin counter now shows your total, including what you pick up. Coins no longer look lost."

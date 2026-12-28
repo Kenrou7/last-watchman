@@ -254,7 +254,7 @@ def test_hud_shows_the_four_values_and_follows_state():
         "level": "Nivel de jugador 1",
         "game_level": "Nivel de juego 1",
         "time": "00:00",
-        "coins": "0 (+0)",
+        "coins": "0",
         "pending": "",
     }
     s.player.hp -= 10
@@ -267,7 +267,7 @@ def test_hud_shows_the_four_values_and_follows_state():
     assert after["level"] == f"Nivel de jugador {s.experience.level}" != before["level"]
     assert after["game_level"] == "Nivel de juego 1"  # subir de nivel de jugador no lo mueve
     assert after["time"] == "01:05"
-    assert after["coins"] == f"{s.run_coins} (+{s.run_coins})"  # sin monedas guardadas
+    assert after["coins"] == str(s.run_coins)  # sin monedas guardadas
     assert after["pending"] == "+1"  # la subida de nivel queda pendiente, sin pausar
 
 
