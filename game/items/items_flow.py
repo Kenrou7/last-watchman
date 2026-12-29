@@ -12,6 +12,7 @@ from game.items.chests import ChestSpawner, open_chest, touched
 from game.items.consumable_effects import ConsumableContext
 from game.items.drops import ConsumablePickup, collect_consumables, roll_consumable
 from game.items.inventory import Inventory
+from game.progression.upgrades import pickup_radius
 
 
 class ItemsMixin(StateBase):
@@ -59,7 +60,7 @@ class ItemsMixin(StateBase):
             self.coins.extend(loot.coins)
             if loot.skill:
                 self.skill_reward.queue()
-        radius = entity_config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
+        radius = pickup_radius(self.upgrades.mods)
         self.consumable_items = collect_consumables(
             self.consumable_items,
             self.inventory,

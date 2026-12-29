@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from game.core.validation import require, require_known
+from game.entities import entity_config
 from game.i18n import t
 from game.progression.upgrade_defs import FILLER_DEFS, UPGRADE_DEFS, FillerDef, UpgradeDef
 
@@ -23,6 +24,11 @@ class Modifiers:
     pickup_mult: float = 1.0
     extra_projectiles: int = 0
     pierce: int = 0  # enemigos de más que atraviesa cada proyectil
+
+
+def pickup_radius(mods: Modifiers) -> float:
+    """Radio con el que el jugador junta gemas, monedas y objetos (base x mejoras)."""
+    return entity_config.PICKUP_RADIUS * mods.pickup_mult
 
 
 def _damage(player: "Player", mods: Modifiers, v: float) -> None:
