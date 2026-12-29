@@ -9,6 +9,7 @@ from game.core.state_base import StateBase
 from game.entities import entity_config
 from game.entities.enemy_attacks import update_enemy_projectiles
 from game.entities.pickups import collect_pickups
+from game.progression.upgrades import pickup_radius
 from game.skills.effects import SkillContext
 from game.tutorial.tutorial_defs import Trigger
 
@@ -49,7 +50,7 @@ class SystemsMixin(StateBase):
         self.horde.attack(fight, self.sees, dt)
 
     def _update_pickups(self, dt: float) -> None:
-        radius = entity_config.PICKUP_RADIUS * self.upgrades.mods.pickup_mult
+        radius = pickup_radius(self.upgrades.mods)
         speed = entity_config.GEM_ATTRACT_SPEED
         if self.level_break.active:  # imán global: el botín del corte vuela al jugador
             radius, speed = float("inf"), self.level_break.spec.magnet_speed

@@ -19,6 +19,7 @@ from game.render.art.world import ground_tile, hurt_vignette, light_map
 from game.render.boss import BossMarkerRenderer
 from game.render.consumables import ChestMarkerRenderer
 from game.render.debug import draw_debug
+from game.render.debug_panels import draw_debug_panels
 from game.render.intro import IntroRenderer
 from game.render.level_up import LevelUpRenderer
 from game.render.menus import Fonts
@@ -31,6 +32,7 @@ from game.render.sprites import SpriteBank
 from game.render.story import StoryRenderer
 from game.render.touch import TouchRenderer
 from game.render.tutorial import draw_tutorial
+from game.ui.menu import Screen
 
 MENU_HERO_RADIUS = 34  # el sereno grande del menú de inicio
 LANTERNS_TOP = 8  # px de la fila de grandes faroles al borde de arriba (menú y pausa)
@@ -99,3 +101,5 @@ class Renderer:
             draw_tutorial(screen, state, step, (self.mid_font, self.font))
         if state.debug.active:
             draw_debug(screen, state.debug, self.font)
+            if state.debug.panels and state.screen is Screen.PLAYING:
+                draw_debug_panels(screen, state, self.font)

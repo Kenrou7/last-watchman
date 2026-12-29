@@ -4,7 +4,7 @@ from typing import Protocol
 
 import pygame
 
-from game.core.debug import Cheat
+from game.core.debug import Cheat, Panel
 from game.core.validation import require
 from game.skills.skill_defs import SKILL_DEFS
 
@@ -97,6 +97,12 @@ CHEAT_KEYS = {
     pygame.K_g: Cheat.COINS,
     pygame.K_t: Cheat.SPEED,
 }
+# Paneles de datos superpuestos (no pausan)
+PANEL_KEYS = {
+    pygame.K_d: Panel.SELF,
+    pygame.K_c: Panel.ENEMIES,
+    pygame.K_l: Panel.LEVEL,
+}
 # Menú principal con debug: flechas cambian el nivel de inicio (Shift = de a 10)
 START_LEVEL_KEYS = {pygame.K_LEFT: -1, pygame.K_RIGHT: 1}
 
@@ -124,4 +130,26 @@ require(
     not set(SKIP_STORY_KEYS) & {*CONFIRM_KEYS, *MUTE_KEYS, *DEBUG_TOGGLE_KEYS, *DEBUG_HELP_KEYS},
     "historia",
     "la tecla de saltear no puede ser de confirmar, silenciar ni debug",
+)
+require(
+    set(PANEL_KEYS.values()) == set(Panel),
+    "modo debug",
+    "cada panel necesita su tecla en PANEL_KEYS",
+)
+require(
+    not set(PANEL_KEYS)
+    & {
+        *SKILL_KEYS,
+        *CHEAT_KEYS,
+        *DEBUG_TOGGLE_KEYS,
+        *DEBUG_HELP_KEYS,
+        *PAUSE_KEYS,
+        *CONFIRM_KEYS,
+        *MUTE_KEYS,
+        *SKIP_TUTORIAL_KEYS,
+        *CONSUMABLE_USE_KEYS,
+        *CONSUMABLE_NEXT_KEYS,
+    },
+    "modo debug",
+    "las teclas de panel no pueden repetir otra tecla de la partida",
 )

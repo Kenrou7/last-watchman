@@ -149,3 +149,25 @@ def test_all_defs_build_and_kinds_are_weapons():
         assert isinstance(create_weapon(wid), Weapon)
     for cls in WEAPON_KINDS.values():
         assert issubclass(cls, Weapon)
+
+
+def test_weapon_damage_and_cooldown_apply_player_modifiers():
+    from game.progression.upgrades import Modifiers
+
+    w = create_weapon("magic_bolt")
+    assert w.damage() == BOLT.damage
+    assert w.cooldown() == BOLT.cooldown
+    mods = Modifiers(damage_mult=1.5, fire_rate_mult=2.0)
+    assert w.damage(mods) == pytest.approx(BOLT.damage * 1.5)
+    assert w.cooldown(mods) == pytest.approx(BOLT.cooldown / 2.0)
+
+
+def test_shot_uses_the_weapon_effective_damage_and_cooldown():
+    from game.progression.upgrades import Modifiers
+
+    w = create_weapon("magic_bolt")
+    mods = Modifiers(damage_mult=2.0, fire_rate_mult=4.0)
+    owner = Player(0, 0, 100, 10)
+    shots = w.update(0.0, owner, [enemy(50, 0)], mods)
+    assert shots and shots[0].damage == pytest.approx(w.damage(mods))
+    assert w.cooldown_left == pytest.approx(w.cooldown(mods))

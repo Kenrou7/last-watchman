@@ -58,6 +58,8 @@ async def run(max_frames: int | None = None) -> GameState:
 
         while state.running:
             dt = clock.tick(config.FPS) / 1000.0
+            if state.debug.active:
+                state.debug.fps = clock.get_fps()
             startup -= dt
             for event in pygame.event.get():
                 # El toque o clic de "Ready to start" de pygbag llega al juego: no abre un botón.

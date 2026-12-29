@@ -105,6 +105,14 @@ class Weapon:
         self.stats = stats
         self.cooldown_left = 0.0
 
+    def damage(self, mods: Modifiers = NO_MODS) -> float:
+        """Daño por impacto con los modificadores del jugador."""
+        return self.stats.damage * mods.damage_mult
+
+    def cooldown(self, mods: Modifiers = NO_MODS) -> float:
+        """Segundos entre disparos con la cadencia del jugador."""
+        return self.stats.cooldown / mods.fire_rate_mult
+
     def update(
         self,
         dt: float,
@@ -139,12 +147,12 @@ class ProjectileWeapon(Weapon):
         target = nearest_enemy(owner.x, owner.y, enemies, s.range, sees)
         if target is None:
             return []  # sin objetivo no dispara y queda listo para el próximo frame
-        self.cooldown_left = s.cooldown / mods.fire_rate_mult
+        self.cooldown_left = self.cooldown(mods)
         base_angle = math.atan2(target.y - owner.y, target.x - owner.x)
         count = 1 + mods.extra_projectiles
         # Escala con el jugador para que nunca alcance sus balas; el alcance es en px, no cambia.
         speed = s.projectile_speed * mods.move_speed_mult
-        damage = s.damage * mods.damage_mult
+        damage = self.damage(mods)
         shots = []
         for i in range(count):
             angle = base_angle + (i - (count - 1) / 2) * s.spread

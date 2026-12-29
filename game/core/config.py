@@ -38,5 +38,6 @@ DEBUG_COINS = 500  # monedas que suma el truco G
 DEBUG_TIME_SCALES = (1.0, 2.0, 4.0)  # velocidades que recorre el truco T
 DEBUG_MAX_START_LEVEL = 100  # nivel de juego de inicio elegible en el menú
 DEBUG_START_LEVEL_BIG_STEP = 10  # salto con Shift + flechas
+DEBUG_NEAREST_ENEMIES = 5  # enemigos que lista el panel de enemigos cercanos (tecla C)
 STARTUP_INPUT_GRACE = 0.6  # s al abrir en que se ignoran toques y clics (el de pygbag)
 PORTRAIT_CHECK_EVERY = 0.5  # s entre consultas de la orientación del celular
