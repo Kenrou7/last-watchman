@@ -13,6 +13,7 @@ cuando hay una oferta de mejoras, elige con una prioridad fija.
 
 import math
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from game.core.state import GameState
@@ -22,8 +23,31 @@ from game.world.obstacles import ObstacleMap
 
 Vec = tuple[float, float]
 
+# Qué está haciendo el bot (se muestra en el modo visual, `scripts/simulate.py --watch`).
+FLEE = "huir"
+GEMS = "juntar gemas"
+WALLS = "alejarse de bordes"
+IDLE = "quieto"
+
+
+@dataclass(frozen=True)
+class Decision:
+    """Lo que decidió el bot en un frame: hacia dónde va y por qué.
+
+    move:   dirección de movimiento (la que recibe `GameState.update`).
+    target: punto del mundo al que va (la gema), si va a alguno.
+    threat: posición del enemigo más cercano, si hay alguno.
+    """
+
+    mode: str
+    move: Vec
+    target: Vec | None = None
+    threat: Vec | None = None
+
 
 class Bot(Protocol):
+    def decide(self, state: GameState) -> Decision: ...
+
     def steer(self, state: GameState) -> Vec: ...
 
     def pick_upgrade(self, offer: Sequence[str]) -> int: ...
@@ -102,8 +126,11 @@ class IdleBot:
     def __init__(self, params: BotDef = BOT) -> None:
         self.params = params
 
+    def decide(self, state: GameState) -> Decision:
+        return Decision(IDLE, (0.0, 0.0), threat=nearest_enemy(state))
+
     def steer(self, state: GameState) -> Vec:
-        return 0.0, 0.0
+        return self.decide(state).move
 
     def pick_upgrade(self, offer: Sequence[str]) -> int:
         return pick_by_priority(offer, self.params.upgrade_priority)
@@ -113,6 +140,15 @@ class IdleBot:
 
     def use_consumables(self, state: GameState) -> None:
         """Tampoco usa consumibles."""
+
+
+def nearest_enemy(state: GameState) -> Vec | None:
+    """Posición del enemigo más cercano al jugador, o None si no hay ninguno."""
+    p = state.player
+    if not state.enemies:
+        return None
+    e = min(state.enemies, key=lambda e: (e.x - p.x) ** 2 + (e.y - p.y) ** 2)
+    return e.x, e.y
 
 
 def crowd_near(x: float, y: float, enemies: Sequence[tuple[float, float]], radius: float) -> int:
@@ -148,22 +184,26 @@ class SkilledBot(IdleBot):
                 if state.use_consumable():
                     return
 
-    def steer(self, state: GameState) -> Vec:
+    def decide(self, state: GameState) -> Decision:
         p, prm = state.player, self.params
+        threat = nearest_enemy(state)
         danger = danger_push(p.x, p.y, [(e.x, e.y) for e in state.enemies], prm.danger_radius)
         wx, wy = wall_push(p.x, p.y, state.map_w, state.map_h, prm.wall_margin)
         ox, oy = obstacle_push(p.x, p.y, state.obstacles, prm.obstacle_margin)
         wx, wy = wx + ox, wy + oy
         if danger != (0.0, 0.0):
-            return danger[0] + wx * prm.wall_weight, danger[1] + wy * prm.wall_weight
+            move = danger[0] + wx * prm.wall_weight, danger[1] + wy * prm.wall_weight
+            return Decision(FLEE, move, threat=threat)
+        walls = Decision(WALLS if (wx, wy) != (0.0, 0.0) else IDLE, (wx, wy), threat=threat)
         gem = nearest_visible(p.x, p.y, [(g.x, g.y) for g in state.gems], state.obstacles)
         if gem is None:
-            return wx, wy
+            return walls
         gx, gy = gem[0] - p.x, gem[1] - p.y
         d = math.hypot(gx, gy)
         if d < 1e-6:
-            return wx, wy
-        return gx / d + wx * prm.wall_weight, gy / d + wy * prm.wall_weight
+            return walls
+        move = gx / d + wx * prm.wall_weight, gy / d + wy * prm.wall_weight
+        return Decision(GEMS, move, target=gem, threat=threat)
 
 
 PROFILES: dict[str, Callable[[], Bot]] = {
