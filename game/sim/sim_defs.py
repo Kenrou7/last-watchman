@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from game.core.validation import require, require_known, require_positive
 from game.items.consumable_defs import CONSUMABLE_DEFS
+from game.progression.shop_defs import SHOP_DEFS
 from game.progression.upgrade_defs import UPGRADE_DEFS
 
 
@@ -22,6 +23,8 @@ class BotDef:
     obstacle_margin: px; los muros más cerca que esto empujan (con wall_weight).
     upgrade_priority: orden fijo para elegir mejoras (la primera que aparezca
                       en la oferta). Las que no figuran van al final.
+    shop_priority: desempate de la tienda entre intentos (ver `SkilledBot.shop`): ante
+                   el mismo costo, compra primero la que figura antes.
     """
 
     danger_radius: float
@@ -37,6 +40,7 @@ class BotDef:
         "holy_water",
         "oil",
     )  # consumibles con multitud, en orden
+    shop_priority: tuple[str, ...] = ("max_hp", "damage", "move_speed", "pickup")
 
     def __post_init__(self) -> None:
         owner = "bot"
@@ -59,24 +63,61 @@ class BotDef:
             owner,
             "upgrade_priority con repetidos",
         )
+        for item in self.shop_priority:
+            require_known(owner, "ítem de la tienda", item, SHOP_DEFS)
+        require(
+            len(set(self.shop_priority)) == len(self.shop_priority),
+            owner,
+            "shop_priority con repetidos",
+        )
 
 
 @dataclass(frozen=True)
 class DifficultyTargets:
-    """Objetivos de dificultad, en nivel de juego alcanzado."""
+    """Objetivos de dificultad, en nivel de juego alcanzado.
 
-    idle_max: int  # el bot quieto muere antes de llegar a este nivel
-    skilled_median_min: int  # mediana del bot hábil entre min y max
-    skilled_median_max: int
-    skilled_never: int  # ninguna semilla del bot hábil llega a este nivel
+    idle_max:        el bot quieto muere antes de llegar a este nivel.
+    first_boss:      nivel del primer jefe que se mide.
+    first_try_min/max: fracción de semillas en que el hábil vence a `first_boss` en su
+                     primer intento (llega a un nivel mayor), entre min y max.
+    chain_level:     encadenando intentos, el hábil vence cada jefe hasta este nivel
+                     (inclusive) en `chain_max_tries` intentos o menos, en cada semilla.
+    final_min_tries: el jefe de `chain_level` necesita al menos tantos intentos en la
+                     mayoría (más de la mitad) de las semillas.
+    """
+
+    idle_max: int
+    first_boss: int
+    first_try_min: float
+    first_try_max: float
+    chain_level: int
+    chain_max_tries: int
+    final_min_tries: int
 
     def __post_init__(self) -> None:
         owner = "objetivos de dificultad"
-        require_positive(owner, idle_max=self.idle_max, skilled_never=self.skilled_never)
-        require(
-            0 < self.skilled_median_min <= self.skilled_median_max < self.skilled_never,
+        require_positive(
             owner,
-            "se espera 0 < skilled_median_min <= skilled_median_max < skilled_never",
+            idle_max=self.idle_max,
+            first_boss=self.first_boss,
+            chain_level=self.chain_level,
+            chain_max_tries=self.chain_max_tries,
+            final_min_tries=self.final_min_tries,
+        )
+        require(
+            0 <= self.first_try_min <= self.first_try_max <= 1,
+            owner,
+            "se espera 0 <= first_try_min <= first_try_max <= 1",
+        )
+        require(
+            self.first_boss <= self.chain_level,
+            owner,
+            "se espera first_boss <= chain_level",
+        )
+        require(
+            self.final_min_tries <= self.chain_max_tries,
+            owner,
+            "se espera final_min_tries <= chain_max_tries",
         )
 
 
@@ -107,9 +148,12 @@ SIM_MAX_TIME = 60 * 60.0  # s; tope de seguridad por si una partida no avanza ni
 
 TARGETS = DifficultyTargets(
     idle_max=4,
-    skilled_median_min=8,
-    skilled_median_max=15,
-    skilled_never=30,
+    first_boss=10,
+    first_try_min=0.3,
+    first_try_max=0.7,
+    chain_level=50,
+    chain_max_tries=5,
+    final_min_tries=2,
 )
 
 require_positive("simulación", SIM_DT=SIM_DT, SIM_MAX_TIME=SIM_MAX_TIME)

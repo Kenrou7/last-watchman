@@ -224,3 +224,17 @@ def test_projectile_count_is_capped():
     for _ in range(combat_config.MAX_PROJECTILES):
         alive = update_projectiles([_Burst(10)], p, [], NO_MODS, alive, 1 / 60)
     assert len(alive) == combat_config.MAX_PROJECTILES
+
+
+# --- Causa del golpe: contacto o embestida -------------------------------------
+
+
+@pytest.mark.parametrize(("charging", "cause"), [(0.0, "contact"), (50.0, "charge")])
+def test_contact_damage_cause_depends_on_charging(charging, cause):
+    from game.combat.combat import contact_damage
+
+    p = make_player()
+    e = Enemy(p.x, p.y, 0, 14, 10, hp=10)
+    e.charge_left = charging
+    assert contact_damage([e], p) is e
+    assert p.last_hit == cause

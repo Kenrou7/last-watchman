@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from game.core.state import GameState
+from game.progression.shop import next_cost
+from game.progression.shop_defs import SHOP_DEFS
 from game.sim.sim_defs import BOT, BotDef
 from game.world.navigation import clear_line
 from game.world.obstacles import ObstacleMap
@@ -55,6 +57,8 @@ class Bot(Protocol):
     def use_skills(self, state: GameState) -> None: ...
 
     def use_consumables(self, state: GameState) -> None: ...
+
+    def shop(self, state: GameState) -> None: ...
 
 
 def pick_by_priority(offer: Sequence[str], priority: Sequence[str]) -> int:
@@ -141,6 +145,9 @@ class IdleBot:
     def use_consumables(self, state: GameState) -> None:
         """Tampoco usa consumibles."""
 
+    def shop(self, state: GameState) -> None:
+        """El quieto no compra en la tienda entre intentos."""
+
 
 def nearest_enemy(state: GameState) -> Vec | None:
     """Posición del enemigo más cercano al jugador, o None si no hay ninguno."""
@@ -157,6 +164,19 @@ def crowd_near(x: float, y: float, enemies: Sequence[tuple[float, float]], radiu
 
 
 class SkilledBot(IdleBot):
+    def shop(self, state: GameState) -> None:
+        """Gasta las monedas: compra el ítem cuyo próximo nivel es más barato, hasta no poder.
+
+        Ante el mismo costo, gana el que figura antes en `shop_priority`.
+        """
+        rank = {uid: i for i, uid in enumerate(self.params.shop_priority)}
+        while True:
+            cost, _, item = min(
+                (next_cost(state.profile, uid), rank.get(uid, len(rank)), uid) for uid in SHOP_DEFS
+            )
+            if state.profile.coins < cost or not state.buy_permanent(item):
+                return
+
     def use_skills(self, state: GameState) -> None:
         """Regla simple: con `skill_crowd` enemigos o más cerca, usa todas las que estén listas."""
         if not any(s is not None and s.ready for s in state.skills.slots):

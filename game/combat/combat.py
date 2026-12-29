@@ -56,8 +56,8 @@ def contact_damage(enemies: Iterable[Enemy], player: Player) -> Enemy | None:
     Devuelve el enemigo que le pegó (None si ninguno).
     """
     for e in enemies:
-        if e.touches(player.x, player.y, player.radius) and player.take_damage(
-            e.damage, damage_causes.CONTACT
-        ):
+        # Embistiendo (enemigo con movimiento charge o patrón charge del jefe): otra causa.
+        cause = damage_causes.CHARGE if e.charge_left > 0 else damage_causes.CONTACT
+        if e.touches(player.x, player.y, player.radius) and player.take_damage(e.damage, cause):
             return e
     return None

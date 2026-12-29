@@ -16,11 +16,17 @@ from game.sim.bot import (
     wall_push,
 )
 from game.sim.sim_defs import BOT, BotDef, DifficultyTargets
-from game.sim.simulation import RunResult, check_idle, check_skilled, run_bot
+from game.sim.simulation import RunResult, check_first_try, check_idle, run_bot
 from game.world.obstacles import Obstacle, ObstacleMap, empty_map
 
 TARGETS = DifficultyTargets(
-    idle_max=4, skilled_median_min=8, skilled_median_max=15, skilled_never=30
+    idle_max=4,
+    first_boss=10,
+    first_try_min=0.3,
+    first_try_max=0.7,
+    chain_level=50,
+    chain_max_tries=5,
+    final_min_tries=2,
 )
 
 
@@ -138,12 +144,12 @@ def test_check_idle() -> None:
     assert check_idle([result(0, 1), result(1, 4)], TARGETS) != []
 
 
-def test_check_skilled_median_and_cap() -> None:
-    ok = [result(0, 8), result(1, 10), result(2, 14)]
-    assert check_skilled(ok, TARGETS) == []
-    too_easy = [result(0, 18), result(1, 20), result(2, 30)]
-    assert len(check_skilled(too_easy, TARGETS)) == 2
-    assert check_skilled([result(0, 2)], TARGETS) != []
+def test_check_first_try_share_of_seeds() -> None:
+    win, lose = result(0, 11), result(1, 5)
+    assert check_first_try([win, lose, lose, win], TARGETS) == []  # 50 %
+    assert check_first_try([lose] * 4, TARGETS) != []  # 0 %
+    assert check_first_try([win] * 4, TARGETS) != []  # 100 %
+    assert check_first_try([result(0, 10), result(1, 11)], TARGETS) == []  # en 10 no venció
 
 
 def test_bot_def_rejects_unknown_upgrade() -> None:
@@ -159,7 +165,15 @@ def test_bot_def_rejects_unknown_upgrade() -> None:
 
 def test_targets_reject_inverted_range() -> None:
     with pytest.raises(DefinitionError):
-        DifficultyTargets(idle_max=1, skilled_median_min=10, skilled_median_max=5, skilled_never=20)
+        DifficultyTargets(
+            idle_max=1,
+            first_boss=10,
+            first_try_min=0.8,
+            first_try_max=0.2,
+            chain_level=50,
+            chain_max_tries=5,
+            final_min_tries=2,
+        )
 
 
 def test_idle_bot_follows_configured_priority() -> None:
@@ -168,12 +182,12 @@ def test_idle_bot_follows_configured_priority() -> None:
     assert IdleBot().pick_upgrade(offer) == 2
 
 
-def test_simulate_script_prints_table_and_median(capsys: pytest.CaptureFixture[str]) -> None:
+def test_simulate_script_prints_table_and_causes(capsys: pytest.CaptureFixture[str]) -> None:
     from scripts.simulate import main
 
     assert main(["--profile", "quieto", "--seeds", "2", "--minutes", "1"]) == 0
     out = capsys.readouterr().out
-    assert "mediana" in out
+    assert "causas de muerte" in out
     assert len([line for line in out.splitlines() if line.strip().startswith(("0 ", "1 "))]) == 2
 
 

@@ -5,6 +5,7 @@ cómo mueren los jugadores, así que no se renombran sin tocar los datos ya envi
 """
 
 CONTACT = "contact"  # un enemigo lo tocó
+CHARGE = "charge"  # un enemigo o jefe lo embistió
 PROJECTILE = "projectile"  # proyectil enemigo (incluye las ráfagas de los jefes)
 BOSS_PREFIX = "boss:"  # + nombre del patrón del jefe ("zone", "beam")
 AFFIX_PREFIX = "affix:"  # + id del afijo del élite ("explosive")
