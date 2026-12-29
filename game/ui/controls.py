@@ -17,6 +17,7 @@ from game.ui.input import (
     DEBUG_HELP_KEYS,
     DEBUG_TOGGLE_KEYS,
     MUTE_KEYS,
+    PANEL_KEYS,
     START_LEVEL_KEYS,
 )
 from game.ui.menu import Screen
@@ -63,8 +64,16 @@ def _handle_debug(state: GameState, event: pygame.event.Event) -> bool:
         step = config.DEBUG_START_LEVEL_BIG_STEP if shift else 1
         debug.change_start_level(START_LEVEL_KEYS[event.key] * step)
         return True
-    if is_key(event, CHEAT_KEYS) and state.in_play:
+    return state.in_play and _handle_debug_in_play(state, event)
+
+
+def _handle_debug_in_play(state: GameState, event: pygame.event.Event) -> bool:
+    """Trucos y paneles de datos: solo jugando de verdad, y no pausan."""
+    if is_key(event, CHEAT_KEYS):
         apply_cheat(state, CHEAT_KEYS[event.key])
+        return True
+    if is_key(event, PANEL_KEYS):
+        state.debug.toggle_panel(PANEL_KEYS[event.key])
         return True
     return False
 

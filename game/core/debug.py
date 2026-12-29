@@ -6,7 +6,7 @@ juego; las teclas están en game/ui/input.py.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from game.core import config
@@ -25,6 +25,14 @@ class Cheat(Enum):
     LEVEL_UP = "subir nivel de jugador"
     COINS = f"+{config.DEBUG_COINS} monedas"
     SPEED = "velocidad x1/x2/x4"
+
+
+class Panel(Enum):
+    """Panel de datos superpuesto del modo debug; el valor es su nombre corto."""
+
+    SELF = "stats propias"
+    ENEMIES = "enemigos cercanos"
+    LEVEL = "datos del nivel"
 
 
 def debug_allowed(host: str | None) -> bool:
@@ -52,6 +60,11 @@ class DebugState:
     god: bool = False
     speed_index: int = 0
     start_level: int = 1  # nivel de juego de la próxima partida (solo con debug activo)
+    panels: set[Panel] = field(default_factory=set)  # paneles de datos prendidos
+    fps: float = 0.0  # lo mide el loop (game/core/app.py) solo con debug activo
+
+    def toggle_panel(self, panel: Panel) -> None:
+        self.panels ^= {panel}
 
     def toggle(self) -> bool:
         """F1: prende o apaga. En producción no hace nada. Devuelve si cambió."""

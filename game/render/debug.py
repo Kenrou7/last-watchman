@@ -4,7 +4,7 @@ import pygame
 
 from game.core.debug import DebugState
 from game.render import palette as pal
-from game.ui.input import CHEAT_KEYS
+from game.ui.input import CHEAT_KEYS, PANEL_KEYS
 
 HELP_EXTRA = (
     "F1: salir del modo debug",
@@ -15,7 +15,8 @@ HELP_EXTRA = (
 def help_lines() -> list[str]:
     """Una línea por truco ("I: invulnerable"), del mapa de teclas, más los controles fijos."""
     cheats = [f"{pygame.key.name(k).upper()}: {c.value}" for k, c in CHEAT_KEYS.items()]
-    return [*cheats, *HELP_EXTRA]
+    panels = [f"{pygame.key.name(k).upper()}: {p.value}" for k, p in PANEL_KEYS.items()]
+    return [*cheats, *panels, *HELP_EXTRA]
 
 
 def draw_debug(screen: pygame.Surface, debug: DebugState, font: pygame.font.Font) -> None:
