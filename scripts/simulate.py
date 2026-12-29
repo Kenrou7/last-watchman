@@ -5,10 +5,14 @@ Uso (ver README → "Simulación de dificultad"):
     python scripts/simulate.py --profile habil --seeds 10
     python scripts/simulate.py --profile quieto --seeds 10 --max-level 6
     python scripts/simulate.py --profile habil --seeds 10 --jobs 5
+    python scripts/simulate.py --watch --profile habil --seed 3   # ver jugar al bot (ventana)
 
 Imprime por semilla el nivel de juego alcanzado (y tiempo, nivel de jugador y
 kills), la mediana y si se cumplen los objetivos de game/sim/sim_defs.py. Semillas 0..N-1 y dt fijo:
 la misma corrida da siempre el mismo resultado.
+
+Con `--watch` abre la ventana y se ve jugar al bot de una semilla (solo escritorio):
+teclas 1/2/4/8 velocidad, espacio pausa, N un paso, H panel, R reiniciar, Esc salir.
 """
 
 from __future__ import annotations
@@ -56,7 +60,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--jobs", type=int, default=1, help="procesos en paralelo (no cambia los resultados)"
     )
+    parser.add_argument(
+        "--watch", action="store_true", help="abre la ventana y muestra jugar al bot (escritorio)"
+    )
+    parser.add_argument("--seed", type=int, default=0, help="semilla de --watch (por defecto 0)")
     args = parser.parse_args(argv)
+    if args.seed < 0:
+        parser.error("--seed debe ser >= 0")
     if args.seeds < 1 or args.jobs < 1 or args.max_level < 2 or args.minutes <= 0:
         parser.error("--seeds y --jobs deben ser >= 1, --max-level >= 2 y --minutes > 0")
     return args
@@ -90,6 +100,11 @@ def run_seed(profile: str, max_level: int, max_time: float, seed: int) -> RunRes
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.watch:
+        from game.sim.watch_view import run_watch  # noqa: PLC0415 - pygame solo en este modo
+
+        run_watch(args.profile, args.seed, args.max_level, args.minutes * 60)
+        return 0
     run = partial(run_seed, args.profile, args.max_level, args.minutes * 60)
     seeds = range(args.seeds)
     if args.jobs == 1:

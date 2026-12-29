@@ -161,6 +161,7 @@ python scripts/simulate.py --profile habil --seeds 10 --jobs 5  # en paralelo
 
 - `quieto`: no se mueve. `habil`: se aleja de los enemigos cercanos y de los bordes, y junta gemas cuando no hay peligro.
 - Imprime por semilla el **nivel de juego alcanzado** (y tiempo, nivel de jugador y kills), la mediana, y si se cumplen los objetivos. La partida termina al morir, al llegar a `--max-level` (por defecto, el nivel que el bot hábil nunca debería alcanzar) o al tope de seguridad `--minutes`.
+- **Verlo jugar** (solo escritorio): `python scripts/simulate.py --watch [--profile habil] [--seed N]` abre la ventana y el bot juega esa semilla (por defecto 0). Teclas: `1` `2` `4` `8` velocidad (1×, 2×, 4×, 8×: más pasos de simulación por frame, el resultado no cambia), `Espacio` pausa, `N` avanza un paso en pausa, `H` muestra/oculta el panel del bot (modo, objetivo y amenaza más cercana, con marcadores en el mundo), `R` reinicia con la misma semilla, `Esc` sale. Al terminar muestra el resumen (nivel de juego y de jugador, tiempo, kills y causa de muerte) y la última mejora elegida aparece unos segundos. La misma semilla da el mismo resultado que la corrida sin pantalla.
 - Los objetivos, la prioridad de mejoras del bot y sus parámetros están en `game/sim/sim_defs.py`.
 - Una corrida completa del bot hábil tarda ~1 min por semilla; en `pytest` solo corre un test corto de determinismo.
 

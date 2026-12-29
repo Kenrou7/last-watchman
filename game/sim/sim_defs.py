@@ -82,6 +82,9 @@ class DifficultyTargets:
 
 SIM_DT = 1 / 30  # s por paso: fijo para que sea determinista (y el doble de rápido que 60 fps)
 
+WATCH_SPEEDS = (1, 2, 4, 8)  # modo visual: pasos de SIM_DT por frame dibujado (teclas 1/2/4/8)
+WATCH_PICK_SECONDS = 4.0  # modo visual: cuánto se muestra la última mejora elegida
+
 BOT = BotDef(
     danger_radius=260.0,
     wall_margin=400.0,
@@ -110,3 +113,9 @@ TARGETS = DifficultyTargets(
 )
 
 require_positive("simulación", SIM_DT=SIM_DT, SIM_MAX_TIME=SIM_MAX_TIME)
+require_positive("simulación", WATCH_PICK_SECONDS=WATCH_PICK_SECONDS)
+require(
+    bool(WATCH_SPEEDS) and all(s >= 1 for s in WATCH_SPEEDS),
+    "simulación",
+    "WATCH_SPEEDS: velocidades enteras >= 1",
+)
